@@ -1223,17 +1223,32 @@ app.registerExtension({
         e.preventDefault();
         previewResizeHandle.setPointerCapture(e.pointerId);
         const startY = e.clientY, startH = previewH;
-        const onMove = (ev) => applyPreviewH(startH + (ev.clientY - startY));
+        // The capture can still be lost (e.g. the progress banner above re-renders under the
+        // cursor), and then pointerup never reaches the handle: also end on lostpointercapture,
+        // on a move with no button held, and on a window-level pointerup — once.
+        let ended = false;
+        const onMove = (ev) => {
+          if (ev.buttons === 0) { onUp(ev); return; }
+          applyPreviewH(startH + (ev.clientY - startY));
+        };
         const onUp = (ev) => {
-          previewResizeHandle.releasePointerCapture(ev.pointerId);
+          if (ended) return;
+          ended = true;
+          try { previewResizeHandle.releasePointerCapture(e.pointerId); } catch {}
           previewResizeHandle.removeEventListener("pointermove", onMove);
           previewResizeHandle.removeEventListener("pointerup", onUp);
           previewResizeHandle.removeEventListener("pointercancel", onUp);
+          previewResizeHandle.removeEventListener("lostpointercapture", onUp);
+          window.removeEventListener("pointermove", onMove, true);
+          window.removeEventListener("pointerup", onUp, true);
           localStorage.setItem(PREVIEW_H_KEY, String(previewH));
         };
         previewResizeHandle.addEventListener("pointermove", onMove);
         previewResizeHandle.addEventListener("pointerup", onUp);
         previewResizeHandle.addEventListener("pointercancel", onUp);
+        previewResizeHandle.addEventListener("lostpointercapture", onUp);
+        window.addEventListener("pointermove", onMove, true);
+        window.addEventListener("pointerup", onUp, true);
       });
       previewBox.appendChild(previewResizeHandle);
 

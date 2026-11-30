@@ -2,6 +2,10 @@
 
 ---
 
+## v1.60.1 — H3 / LTX 2.5 preview resize handle no longer sticks
+
+- **H3 / LTX 2.5: preview resize handle no longer sticks.** If the pointer capture was lost mid-drag (e.g. the progress banner re-rendering under the cursor), the handle kept following the mouse after the button was released. The drag now also ends on lostpointercapture, on a move with no button held, and on a window-level pointerup. Reload only.
+
 ## v1.60.0 — Vertex Image: reference images in the left menu, proxy status, Nano Banana names, layout fixes
 
 - **Vertex Image: reference images in the left menu, like H3.** 📎 Attach / 🖼 From gallery moved out of the prompt area into a **Reference Images** accordion in the left menu, built from H3 Image Generator's own slots: click a slot to upload, 🖼 on a slot opens the full gallery picker (INPUT, OUTPUT, all image nodes, H3 Image / Frames, Vertex), ✕ removes, drag reorders, **🖼 Add from gallery** opens the same picker on its Vertex Image tab. Paste (Ctrl+V) or drop on the prompt fills the same slots. Up to 14 (the Gemini image models' limit), sent with the next message and then cleared. State key `refImages`.
