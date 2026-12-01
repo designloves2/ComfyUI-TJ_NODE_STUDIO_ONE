@@ -2172,6 +2172,54 @@ async def studio_llm_enhance(request):
     return await _studio_enhance(data)
 
 
+# H3 Image Generator R2I "Prompt Write" with the reference pictures themselves: the official
+# "MiniMax H3 Image (R2I)" system prompt (h3_image_formats.json) and its input shape — every picture
+# preceded by a "Reference Media: <Picture N>, aspect_ratio W:H" part, then the User Editing
+# Instruction (JSON string) and the User Aspect Ratio Selection. Several images in one message, so
+# only the OpenAI-style backends (OpenRouter / Connect Custom) can take it.
+@PromptServer.instance.routes.post("/tj_studio_one/llm/h3_image_write")
+async def studio_llm_h3_image_write(request):
+    import asyncio
+    data = await request.json()
+    fmt = data.get("model_format") or "MiniMax H3 Image (R2I)"
+    system = _local_model_formats().get(fmt)
+    if not system:
+        return web.json_response({"ok": False, "error": f"Model Format '{fmt}' not found in h3_image_formats.json"})
+    images = [i for i in (data.get("images") or []) if isinstance(i, dict) and str(i.get("b64") or "").strip()][:9]
+    if not images:
+        return web.json_response({"ok": False, "error": "No reference images"})
+    parts = []
+    for n, im in enumerate(images, 1):
+        label = str(im.get("label") or f"<Picture {n}>")
+        ar = str(im.get("aspect") or "").strip() or "unavailable"
+        parts.append({"type": "text", "text": f"Reference Media: {label}, aspect_ratio {ar}"})
+        b64 = str(im["b64"])
+        parts.append({"type": "image_url", "image_url": {"url": b64 if b64.startswith("data:") else "data:image/jpeg;base64," + b64}})
+    tail = []
+    if str(data.get("notes") or "").strip():
+        tail.append("Additional user notes: " + str(data["notes"]).strip())
+    tail.append("User Editing Instruction: " + json.dumps(str(data.get("instruction") or ""), ensure_ascii=False))
+    tail.append("User Aspect Ratio Selection: " + (str(data.get("aspect") or "").strip() or "adaptive"))
+    parts.append({"type": "text", "text": "\n".join(tail)})
+    backend = (data.get("backend") or "").lower()
+    temp, mt = float(data.get("temperature", 0.7)), int(data.get("max_tokens", 2000) or 2000)
+    try:
+        loop = asyncio.get_event_loop()
+        if backend == "openrouter":
+            model = (data.get("or_model") or "").strip() or _studio_or_models()[1]
+            text = await loop.run_in_executor(None, _openrouter_parts, system, parts, model, temp, max(mt, 2000))
+        elif backend == "custom":
+            text = await loop.run_in_executor(None, _h3_custom_chat, "img_i2p", data.get("custom_base"), data.get("custom_model"),
+                                              system, parts, data.get("custom_ctx"), max(mt, 2000), temp)
+        else:
+            return web.json_response({"ok": False, "error": "Writing from several reference pictures needs an OpenAI-style vision backend: "
+                                      "set ⚙ Settings → LLM → Image → Prompt Write to Open Router or Connect Custom."})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
+    log = "SYSTEM: " + fmt + "\nUSER:\n" + "\n".join(p["text"] if p["type"] == "text" else "[image]" for p in parts) + "\n\nRAW RESULT:\n" + str(text)
+    return web.json_response({"ok": True, "result": _extract_expanded_caption(text), "debug_thought": log})
+
+
 # ComfyUI-TJ_NODE lists these placeholders when models/text_encoders holds no model of that kind.
 _NO_LLM_MODEL = {"NO_GGUF_FILES_IN_MODELS_TEXT_ENCODERS", "NO_TEXT_ENCODER_FILES_FOUND"}
 _NO_GGUF_MSG = ("No .gguf model found in models/text_encoders. This backend needs a local model: put one there, "
@@ -6112,6 +6160,50 @@ def _openrouter_vision_multi(system_prompt, user_text, image_paths, model, tempe
     content = (content or msg.get("reasoning") or "").strip()
     if not content:
         raise RuntimeError(f"OpenRouter model {d.get('model') or payload.get('model') or payload.get('models')} returned no text (finish_reason: {ch0.get('finish_reason')}). This is the model you set in Settings; the model may not support images, or it ran out of tokens.")
+    return _strip_thinking(content)
+
+
+def _openrouter_parts(system_prompt, parts, model, temperature=0.7, max_tokens=2000):
+    """One OpenRouter chat turn whose user message is a ready list of content parts (text and
+    image_url, in order). For the H3 Image R2I Write, where each picture follows its own label."""
+    import urllib.request, urllib.error
+    key = _openrouter_api_key()
+    if not key:
+        raise RuntimeError("OpenRouter API key 없음 — Settings에서 키를 넣어주세요.")
+    _models = _or_model_list(model)
+    payload = {
+        ("models" if len(_models) > 1 else "model"): _models if len(_models) > 1 else _models[0],
+        "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": parts}],
+        "temperature": float(temperature), "max_tokens": max(int(max_tokens), 1600),
+        "reasoning": {"exclude": True},
+    }
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/chat/completions", data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                 "HTTP-Referer": "https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE", "X-Title": "ONE STUDIO"},
+        method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=150) as resp:
+            d = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as he:
+        detail = ""
+        try:
+            detail = json.loads(he.read().decode("utf-8")).get("error", {}).get("message", "")
+        except Exception:
+            pass
+        raise RuntimeError(f"OpenRouter {he.code}: {detail or he.reason}")
+    if isinstance(d, dict) and d.get("error"):
+        err = d["error"]
+        raise RuntimeError(err.get("message") if isinstance(err, dict) else str(err))
+    ch0 = (d.get("choices") or [{}])[0]
+    msg = ch0.get("message") or {}
+    content = msg.get("content")
+    if isinstance(content, list):
+        content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
+    content = (content or msg.get("reasoning") or "").strip()
+    if not content:
+        raise RuntimeError(f"OpenRouter model {d.get('model') or payload.get('model') or payload.get('models')} returned no text "
+                           f"(finish_reason: {ch0.get('finish_reason')}). The model may not support images, or it ran out of tokens.")
     return _strip_thinking(content)
 
 

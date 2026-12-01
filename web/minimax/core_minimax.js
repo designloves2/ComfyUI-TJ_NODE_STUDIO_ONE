@@ -1768,6 +1768,9 @@ export function defaultState(saved) {
     imgRefImages: Array.isArray(saved.imgRefImages) ? saved.imgRefImages : [],
     imgRefImagesMp: Array.isArray(saved.imgRefImagesMp) ? saved.imgRefImagesMp : [],
     imgRefImageSize: saved.imgRefImageSize || "max",
+    // R2I references from the Asset Library instead of the file slots (Prompt Edit / left menu Source switch)
+    imgRefSource: saved.imgRefSource === "library" ? "library" : "files",
+    imgAssetRef: normalizeAssetRef(saved.imgAssetRef),
     imgSaveSubfolder: saved.imgSaveSubfolder || "",
     imgPreviewSaveToGallery: saved.imgPreviewSaveToGallery ?? false,
     imgSteps: saved.imgSteps ?? 20,

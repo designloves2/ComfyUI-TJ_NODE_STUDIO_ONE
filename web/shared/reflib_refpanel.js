@@ -76,8 +76,9 @@ export function sourceToggle(source, onChange) {
  * @param getRef   () => assetRef object (the caller's own, created if missing)
  * @param onChange (ref) => void   persist + refresh whatever depends on it
  */
-export function mountLibraryRefs({ mode, getRef, onChange, note = "", getPrompt = null, sideReport = false }) {
+export function mountLibraryRefs({ mode, getRef, onChange, note = "", getPrompt = null, sideReport = false, collapsibleReport = false }) {
   let lastReport = "(press Load to check the prompt against these references)";
+  let reportOpen = false;   // collapsibleReport only; kept across re-renders of this block
   const root = el("div", { style: { display: "flex", flexDirection: "column", gap: "6px", padding: "6px",
     border: `1px solid ${C.border}`, borderRadius: "8px", background: C.bg2 } });
 
@@ -172,14 +173,24 @@ export function mountLibraryRefs({ mode, getRef, onChange, note = "", getPrompt 
         resize: "vertical", font: "11px/1.45 Consolas,monospace", background: "#1b1b1b", color: "#ddd", border: "1px solid #333",
         borderRadius: "4px", padding: "6px", whiteSpace: "pre", overflow: "auto" } });
       info.value = lastReport;
+      // collapsibleReport: the result box starts folded, Load unfolds it, ▸ / ▾ folds and unfolds it by hand
+      const fold = collapsibleReport ? btn("", () => { reportOpen = !reportOpen; syncFold(); }, { ...small, minWidth: "64px" }) : null;
+      const syncFold = () => {
+        if (!fold) return;
+        info.style.display = reportOpen ? "" : "none";
+        fold.textContent = reportOpen ? "▾ Result" : "▸ Result";
+      };
+      syncFold();
       left.append(el("div", { style: { display: "flex", alignItems: "center", gap: "6px" } },
         btn("Load", async () => {
+          if (fold) { reportOpen = true; syncFold(); }
           info.value = "…";
           const body = ref.project ? { mode: "project", project: ref.project, prompt: getPrompt() }
             : { mode: "assets", assets: ref.ids, prompt: getPrompt() };
           lastReport = formatReport(await reflib.resolve(body));
           info.value = lastReport;
         }, small),
+        fold,
         el("span", { text: "match check: prompt @tokens vs these references", style: { fontSize: "10px", color: C.muted } })));
       (sideReport ? right : left).append(info);
     }

@@ -1329,3 +1329,10 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   // existing callers that ignore it are unaffected.
   return { enhance: doEnhance, refine: refineMain, syncFormat: () => applyDefaultFormat(true) };
 }
+
+// Building blocks for a node's own Prompt Edit (H3 Image Generator: minimax/ui_image_prompt_edit_minimax.js).
+// Same functions this panel uses; nothing about attachLLMPanel changes.
+export const llmPanelParts = {
+  loadLLMSettings, saveLLMSettings, fetchModels, makeSelect, makeBusyOverlay: _makeBusyOverlay,
+  runRefine, nativeNums, backendName, DEFAULT_BACKEND,
+};
