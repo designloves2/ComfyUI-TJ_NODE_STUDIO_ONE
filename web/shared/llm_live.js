@@ -10,7 +10,11 @@
  * Loaded by every node file that imports it; the guard keeps it to one listener.
  */
 import { api } from "../../../scripts/api.js";
-import { t } from "./i18n.js";
+// Always English (the line is tiny and shared by every node; no i18n).
+const TXT = { llm_live_prompt: "reading input", llm_live_thinking: "thinking", llm_live_answer: "writing",
+  llm_live_done: "done", llm_live_error: "error", llm_live_cut: "cut off (max tokens)",
+  llm_live_quiet: "no change for 30 s", llm_live_sec: " s" };
+const t = (k) => TXT[k] ?? k;
 
 const calls = new Map();   // call_id -> { ev, seen (ms when the last event came), start (ms), hideAt }
 let box = null;
