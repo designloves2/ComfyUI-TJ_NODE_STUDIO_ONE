@@ -17,7 +17,7 @@ export const NODE_W       = 980; // match 2511's own width — user: "노드 높
 export const PREVIEW_SIZE = 640;
 export const LEFT_W       = 300;
 export const PAD          = 12;
-export const SUBFOLDER    = "qwen21-one-tj";
+export const SUBFOLDER    = "one_qwen21";
 export const API          = "/qwenimage21_one";
 export const LS_KEY       = "qwenimage21_one_tj_state_v1";
 
@@ -107,6 +107,9 @@ export function defaultState(saved) {
     // marks, editable/erasable, instead of starting over) — user: "원본이미지와 드로잉
     // 레이어 두개를 전부 기억하고 있으면서 수정이 가능하게 되야 한다."
     editImage1:      saved.editImage1      || null,
+    folderSeqOn:     !!saved.folderSeqOn,   // EDIT: 📁 Folder Sequence section open
+    folderSeqLimit:  saved.folderSeqLimit > 0 ? saved.folderSeqLimit : 2048,   // long edge limit (px)
+    previewBg:       typeof saved.previewBg === "string" ? saved.previewBg : "",   // preview background: "" (default) | "checker" | #rrggbb
     editImage2:      saved.editImage2      || null,
     editRefImages:   Array.isArray(saved.editRefImages) ? saved.editRefImages : [],
     editAnnotImage:  saved.editAnnotImage  || null, // drawn-on copy uploaded as an extra reference

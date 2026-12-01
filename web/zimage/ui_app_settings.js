@@ -6,6 +6,7 @@ import { t, getLang, setLang } from "../shared/i18n.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
 import { mountTurboSettings } from "../shared/turbo_lora.js";
+import { registerModelRefresh } from "../shared/model_refresh.js";
 
 function searchableSelect(options, value, onChange) {
   const wrap = el("div",{style:{display:"flex",flexDirection:"column",gap:"2px"}});
@@ -96,6 +97,7 @@ export function createSettingsOverlay(state, ctx) {
     try{const d=await getModels();rebuildModels(d);ctx.availableLoras=d.loras||[];ctx._rerenderLoras?.();}
     finally{refreshBtn.textContent="↻ Refresh Models";}
   });
+  registerModelRefresh({ el: ov, fetchList: getModels, apply: () => refreshBtn.click() });   // new files appear without Refresh (R)
   ov.appendChild(panel([el("div",{style:{display:"flex",flexDirection:"column",gap:"8px"}},[row([modelWrap,teWrap,vaeWrap]),refreshBtn])]));
 
   // Language selector
@@ -134,7 +136,7 @@ export function createSettingsOverlay(state, ctx) {
   ov.appendChild(panel([label("Prompt Suffix (auto-appended for quality boost)"),suffixIn]));
 
   // Save path + toggle visibility
-  const pathIn=el("input",{type:"text",placeholder:"z-image-one-tj",style:{
+  const pathIn=el("input",{type:"text",placeholder:"one_z-image",style:{
     width:"100%",boxSizing:"border-box",background:C.bg2,color:C.text,
     border:`1px solid ${C.border}`,borderRadius:"6px",padding:"7px",fontSize:"12px",fontFamily:"inherit",
   }});

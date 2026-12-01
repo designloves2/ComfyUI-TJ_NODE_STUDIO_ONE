@@ -13,7 +13,7 @@ export const NODE_W       = 980;
 export const PREVIEW_SIZE = 640;
 export const LEFT_W       = 300;
 export const PAD          = 12;
-export const SUBFOLDER    = "sdxl-one-tj";
+export const SUBFOLDER    = "one_sdxl";
 export const API          = "/sdxl_one";
 export const LS_KEY       = "sdxl_one_tj_state_v1";
 

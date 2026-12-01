@@ -4,6 +4,7 @@ import { panel, label, button, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api_anima.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
+import { registerModelRefresh } from "../shared/model_refresh.js";
 
 function searchableSelect(options, value, onChange) {
   const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "2px" } });
@@ -95,6 +96,7 @@ export function createSettingsOverlay(state, ctx) {
     refreshBtn.textContent = "Loading…";
     try { const d = await getModels(); rebuildModels(d); } finally { refreshBtn.textContent = "↻ Refresh Models"; }
   });
+  registerModelRefresh({ el: ov, fetchList: getModels, apply: () => refreshBtn.click() });   // new files appear without Refresh (R)
 
   const modelNote = el("div", { style: { fontSize: "10px", color: C.muted, marginTop: "-4px" } });
   modelNote.innerHTML = "Diffusion model / Preview3 → <code>models/diffusion_models/</code> · Text Encoder → <code>models/text_encoders/</code> · VAE → <code>models/vae/</code> · Turbo LoRA → <code>models/loras/</code>";

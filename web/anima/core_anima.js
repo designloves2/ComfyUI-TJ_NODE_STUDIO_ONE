@@ -13,7 +13,7 @@ export const NODE_W       = 980;
 export const PREVIEW_SIZE = 640;
 export const LEFT_W       = 300;
 export const PAD          = 12;
-export const SUBFOLDER    = "anima-one-tj";
+export const SUBFOLDER    = "one_anima";
 export const API          = "/anima_one";
 export const LS_KEY       = "anima_one_state_v1";
 

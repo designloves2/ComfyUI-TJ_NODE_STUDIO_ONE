@@ -409,7 +409,7 @@ export function buildUpscaleGraph(state) {
 
   const ditOffload = (state.upscaleOffloadDevice && state.upscaleOffloadDevice !== "none")
     ? state.upscaleOffloadDevice : "cpu";
-  const folder = state.saveSubfolder || "krea2-one-tj";
+  const folder = state.saveSubfolder || "one_krea2";
 
   return {
     "UP:dit": { class_type: "SeedVR2LoadDiTModel", inputs: {

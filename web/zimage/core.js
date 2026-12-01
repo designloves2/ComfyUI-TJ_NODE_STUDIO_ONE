@@ -11,7 +11,7 @@ export const NODE_W       = 980;
 export const PREVIEW_SIZE = 640;   // 출력 영역 고정 크기
 export const LEFT_W       = 300;
 export const PAD          = 12;
-export const SUBFOLDER    = "z-image-one-tj";
+export const SUBFOLDER    = "one_z-image";
 export const API          = "/z_image_turbo";
 export const LS_KEY       = "z_image_one_tj_state_v1";
 

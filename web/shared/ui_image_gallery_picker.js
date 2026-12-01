@@ -22,7 +22,7 @@ export const IMAGE_GALLERY_TOOLS = [
   { id: "zimage",   label: "Z-Image",         api: "/z_image_turbo", subfolder: "one_z-image" },
   { id: "klein",    label: "Flux2 Klein",     api: "/flux_klein",    subfolder: "one_flux2-klein" },
   { id: "qwen2511", label: "Qwen Image 2511", api: "/qwen2511_one",  subfolder: "one_qwen2511" },
-  { id: "qwen21",   label: "Qwen Image 2.1",  api: "/qwenimage21_one", subfolder: "qwen21-one-tj" },
+  { id: "qwen21",   label: "Qwen Image 2.1",  api: "/qwenimage21_one", subfolder: "one_qwen21" },
   { id: "sdxl",     label: "SDXL",           api: "/sdxl_one",      subfolder: "one_sdxl" },
   { id: "anima",    label: "Anima",           api: "/anima_one",     subfolder: "one_anima" },
   { id: "moss",     label: "Moss Image",      api: "/moss_one",      subfolder: "one_moss" },
@@ -35,10 +35,33 @@ export const IMAGE_GALLERY_TOOLS = [
   { id: "vertex",   label: "Vertex Image",    api: "/tj_vertex",     subfolder: "vertex-image-one-tj", route: "images" },
 ];
 
+// Each per-tool tab reads the folder set in that tool's ⚙ Settings (save_subfolder; H3 images: img_save_subfolder,
+// then save_subfolder), and the default above only when nothing is set — so a folder the user typed in Settings is
+// the one listed here. Vertex has no folder setting and keeps its fixed folder.
+const DEFAULT_SUB = Object.fromEntries(IMAGE_GALLERY_TOOLS.map(t => [t.id, t.subfolder]));
+const NO_CONFIG = new Set(["input", "output", "vertex"]);
+let foldersAt = 0, foldersPending = null;
+export function resolveToolSubfolders() {
+  if (Date.now() - foldersAt < 3000) return Promise.resolve();
+  if (foldersPending) return foldersPending;
+  const cfgCache = {};
+  foldersPending = Promise.all(IMAGE_GALLERY_TOOLS.filter(t => !NO_CONFIG.has(t.id)).map(async (t) => {
+    try {
+      cfgCache[t.api] ??= fetch(`${t.api}/config`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      const cfg = await cfgCache[t.api];
+      const clean = (v) => String(v || "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+      const set = t.api === "/minimax_h3_one" ? (clean(cfg.img_save_subfolder) || clean(cfg.save_subfolder)) : clean(cfg.save_subfolder);
+      t.subfolder = set || DEFAULT_SUB[t.id];
+    } catch { t.subfolder = DEFAULT_SUB[t.id]; }
+  })).then(() => { foldersAt = Date.now(); foldersPending = null; });
+  return foldersPending;
+}
+const liveSub = (tool) => IMAGE_GALLERY_TOOLS.find(t => t.id === tool.id)?.subfolder ?? tool.subfolder;
+
 // One page of a per-tool gallery (not INPUT / OUTPUT): the tool's own list route (default the generic /gallery),
 // optionally limited to a scope (H3 Frames).
 export function toolGalleryUrl(tool, offset, limit) {
-  return `${tool.api}/${tool.route || "gallery"}?offset=${offset}&limit=${limit}&subfolder=${encodeURIComponent(tool.subfolder)}${tool.scope ? `&scope=${tool.scope}` : ""}`;
+  return `${tool.api}/${tool.route || "gallery"}?offset=${offset}&limit=${limit}&subfolder=${encodeURIComponent(liveSub(tool))}${tool.scope ? `&scope=${tool.scope}` : ""}`;
 }
 
 const BRAND = "#7612DA";
@@ -46,6 +69,7 @@ const C = { bg1: "#111111", bg2: "#181818", border: "#2a2a2a", text: "#dedede", 
 
 async function fetchGallery(tool, offset, limit, folderSubfolder = "") {
   try {
+    if (!tool.input && !tool.output) await resolveToolSubfolders();
     const url = tool.input
       ? `${tool.api}/input_gallery?offset=${offset}&limit=${limit}&subfolder=${encodeURIComponent(folderSubfolder)}`
       : tool.output
@@ -106,7 +130,7 @@ export function openImageGalleryPicker(onPick, initialToolId) {
   const cacheBtn = el("button", { type: "button", text: "⚡ Cache", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: `1px solid ${C.border}`, background: C.bg2, color: C.text } });
   wireCacheButton(cacheBtn, () => ({
     root: activeTool.input ? "input" : "output",
-    subfolder: activeTool.input || activeTool.output ? activeFolder : activeTool.subfolder,
+    subfolder: activeTool.input || activeTool.output ? activeFolder : liveSub(activeTool),
     recursive: !activeTool.input && !activeTool.output,
   }));
   const revealBtn = el("button", { type: "button", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: `1px solid ${C.border}`, background: C.bg2, color: C.text } });

@@ -127,7 +127,7 @@ const KO = {
 • VAE              — VAE 모델 선택 (models/vae/)
 • Negative Prompt  — 전 모드에 공통 적용할 부정 프롬프트
 • Prompt Suffix    — 전 모드 프롬프트 끝에 자동 추가할 키워드
-• Save Subfolder   — 저장 폴더 이름 (기본: z-image-one-tj)
+• Save Subfolder   — 저장 폴더 이름 (기본: one_z-image)
 설정은 자동 저장되며 ComfyUI 재시작 후에도 유지됩니다.`,
 
   zhelp_s3_title: "T2I — 텍스트→이미지",
@@ -674,7 +674,7 @@ View results in the right preview and pass them to the next workflow step via Se
 • VAE              — VAE model (models/vae/)
 • Negative Prompt  — applied to all modes globally
 • Prompt Suffix    — keywords appended to every prompt automatically
-• Save Subfolder   — output folder name (default: z-image-one-tj)
+• Save Subfolder   — output folder name (default: one_z-image)
 Settings are saved automatically and persist across ComfyUI restarts.`,
 
   zhelp_s3_title: "T2I — Text to Image",

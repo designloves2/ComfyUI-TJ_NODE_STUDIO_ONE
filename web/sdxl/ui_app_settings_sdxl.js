@@ -6,6 +6,7 @@ import { t, getLang, setLang } from "../shared/i18n.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
 import { mountTurboSettings } from "../shared/turbo_lora.js";
+import { registerModelRefresh } from "../shared/model_refresh.js";
 
 function searchableSelect(options, value, onChange) {
   const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "2px" } });
@@ -170,6 +171,7 @@ export function createSettingsOverlay(state, ctx) {
       rebuildModelSection();
     } finally { refreshBtn.textContent = "↻ Refresh Models"; refreshBtn.disabled = false; }
   });
+  registerModelRefresh({ el: ov, fetchList: getModels, apply: () => refreshBtn.click() });   // new files appear without Refresh (R)
   ov.appendChild(refreshBtn);
 
   // ── Refiner settings (T2I split fraction) ────────────────────────────────

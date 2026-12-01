@@ -10,6 +10,7 @@ import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { useKoCheckbox } from "../shared/ko_setting.js";
 import { mountColorsPanel } from "../shared/ui_theme_dialog.js";
 import { mountNativeLLMOptions } from "../shared/native_llm_opts.js";
+import { registerModelRefresh } from "../shared/model_refresh.js";
 
 function searchableSelect(options, value, onChange) {
   const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "2px" } });
@@ -1240,6 +1241,7 @@ export function createSettingsOverlay(state, ctx) {
     if (cfg.avg_minutes_per_clip != null) state.avgMinutesPerClip = cfg.avg_minutes_per_clip;
     ctx.persist(); ctx.refreshPlan?.(); ctx.refreshModes?.();
   }).catch(() => {}).finally(refreshModels);
+  registerModelRefresh({ el: ov, fetchList: getModels, apply: () => refreshModels() });   // new files appear without Refresh (R)
 
   renderTabs(); renderBody();
 

@@ -5,6 +5,7 @@
 // State keys (every image node's defaultState): turboLora ("" = none), turboStrength (1), turboMode (false).
 // Anima already had turboLora / turboMode with its own graph handling (8 steps / CFG 1), so it keeps that and only
 // shares the settings field and the toggle.
+import { loraNamesFresh, refreshSelectOnHover } from "./model_refresh.js";
 const BRAND = "#7612DA";
 const T = { bg2: "#181818", border: "#2a2a2a", text: "#dedede", muted: "#8a8a8a", warn: "#ffb347" };
 
@@ -120,7 +121,8 @@ export function mountTurboSettings(ov, state, ctx, { title = "Turbo LoRA" } = {}
     sel.replaceChildren(...list.map(n => h("option", { value: n, text: n, selected: n === (state.turboLora || "none") })));
   }
   fill([]);
-  loraNames().then(fill);
+  loraNamesFresh().then(fill);
+  refreshSelectOnHover(sel, loraNamesFresh, fill);   // LoRAs added while the page is open
 
   search.addEventListener("input", () => {
     const q = search.value.toLowerCase().trim();

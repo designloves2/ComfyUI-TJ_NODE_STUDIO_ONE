@@ -2751,6 +2751,27 @@ PromptServer.instance.routes.post("/minimax_h3_one/open_folder")(_make_open_fold
 PromptServer.instance.routes.post("/minimax_h3_one/delete")(_make_delete_handler("minimax_h3"))
 PromptServer.instance.routes.post("/minimax_h3_one/rename")(_make_rename_handler("minimax_h3"))
 PromptServer.instance.routes.post("/minimax_h3_one/discard_input")(_make_discard_input_handler("mmh3"))
+
+
+# Folder Sequence (web/shared/folder_sequence.js) uploads each image to input/tj_folder_seq/ and
+# removes it again after its run, so a 100-image folder does not leave 100 files in input/.
+# Only files directly inside that subfolder can be deleted.
+@PromptServer.instance.routes.post("/tj_shared/folder_seq/discard")
+async def _tj_folder_seq_discard(request):
+    data = await request.json()
+    name = os.path.basename(str(data.get("filename", "") or ""))
+    if not name:
+        return web.json_response({"ok": False, "error": "no filename"}, status=400)
+    base = os.path.realpath(os.path.join(folder_paths.get_input_directory(), "tj_folder_seq"))
+    path = os.path.realpath(os.path.join(base, name))
+    if os.path.dirname(path) != base:
+        return web.json_response({"ok": False, "error": "invalid path"}, status=400)
+    try:
+        if os.path.isfile(path):
+            os.remove(path)
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+    return web.json_response({"ok": True})
 PromptServer.instance.routes.post("/minimax_h3_one/copy_to_input")(_make_copy_to_input_handler("mmh3"))
 PromptServer.instance.routes.get("/minimax_h3_one/lora_triggers")(_make_lora_triggers_handler())
 

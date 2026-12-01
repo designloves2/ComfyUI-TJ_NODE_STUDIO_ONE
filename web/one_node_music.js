@@ -23,6 +23,7 @@ import { openImageGalleryPicker } from "./shared/ui_image_gallery_picker.js";
 import { attachSensitiveToggle, mediaKey } from "./shared/ui_sensitive_media.js";
 import { openGalleryTools } from "./shared/gallery_tools.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
+import { registerModelRefresh } from "./shared/model_refresh.js";
 
 // The same outer node size as every ONE STUDIO node (node_size.js); the UI fills what is left after the node body's
 // margin and the one slot row.
@@ -2113,6 +2114,7 @@ app.registerExtension({
       self.addDOMWidget("mmm_ui", "div", root, { serialize: false, computeSize: () => [UI_W, UI_H] });
 
       jget("/models").then(d => { ctx.models = d; renderCompose(); }).catch(() => {});
+      registerModelRefresh({ el: root, fetchList: () => jget("/models"), apply: d => { ctx.models = d; renderCompose(); } });   // new files appear without Refresh (R)
       jget("/node_availability").then(d => { ctx.availability = d.available || {}; }).catch(() => {});
       jget("/config").then(d => {
         state.dit = state.dit || d.dit; state.clip = state.clip || d.clip; state.dav = state.dav || d.dav;

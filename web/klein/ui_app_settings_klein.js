@@ -6,6 +6,7 @@ import { t, getLang, setLang } from "../shared/i18n.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
 import { mountTurboSettings } from "../shared/turbo_lora.js";
+import { registerModelRefresh } from "../shared/model_refresh.js";
 
 function searchableSelect(options, value, onChange) {
   const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "2px" } });
@@ -97,6 +98,7 @@ export function createSettingsOverlay(state, ctx) {
       ctx._rerenderLoras?.();
     } finally { refreshBtn.textContent = "↻ Refresh Models"; }
   });
+  registerModelRefresh({ el: ov, fetchList: getModels, apply: () => refreshBtn.click() });   // new files appear without Refresh (R)
 
   // Model note
   const modelNote = el("div", { style: { fontSize: "10px", color: C.muted, marginTop: "-4px" } });

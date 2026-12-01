@@ -11,7 +11,7 @@ export const NODE_W       = 980;
 export const PREVIEW_SIZE = 640;
 export const LEFT_W       = 300;
 export const PAD          = 12;
-export const SUBFOLDER    = "krea2-one-tj";
+export const SUBFOLDER    = "one_krea2";
 export const API          = "/krea2_one";
 export const LS_KEY       = "krea2_one_state_v1";
 

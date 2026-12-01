@@ -42,6 +42,9 @@ import { SAMPLERS, SCHEDULERS } from "./shared/sampler_lists.js";
 import { mountUpscaleMethodTabs, mountVosrPanel } from "./shared/vosr_upscale.js";
 import { attachPanZoom, createCompareView } from "./shared/pan_zoom.js";
 import { createImagePromptBilingual } from "./shared/bilingual_image.js";
+import { registerModelRefresh } from "./shared/model_refresh.js";
+import { mountFolderSequence } from "./shared/folder_sequence.js";
+import { mountPreviewBg } from "./shared/preview_bg.js";
 
 // ── Layout (same constants pattern as 2511) ────────────────────────────────────
 const TOPBAR_H    = 40;
@@ -294,9 +297,17 @@ app.registerExtension({
       loadingOv.appendChild(spinner); loadingOv.appendChild(el("div",{text:"Generating…",style:{color:C.text,fontSize:"12px"}}));
       const clearBtn = el("button",{type:"button",text:"✕",title:"Clear result",style:{position:"absolute",top:"6px",right:"6px",zIndex:"5",background:"rgba(0,0,0,0.65)",color:"#fff",border:"none",borderRadius:"4px",width:"22px",height:"22px",cursor:"pointer",fontSize:"12px",padding:"0",display:"none"}});
       clearBtn.addEventListener("click", () => { delete modeResults[state.mode]; resetPreview(); renderSendTo(); });
+      // EDIT: preview background box left of ✕ (colours / checkerboard) to check a transparent result (shared/preview_bg.js)
+      const bgBtn = mountPreviewBg(previewBox, state, { persist: () => persist(), right: "32px" });
+      function syncPreviewBg(){
+        previewBox.appendChild(bgBtn);
+        const on = state.mode === "edit";
+        bgBtn.style.display = on ? "block" : "none";
+        if (on) bgBtn._apply(); else { previewBox.style.backgroundImage = ""; previewBox.style.background = "#000"; }
+      }
 
       function resetPreview(){
-        previewBox.innerHTML=""; previewBox.appendChild(placeholder); previewBox.appendChild(finalImg); previewBox.appendChild(loadingOv); previewBox.appendChild(clearBtn);
+        previewBox.innerHTML=""; previewBox.appendChild(placeholder); previewBox.appendChild(finalImg); previewBox.appendChild(loadingOv); previewBox.appendChild(clearBtn); syncPreviewBg();
         placeholder.style.display="block"; finalImg.style.display="none"; loadingOv.style.display="none"; clearBtn.style.display="none";
       }
       resetPreview();
@@ -320,7 +331,7 @@ app.registerExtension({
         previewBox.innerHTML=""; clearBtn.style.display="block";
         if (state.mode!=="t2i" && src) { previewBox.appendChild(createCompareView(src, mr.url)); }
         else { placeholder.style.display="none"; finalImg.src=mr.url; finalImg.style.display="block"; previewBox.appendChild(placeholder); previewBox.appendChild(finalImg); }
-        loadingOv.style.display="none"; previewBox.appendChild(loadingOv); previewBox.appendChild(clearBtn);
+        loadingOv.style.display="none"; previewBox.appendChild(loadingOv); previewBox.appendChild(clearBtn); syncPreviewBg();
       }
       function restorePreview(){ const mr=modeResults[state.mode]; if(!mr) resetPreview(); else tryShowCompare(); }
       const showResult = (im) => {
@@ -645,6 +656,24 @@ app.registerExtension({
         container.appendChild(panel([row([col([label("STEPS"),numberField(state.steps,v=>{state.steps=v;persist();},1)]),col([label("CFG"),numberField(state.cfg,v=>{state.cfg=v;persist();},0.1)])])]));
         container.appendChild(panel([row([col([label("SAMPLER"),select(SAMPLER_OPTS(),state.sampler,v=>{state.sampler=v;persist();})]),col([label("SCHEDULER"),select(SCHED_OPTS(),state.scheduler,v=>{state.scheduler=v;persist();})])])]));
         container.appendChild(loraRow(state, ctx));
+        // 📁 Folder Sequence: every image of a folder goes into Image 1 in turn, prompt fixed, own size.
+        // The image is already uploaded to input/tj_folder_seq/ by the shared module and deleted after the run, so
+        // Image 1 (and its annotation) is put back to what it was afterwards.
+        mountFolderSequence(container, state, { persist, isBusy: () => running, runOne: async (image, { baseName, width, height, target }) => {
+          const keep = { img: state.editImage1, annot: state.editAnnotImage, strokes: state.editAnnotStrokes, size: state.editSizeSource };
+          state.editImage1 = image; state.editAnnotImage = null; state.editAnnotStrokes = []; state.editSizeSource = "img1";
+          state._seqName = baseName.replace(/[\\/:*?"<>|]/g, "_");
+          state._seqSize = { w: target.w, h: target.h, origW: width, origH: height };
+          card1._refresh(image);
+          seqRun = true; seqErr = null;
+          try { await generate(); }
+          finally {
+            seqRun = false; delete state._seqName; delete state._seqSize;
+            state.editImage1 = keep.img; state.editAnnotImage = keep.annot; state.editAnnotStrokes = keep.strokes; state.editSizeSource = keep.size;
+            persist(); card1._refresh(keep.annot || keep.img);
+          }
+          if (seqErr) throw new Error(seqErr);
+        } });
         return {
           getSourceURL: () => state.editImage1 ? `/view?filename=${encodeURIComponent(state.editImage1)}&type=input` : null,
           setImage: (fn) => { state.editImage1 = fn; state.editAnnotImage = null; state.editAnnotStrokes = []; card1._refresh(fn); },
@@ -1015,7 +1044,12 @@ app.registerExtension({
 
       // ── Generate ─────────────────────────────────────────────────────────
       let running = false;
-      genBtn.onclick = async () => {
+      // Folder Sequence (shared/folder_sequence.js) runs this same Generate once per image: while seqRun is set,
+      // errors are handed back instead of shown, Auto Enhance is skipped (the prompt stays fixed) and the result is
+      // saved under the image's own file name (state._seqName → graph SaveImage prefix).
+      let seqRun = false, seqErr = null;
+      const report = (m) => { if (seqRun) seqErr = m; else alert(m); };
+      const generate = async () => {
         if (running || !modeHandle) return;
         running = true; genBtn.disabled = true; genBtn.textContent = "⏳ Queuing…";
         previewBox.appendChild(loadingOv); loadingOv.style.display = "flex";
@@ -1028,27 +1062,27 @@ app.registerExtension({
         if (state.useModelOverride) { state.modelOverride = getOverrideSlot("model_override"); state.clipOverride = getOverrideSlot("clip_override"); state.vaeOverride = getOverrideSlot("vae_override"); }
         else { state.modelOverride = ""; state.clipOverride = ""; state.vaeOverride = ""; }
 
-        if (state.autoEnhance && getModePrompt(state.mode).trim()) {
+        if (state.autoEnhance && !seqRun && getModePrompt(state.mode).trim()) {
           genBtn.textContent = "⏳ Enhancing…";
           try {
             pxTA.value = getModePrompt(state.mode);
             await llmApi.enhance();
             imgBil.refresh(); persist(); updateCount();
           } catch (err) {
-            alert(`Auto Enhance failed: ${err.message}`); running=false; genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); return;
+            report(`Auto Enhance failed: ${err.message}`); running=false; genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); return;
           }
           genBtn.textContent = "⏳ Queuing…";
         }
 
         const mOk = state.modelOverride || (state.model && state.model !== "none");
-        if (!mOk) { alert("No model selected. Open ⚙ Settings to pick a model."); running=false; genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); return; }
+        if (!mOk) { report("No model selected. Open ⚙ Settings to pick a model."); running=false; genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); return; }
 
         // PromptDB pipe / prompt_override: applied only while the graph is built, then restored (the UI never changes).
         let pipeOv = null;
         try { pipeOv = await resolvePipeOverrides(self, state); if (pipeOv) showPopup(pipeOv.summary, false); } catch {}
 
         try { genBtn.textContent = "⏳ Translating…"; await imgBil.ensure(); } catch(err) {
-          alert(err.message); running = false; genBtn.disabled = false; genBtn.textContent = "▶ Generate"; loadingOv.style.display = "none"; if (!modeResults[state.mode]) resetPreview(); return;
+          report(err.message); running = false; genBtn.disabled = false; genBtn.textContent = "▶ Generate"; loadingOv.style.display = "none"; if (!modeResults[state.mode]) resetPreview(); return;
         }
 
         let prompt;
@@ -1058,7 +1092,7 @@ app.registerExtension({
           self._tjLastRun = summarizeRun(prompt, state);
           await addLivePreview(prompt, self.id);
         }
-        catch (err) { alert(`Build error: ${err.message}`); modeHandle?.afterGenerate?.(); running=false; genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); return; }
+        catch (err) { report(`Build error: ${err.message}`); modeHandle?.afterGenerate?.(); running=false; genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); return; }
 
         try {
           genBtn.textContent = "⏳ Running…";
@@ -1066,7 +1100,7 @@ app.registerExtension({
           const im = result?.output?.images?.[0];
           if (im) { showResult(im); if (state.outputMode !== "preview") await saveMeta(im.filename, im.subfolder||"", {...state, mode: state.mode}); }
         } catch (err) {
-          if (err.message !== "cancelled") alert(`Generation error: ${err.message}`);
+          if (err.message === "cancelled") seqErr = seqRun ? "cancelled" : null; else report(`Generation error: ${err.message}`);
           loadingOv.style.display = "none"; if (!modeResults[state.mode]) resetPreview();
         } finally {
           running = false; genBtn.disabled = false; genBtn.textContent = "▶ Generate"; loadingOv.style.display = "none";
@@ -1074,6 +1108,7 @@ app.registerExtension({
           modeHandle?.afterGenerate?.();
         }
       };
+      genBtn.onclick = () => generate();
 
       // ── Help overlay ─────────────────────────────────────────────────────
       const helpEl = el("div",{style:{position:"absolute",inset:"0",zIndex:"9998",background:"rgba(11,11,11,0.98)",borderRadius:"inherit",display:"none",flexDirection:"column",padding:"14px",gap:"0",boxSizing:"border-box"}});
@@ -1246,6 +1281,7 @@ function createSettingsOverlay(state, ctx, showPopup) {
     try { const d = await getModels(); rebuildModels(d); ctx.availableLoras = d.loras || []; ctx._rerenderLoras?.(); }
     finally { refreshBtn.textContent="↻ Refresh Models"; refreshBtn.disabled=false; }
   }});
+  registerModelRefresh({ el: wrap, fetchList: getModels, apply: () => refreshBtn.click() });   // new files appear without Refresh (R)
   const modelNote = el_("div",{style:{fontSize:"10px",color:C.muted,marginTop:"-4px"}});
   modelNote.innerHTML = "Model → <code>models/diffusion_models/</code> · Text Encoder → <code>models/text_encoders/</code> · VAE → <code>models/vae/</code>";
   wrap.appendChild(panel([
