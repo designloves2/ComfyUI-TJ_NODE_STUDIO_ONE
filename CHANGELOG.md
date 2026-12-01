@@ -2,7 +2,7 @@
 
 ---
 
-## Unreleased
+## v1.62.0 — Auto-refreshing model lists, Qwen 2.1 Folder Sequence, preview background, per-tool gallery folders
 
 - **Model / LoRA lists refresh on their own.** A model or LoRA copied into the folders while the page is open now shows up without ComfyUI's Refresh (R): when the window gets focus back, the page becomes visible, or the mouse moves over / focus enters a node, the node's `/models` is read again (at most once per 3 s) and the node's existing Refresh Models work runs only when the list really changed (image nodes 8, H3, LTX 2.5, MusicMaker). The Turbo LoRA box re-reads `/object_info/LoraLoaderModelOnly` on hover / focus with one shared 3 s cache and keeps a picked name whose file is gone. Same behaviour as the web twin. New `web/shared/model_refresh.js`. Reload only.
 - **Qwen Image 2.1 EDIT: 📁 Folder Sequence (on trial).** Runs every image of a folder (png, jpg, jpeg, webp, bmp, tiff, natural sort) through Image 1 one at a time with the panel's prompt and settings: Start at, Limit (long edge, px, default 2048), Start / Stop, progress `12 / 100`, failed files skipped and listed, results saved under the image's own file name. The result keeps the image's own size; only an image over the Limit is scaled down to it. Each image is uploaded to `input/tj_folder_seq/` and deleted again after its run (new route `/tj_shared/folder_seq/discard`). Qwen 2.1 only for now — see `SPEC_FOLDER_SEQUENCE.md`. New `web/shared/folder_sequence.js`. State keys `folderSeqOn`, `folderSeqLimit`. **Server restart needed.**
