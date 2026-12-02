@@ -22,6 +22,7 @@ import { createOverrideToggle } from "../shared/override_toggle.js";
 import { OUTER_W, OUTER_H } from "../shared/node_size.js";
 import { attachPanZoom, createCompareView } from "../shared/pan_zoom.js";
 import { createImagePromptBilingual } from "../shared/bilingual_image.js";
+import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
 
 // ── Layout ───────────────────────────────────────────────────────────────────
 const TOPBAR_H    = 40;
@@ -461,7 +462,7 @@ app.registerExtension({
         meta => { Object.assign(state, meta); persist(); renderPills(); renderMode(); },
         (mode, field, filename) => { applySentImage(mode, field, filename); }
       );
-      root.appendChild(galleryOv.el);
+      root.appendChild(galleryOv.el); fullscreenOverlay(galleryOv.el, root);
 
       // Template overlay (shared with Klein/Krea2)
       import("../klein/ui_prompt_templates.js").then(mod=>{

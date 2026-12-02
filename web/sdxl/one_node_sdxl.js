@@ -22,6 +22,7 @@ import { attachLLMPanel }         from "../shared/llm_panel.js";
 import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { attachPanZoom, createCompareView } from "../shared/pan_zoom.js";
 import { createImagePromptBilingual } from "../shared/bilingual_image.js";
+import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
 
 // ── Layout ─────────────────────────────────────────────────────────────────────
 const TOPBAR_H    = 40;
@@ -643,7 +644,7 @@ app.registerExtension({
           }
         }
       );
-      root.appendChild(galleryOv.el);
+      root.appendChild(galleryOv.el); fullscreenOverlay(galleryOv.el, root);
 
       // Template overlay
       import("../klein/ui_prompt_templates.js").then(mod => {

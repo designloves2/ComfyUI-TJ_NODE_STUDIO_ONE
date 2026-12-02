@@ -27,6 +27,7 @@ import { createTemplateOverlay }  from "../klein/ui_prompt_templates.js";
 import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { attachPanZoom, createCompareView } from "../shared/pan_zoom.js";
 import { createImagePromptBilingual } from "../shared/bilingual_image.js";
+import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
 
 // ── Layout ────────────────────────────────────────────────────────────────
 const TOPBAR_H   = 40;
@@ -804,7 +805,7 @@ app.registerExtension({
 
       root.appendChild(settingsOv.el);
       root.dataset.tjNode = "zimage";
-      root.appendChild(galleryOv.el);
+      root.appendChild(galleryOv.el); fullscreenOverlay(galleryOv.el, root);
       root.appendChild(templateOv.el);
       root.appendChild(promptExpandEl);
       root.appendChild(helpEl);

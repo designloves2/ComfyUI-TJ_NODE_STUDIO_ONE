@@ -713,3 +713,176 @@ def merge(base, dest_rel, src_rel, trash_root, refs_root=None, favorites=None, s
         else:
             plan["batch"] = trash.close()
         return plan
+
+
+# ── sub-folders: create / rename / delete / move selected files ─────────────────────────
+# A gallery sub-folder is a real folder under the tool's output folder. The galleries list their folder
+# recursively, so a picture moved into a sub-folder still belongs to the tool and is listed under it.
+
+_BAD_NAME_CHARS = set('/\\:*?"<>|')
+
+
+def valid_folder_name(name):
+    n = (name or "").strip()
+    if not n or n in (".", "..") or len(n) > 64 or n.endswith(".") or any(c in _BAD_NAME_CHARS for c in n) \
+            or any(ord(c) < 32 for c in n):
+        raise ValueError("folder names can't be empty, contain / \\ : * ? \" < > | or end with a dot")
+    if n.lower() in {d.lower() for d in SKIP_DIRS}:
+        raise ValueError(f"'{n}' is a reserved folder name")
+    return n
+
+
+def _check_folder(base, rel):
+    r = norm(rel)
+    if not r:
+        raise ValueError("choose a folder inside the output folder")
+    for part in r.split("/"):
+        if part in SKIP_DIRS:
+            raise ValueError(f"'{part}' is a reserved folder")
+    return r, safe_join(base, r)
+
+
+def make_dir(base, parent_rel, name):
+    with LOCK:
+        n = valid_folder_name(name)
+        parent = norm(parent_rel)
+        if parent:
+            _check_folder(base, parent)
+        rel = (parent + "/" + n) if parent else n
+        _, path = _check_folder(base, rel)
+        if os.path.exists(path):
+            raise ValueError(f"'{n}' already exists here")
+        os.makedirs(path)
+        return rel
+
+
+def rename_dir(base, rel, new_name, trash_root, **kw):
+    """Rename = merge into the new name: every path in the metadata that named the old folder follows."""
+    with LOCK:
+        r, path = _check_folder(base, rel)
+        if not os.path.isdir(path):
+            raise ValueError(f"folder not found: {r}")
+        n = valid_folder_name(new_name)
+        parent = r.rpartition("/")[0]
+        new_rel = (parent + "/" + n) if parent else n
+        if new_rel == r:
+            raise ValueError("that is already the name")
+        _, new_path = _check_folder(base, new_rel)
+        if os.path.exists(new_path):
+            raise ValueError(f"'{n}' already exists here")
+        plan = merge(base, new_rel, r, trash_root, **kw)
+        plan["folder"] = new_rel
+        return plan
+
+
+def delete_dir(base, rel, mode, trash_root, **kw):
+    """mode 'trash': everything in the folder goes to the gallery trash (restorable).
+    mode 'merge': everything moves into the parent folder, then the empty folder is removed."""
+    with LOCK:
+        r, path = _check_folder(base, rel)
+        if not os.path.isdir(path):
+            raise ValueError(f"folder not found: {r}")
+        if mode == "merge":
+            parent = r.rpartition("/")[0]
+            if not parent:
+                raise ValueError("this folder has no parent folder to merge into")
+            return merge(base, parent, r, trash_root, **kw)
+        if mode == "trash":
+            trash = Trash(trash_root, base, f"delete folder {r}")
+            n = sum(1 for _ in iter_media(path))
+            trash.put(path, "folder deleted")
+            batch = trash.close()
+            return {"deleted": n, "batch": batch}
+        raise ValueError("bad mode")
+
+
+def move_files(base, files, dest_rel, refs_root=None, favorites=None, save_favorites=None, ffmpeg=None,
+               make_thumbs=True, on_moved=None):
+    """Move the picked files (list of paths relative to base) into dest_rel. A name taken in the target becomes
+    <stem>_2, <stem>_3 ... Metadata sidecars, thumbnails, favorites and other metadata that named the file follow."""
+    with LOCK:
+        d_rel, da = _check_folder(base, dest_rel)
+        base_abs = os.path.realpath(base)
+        os.makedirs(da, exist_ok=True)
+        rename_map, fav_ren, moved, skipped = {}, {}, [], []
+        for rel in files:
+            r = norm(rel)
+            try:
+                src = safe_join(base, r)
+            except ValueError:
+                skipped.append({"file": r, "reason": "invalid path"})
+                continue
+            if not os.path.isfile(src) or not is_media(src):
+                skipped.append({"file": r, "reason": "not found"})
+                continue
+            src_dir_rel = r.rpartition("/")[0]
+            if src_dir_rel == d_rel:
+                continue                                    # already there
+            name = os.path.basename(src)
+            stem, ext = os.path.splitext(name)
+            cand, i = name, 1
+            while os.path.exists(os.path.join(da, cand)) or os.path.exists(
+                    os.path.join(da, "metadata", os.path.splitext(cand)[0] + ".json")):
+                i += 1
+                cand = f"{stem}_{i}{ext}"
+            dst = os.path.join(da, cand)
+            meta, _where = read_meta(src)
+            old_side, old_leg = meta_path(src), meta_path_legacy(src)
+            old_thumb = thumb_path(src)
+            shutil.move(src, dst)
+            new_rel = d_rel + "/" + cand
+            rename_map[r] = new_rel
+            if cand != name:
+                fav_ren[name] = cand
+            moved.append((dst, meta))
+            for old in (old_side, old_leg):
+                if os.path.isfile(old):
+                    os.remove(old)
+            if old_thumb and os.path.isfile(old_thumb):
+                os.remove(old_thumb)
+        rewriter = make_rewriter("\0", "\0", rename_map)
+        n_meta = 0
+        for dst, meta in moved:
+            if meta is not None:
+                new_meta, changed = rewriter(meta)
+                _write_sidecar(dst, new_meta)
+                if dst.lower().endswith(".png") and png_read_meta(dst) is not None:
+                    png_write_meta(dst, new_meta)
+                n_meta += 1 if changed else 0
+            if make_thumbs:
+                make_thumb(dst, ffmpeg)
+        refs = 0
+        if refs_root and rename_map:                         # e.g. a stitched video's meta listing its clips
+            rr = safe_join(base, refs_root)
+            moved_to = {m[0] for m in moved}
+            for p in iter_media(rr):
+                if p in moved_to:
+                    continue
+                side = meta_path(p)
+                if not os.path.isfile(side):
+                    continue
+                try:
+                    with open(side, "r", encoding="utf-8") as f:
+                        m = json.load(f)
+                except Exception:
+                    continue
+                nm, changed = rewriter(m)
+                if changed:
+                    _write_sidecar(p, nm)
+                    if p.lower().endswith(".png") and png_read_meta(p) is not None:
+                        png_write_meta(p, nm)
+                    refs += 1
+        if favorites is not None and save_favorites and fav_ren:
+            favs = set(favorites)
+            ch = False
+            for old, new in fav_ren.items():
+                if old in favs:
+                    favs.discard(old)
+                    favs.add(new)
+                    ch = True
+            if ch:
+                save_favorites(favs)
+        if on_moved and rename_map:
+            on_moved(dict(rename_map))
+        return {"moved": len(moved), "skipped": skipped, "dest": d_rel, "renamed": len(fav_ren), "metas_rewritten": n_meta,
+                "refs_rewritten": refs, "map": rename_map}

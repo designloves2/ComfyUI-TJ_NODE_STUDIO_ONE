@@ -18,6 +18,7 @@ import { createImagePromptBilingual } from "../shared/bilingual_image.js";
 import { imageSlot } from "../minimax/ui_images_minimax.js";
 import { openImageGalleryPicker } from "../shared/ui_image_gallery_picker.js";
 import { uploadImage } from "../minimax/api_minimax.js";
+import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
 
 // ── Layout ───────────────────────────────────────────────────────────────────
 const TOPBAR_H   = 40;
@@ -748,7 +749,7 @@ app.registerExtension({
         return true;
       };
       galleryOv = createImageGalleryOverlay(state, ctx);
-      root.appendChild(galleryOv.el);
+      root.appendChild(galleryOv.el); fullscreenOverlay(galleryOv.el, root);
       import("../klein/ui_prompt_templates.js").then(mod => {
         if (!mod.createTemplateOverlay) return;
         const tOv = mod.createTemplateOverlay(state, ctx, txt => { imgBil.setEnglish(txt); persist(); updateCount(); }, "vertex");

@@ -120,7 +120,9 @@ export function makeSensitiveControl(media, key, afterRender) {
     shade.style.opacity = blurred ? "1" : "0";
     shade.style.pointerEvents = blurred ? "auto" : "none";
     media.style.filter = blurred ? "blur(14px)" : "";
-    eye.textContent = marked ? "⊘" : "\u{1F441}︎";   // ⊘ hidden / 👁 visible
+    // ◯ (hidden) is drawn wider than ◍ (visible) in the same font size; 0.832 makes it the same ~17px width as ◍ at 20.6px.
+    eye.style.fontSize = marked ? "calc(var(--tj-eye-fs, 11px) * 0.832)" : "var(--tj-eye-fs, 11px)";
+    eye.textContent = marked ? "◯" : "◍";   // ◯ hidden / ◍ visible
     eye.title = marked ? "Reveal this item" : "Hide this item";
     if (afterRender) { try { afterRender(); } catch {} }
   }
@@ -146,6 +148,11 @@ export function makeSensitiveControl(media, key, afterRender) {
 export function attachSensitiveToggle(cell, media, key, corner = "br", afterRender) {
   const { eye, shade } = makeSensitiveControl(media, key, afterRender);
   eye.style.cssText += `;position:absolute;${CORNER_CSS[corner] || CORNER_CSS.br};z-index:3`;
+  // The tile grows with the gallery thumbnail size (Masonry / column count), so the eye grows with it: a container-query
+  // size relative to the tile instead of a fixed 18px that gets tiny on big thumbnails and is hard to hit.
+  cell.style.containerType = "inline-size";
+  eye.style.width = "clamp(18px, 13cqw, 52px)"; eye.style.height = "clamp(18px, 13cqw, 52px)";
+  eye.style.setProperty("--tj-eye-fs", "clamp(11px, 7cqw, 30px)");
   cell.appendChild(shade);
   cell.appendChild(eye);
   return eye;

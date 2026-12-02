@@ -21,6 +21,7 @@ import { listImages, revealOutputFolder, deleteImage, copyOutputToInput, discard
 import { buildImageUpscaleGraph } from "./graph_builder_minimax.js";
 import { mediaKey, isBlurred, attachSensitiveToggle, makeSensitiveControl, wireRevealButton } from "../shared/ui_sensitive_media.js";
 import { mountGalleryLayout } from "../shared/gallery_layout.js";
+import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 
 // Named aspect ratios a real render is actually likely to land on — same table the video
@@ -183,6 +184,7 @@ export function createImageGalleryOverlay(state, ctx) {
     selectBtn.textContent = selected.size ? `${selected.size} Select` : "Select";
     bulkDeleteBtn.textContent = `Delete ${selected.size} Image${selected.size === 1 ? "" : "s"}`;
     bulkDeleteBtn.style.display = selected.size ? "" : "none";
+    moveBtn.style.display = selected.size ? "" : "none";
   }
   function setSelectMode(on) {
     selectMode = on; if (!on) selected.clear();
@@ -254,13 +256,25 @@ export function createImageGalleryOverlay(state, ctx) {
   }
   postBtn.addEventListener("click", () => setPostMode(!postMode));
 
+  // Move the picked pictures into a sub-folder (the left tree manages the folders themselves)
+  let activeSub = "";   // sub-folder picked in the tree ("" = the gallery's own folder)
+  const galleryTool = { id: "minimaxh3", label: "H3 Image", nodeKey: "minimax_h3", hide: ["frames", "_latent_checkpoints", "_manifests"], countKind: "image" };
+  const moveBtn = button("📂 Move to…", async () => {
+    const files = filtered.filter(v => selected.has(mediaKey(v.filename, v.subfolder || ""))).map(v => ({ filename: v.filename, subfolder: v.subfolder || "" }));
+    if (!files.length) return;
+    const dest = await sb.pickDestination(galleryTool);
+    if (!dest) return;
+    await sb.moveFiles(galleryTool, files, dest);
+    setSelectMode(false);
+  });
+  moveBtn.style.display = "none";
   const cacheBtn = button("⚡ Cache", () => {});
   wireCacheButton(cacheBtn, () => ({ root: "output", subfolder: imgFolder(state), recursive: true }));
   const revealBtn = button("👁 Show", () => {});
   wireRevealButton(revealBtn);
   const toolsBtn = button("🧹 Tools", () => {});
   wireGalleryTools(toolsBtn, () => ({ nodeKey: "minimax_h3", folder: imgFolder(state), onChanged: () => refresh() }));
-  hdr.append(bulkDeleteBtn, selectBtn, filterSel, postBtn, cacheBtn, toolsBtn, revealBtn, refreshBtn, folderBtn, button("✕ Close", () => hide(), "danger"));
+  hdr.append(bulkDeleteBtn, moveBtn, selectBtn, filterSel, postBtn, cacheBtn, toolsBtn, revealBtn, refreshBtn, folderBtn, button("✕ Close", () => hide(), "danger"));
 
   const barStyle = {
     display: "none", flexShrink: "0", alignItems: "center", gap: "8px", flexWrap: "wrap",
@@ -499,6 +513,12 @@ export function createImageGalleryOverlay(state, ctx) {
     ]);
     meta.append(row1, row2);
 
+    card.draggable = true;
+    card.addEventListener("dragstart", (e) => {
+      const files = selected.has(key) ? filtered.filter(x => selected.has(mediaKey(x.filename, x.subfolder || ""))) : [v];
+      e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(files.map(i => ({ filename: i.filename, subfolder: i.subfolder || "" }))));
+      e.dataTransfer.effectAllowed = "move";
+    });
     card.append(thumbWrap, meta);
     return card;
   }
@@ -700,7 +720,7 @@ export function createImageGalleryOverlay(state, ctx) {
     }
   }
   hdr.insertBefore(tabsBox, countTag);
-  const fetchImagePage = (offset, limit) => listImages(imgFolder(state), { offset, limit, scope: galleryScope });
+  const fetchImagePage = (offset, limit) => listImages((!galleryScope && activeSub) || imgFolder(state), { offset, limit, scope: galleryScope });
 
   // A refresh (or a delete) re-fetches at least as many images as were showing, so the
   // grid does not snap back to the first page.
@@ -722,7 +742,11 @@ export function createImageGalleryOverlay(state, ctx) {
     renderGrid();
   }
 
-  function show() { ov.style.display = "flex"; if (!pickCallback) galleryScope = ""; syncTabs(); refresh(); }
+  function show() {
+    ov.style.display = "flex"; if (!pickCallback) galleryScope = ""; syncTabs();
+    activeSub = ""; sb.state.tool = galleryTool; sb.state.path = imgFolder(state); sb.state.open.add("minimaxh3:" + imgFolder(state));
+    sb.refresh(); refresh();
+  }
   function hide() {
     ov.style.display = "none";
     pickCallback = null; galleryScope = ""; syncTabs();
@@ -735,6 +759,18 @@ export function createImageGalleryOverlay(state, ctx) {
   }
 
   mountGalleryLayout(grid, hdr, { colMin: 168, before: refreshBtn, like: refreshBtn });
-  ov.append(hdr, postBar, grid, hint);
+  // Left: file-browser style folder tree (create / rename / delete sub-folders, move pictures into them)
+  const sb = createGallerySidebar({
+    tools: [galleryTool],
+    getSub: () => imgFolder(state),
+    onSelect: (t, path) => { activeSub = path && path !== imgFolder(state) ? path : ""; galleryScope = ""; syncTabs(); refresh(); },
+    onChanged: () => refresh(),
+    onToast: (m) => { countTag.textContent = m; },
+  });
+  const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });
+  main.append(postBar, grid, hint);
+  const bodyRow = el("div", { style: { flex: "1", minHeight: "0", display: "flex", gap: "10px" } });
+  bodyRow.append(sb.el, main);
+  ov.append(hdr, bodyRow);
   return { el: ov, show, hide, showPicker, refresh, isOpen: () => ov.style.display !== "none" };
 }

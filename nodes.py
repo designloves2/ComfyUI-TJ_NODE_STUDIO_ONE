@@ -3877,6 +3877,14 @@ async def tj_gt_folders(request):
     try:
         _gt_scope({"node_key": request.query.get("node_key"), "folder": request.query.get("folder")})
         out = os.path.realpath(_get_output_dir())
+        # ?kind=image|video counts only that kind (a folder that mixes pictures, clips and extracted frames would
+        # otherwise show one meaningless total); ?exclude=a,b leaves those folder names (and what is inside) out.
+        kind = (request.query.get("kind") or "").lower()
+        excl = {x for x in (request.query.get("exclude") or "").split(",") if x}
+        kind_exts = {"image": _GT.IMG_EXTS, "video": _GT.VID_EXTS}.get(kind)
+
+        def counts_as(name):
+            return name.lower().endswith(kind_exts) if kind_exts else _GT.is_media(name)
 
         def walk():
             counts, order = {}, []
@@ -3885,9 +3893,9 @@ async def tj_gt_folders(request):
                 rel = os.path.relpath(dp, out).replace("\\", "/")
                 if rel == ".":
                     continue
-                n = sum(1 for f in fn if _GT.is_media(f))
-                order.append(rel)
                 parts = rel.split("/")
+                n = 0 if any(x in excl for x in parts) else sum(1 for f in fn if counts_as(f))
+                order.append(rel)
                 for i in range(1, len(parts) + 1):          # a folder's count includes everything below it
                     k = "/".join(parts[:i])
                     counts[k] = counts.get(k, 0) + n
@@ -3918,6 +3926,69 @@ async def tj_gt_trash(request):
         return web.json_response({"ok": False, "error": str(e)}, status=400)
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+# ── Gallery sub-folders: create / rename / delete / move picked files (gallery_tools.py) ────────────
+def _gt_favs(data):
+    """(favorites set | None, save fn | None) for the gallery's node key; none for INPUT / OUTPUT style tabs."""
+    k = data.get("node_key") or ""
+    if k in _GT_NODE_FOLDERS:
+        return _load_favorites(k), (lambda s, _k=k: _save_favorites(_k, s))
+    return None, None
+
+
+async def _gt_dir_call(request, fn):
+    try:
+        data = await request.json()
+        res = await _gt_run(fn, data)
+        return web.json_response({"ok": True, **res})
+    except ValueError as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=400)
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+@PromptServer.instance.routes.post("/tj_shared/gallery_tools/dir_make")
+async def tj_gt_dir_make(request):
+    return await _gt_dir_call(request, lambda d: {
+        "folder": _GT.make_dir(_get_output_dir(), d.get("parent") or "", d.get("name") or "")})
+
+
+@PromptServer.instance.routes.post("/tj_shared/gallery_tools/dir_rename")
+async def tj_gt_dir_rename(request):
+    def run(d):
+        favs, save = _gt_favs(d)
+        plan = _GT.rename_dir(_get_output_dir(), d.get("folder") or "", d.get("new_name") or "", _gt_trash_root(),
+                              refs_root=d.get("refs_root") or None, favorites=favs, save_favorites=save,
+                              ffmpeg=_ffmpeg_exe(), on_moved=_gt_sensitive_rekey)
+        return {"folder": plan["folder"], "moved": len(plan["moves"])}
+    return await _gt_dir_call(request, run)
+
+
+@PromptServer.instance.routes.post("/tj_shared/gallery_tools/dir_delete")
+async def tj_gt_dir_delete(request):
+    def run(d):
+        favs, save = _gt_favs(d)
+        res = _GT.delete_dir(_get_output_dir(), d.get("folder") or "", d.get("mode") or "", _gt_trash_root(),
+                             refs_root=d.get("refs_root") or None, favorites=favs, save_favorites=save,
+                             ffmpeg=_ffmpeg_exe(), on_moved=_gt_sensitive_rekey)
+        return {"deleted": res.get("deleted", 0), "moved": len(res.get("moves", [])), "batch": res.get("batch")}
+    return await _gt_dir_call(request, run)
+
+
+@PromptServer.instance.routes.post("/tj_shared/gallery_tools/move")
+async def tj_gt_move(request):
+    def run(d):
+        favs, save = _gt_favs(d)
+        files = []
+        for f in d.get("files") or []:
+            sub, name = _GT.norm(f.get("subfolder")), os.path.basename(str(f.get("filename") or ""))
+            if name:
+                files.append((sub + "/" if sub else "") + name)
+        res = _GT.move_files(_get_output_dir(), files, d.get("dest") or "", refs_root=d.get("refs_root") or None,
+                             favorites=favs, save_favorites=save, ffmpeg=_ffmpeg_exe(), on_moved=_gt_sensitive_rekey)
+        return {"moved": res["moved"], "skipped": res["skipped"], "dest": res["dest"], "map": res["map"]}
+    return await _gt_dir_call(request, run)
 
 
 # The new cross-tool "OUTPUT folder" gallery tab isn't tied to one tool, so it needs its own

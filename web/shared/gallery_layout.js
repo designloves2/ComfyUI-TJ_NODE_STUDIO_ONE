@@ -7,6 +7,20 @@
 // Tiles added, removed or finished loading, and width changes, re-measure on the next frame.
 const KEY = "tj_gallery_layout";
 const EVENT = "tj-gallery-layout";
+const SIZE_KEY = "tj_gallery_thumb";   // one thumbnail size (px, tile width) shared by every gallery, grid and masonry
+export const THUMB_MIN = 80, THUMB_MAX = 480;
+
+/** The thumbnail width the user chose (null = never chose: each gallery keeps its own default). */
+export function getThumbSize() {
+  try {
+    const v = parseInt(localStorage.getItem(SIZE_KEY), 10);
+    return Number.isFinite(v) ? Math.min(THUMB_MAX, Math.max(THUMB_MIN, v)) : null;
+  } catch { return null; }
+}
+function setThumbSize(v) {
+  try { localStorage.setItem(SIZE_KEY, String(v)); } catch { /* not remembered in a private window */ }
+  window.dispatchEvent(new Event(EVENT));
+}
 
 export function getGalleryLayout() {
   try { return localStorage.getItem(KEY) === "masonry" ? "masonry" : "grid"; } catch { return "grid"; }
@@ -37,6 +51,18 @@ export function mountGalleryLayout(grid, topRow, { colMin = 120, before = null, 
   btn.addEventListener("click", () => setGalleryLayout(mode === "grid" ? "masonry" : "grid"));
   if (before && before.parentNode === topRow) topRow.insertBefore(btn, before); else topRow.appendChild(btn);
 
+  // Thumbnail size slider — the same value in every gallery, saved at once.
+  const sizeWrap = document.createElement("label");
+  sizeWrap.title = "Thumbnail size (same in every gallery, remembered)";
+  sizeWrap.style.cssText = "display:flex;align-items:center;gap:4px;font-size:11px;color:#aaa;flex-shrink:0";
+  const sizeIcon = document.createElement("span"); sizeIcon.textContent = "🔍";
+  const size = document.createElement("input");
+  size.type = "range"; size.min = String(THUMB_MIN); size.max = String(THUMB_MAX); size.step = "10";
+  size.style.cssText = "width:110px;accent-color:#7612DA;cursor:pointer";
+  size.addEventListener("input", () => setThumbSize(parseInt(size.value, 10)));
+  sizeWrap.append(sizeIcon, size);
+  topRow.insertBefore(sizeWrap, btn);
+
   function relayout() {
     frame = 0;
     if (mode !== "masonry" || !grid.clientWidth) return;
@@ -49,16 +75,18 @@ export function mountGalleryLayout(grid, topRow, { colMin = 120, before = null, 
 
   function apply() {
     mode = getGalleryLayout();
+    const px = getThumbSize();
+    if (document.activeElement !== size) size.value = String(px ?? colMin);
     btn.textContent = mode === "masonry" ? "▦ Grid" : "▤ Masonry";
     btn.title = mode === "masonry" ? "Switch to the regular grid" : "Switch to masonry (original ratios, no gaps)";
     if (mode === "masonry") {
-      grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(${colMin}px, 1fr))`;
+      grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(${px ?? colMin}px, 1fr))`;
       grid.style.gridAutoRows = "1px";
       grid.style.columnGap = `${gap}px`;
       grid.style.rowGap = "0";
       schedule();
     } else {
-      grid.style.gridTemplateColumns = original.cols;
+      grid.style.gridTemplateColumns = px ? `repeat(auto-fill, minmax(${px}px, 1fr))` : original.cols;
       grid.style.gridAutoRows = original.rows;
       grid.style.columnGap = original.colGap;
       grid.style.rowGap = original.rowGap;

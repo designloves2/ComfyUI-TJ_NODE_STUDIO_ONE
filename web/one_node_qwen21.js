@@ -45,6 +45,7 @@ import { createImagePromptBilingual } from "./shared/bilingual_image.js";
 import { registerModelRefresh } from "./shared/model_refresh.js";
 import { mountFolderSequence } from "./shared/folder_sequence.js";
 import { mountPreviewBg } from "./shared/preview_bg.js";
+import { fullscreenOverlay } from "./shared/fullscreen_overlay.js";
 
 // ── Layout (same constants pattern as 2511) ────────────────────────────────────
 const TOPBAR_H    = 40;
@@ -1180,7 +1181,7 @@ app.registerExtension({
           }
         }
       );
-      root.appendChild(galleryOv.el);
+      root.appendChild(galleryOv.el); fullscreenOverlay(galleryOv.el, root);
 
       import("./klein/ui_prompt_templates.js").then(mod=>{
         if(!mod.createTemplateOverlay)return;

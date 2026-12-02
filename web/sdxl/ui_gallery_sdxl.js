@@ -6,6 +6,7 @@ import { button, row } from "../klein/ui_common.js";
 import { getGallery, updateImageMeta, deleteImage, openImageFolder, loadMeta, copyOutputToInput } from "./api_sdxl.js";
 import { attachSensitiveToggle, mediaKey, isBlurred, isSensitive, setSensitive, wireRevealButton } from "../shared/ui_sensitive_media.js";
 import { mountGalleryLayout } from "../shared/gallery_layout.js";
+import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 
 const SEND_TARGETS = [
@@ -52,8 +53,10 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     if (selected.size > 0) {
       bulkDeleteBtn.textContent = `Delete ${selected.size} Image${selected.size > 1 ? "s" : ""}`;
       bulkDeleteBtn.style.display = "";
+      moveBtn.style.display = "";
     } else {
       bulkDeleteBtn.style.display = "none";
+      moveBtn.style.display = "none";
     }
   }
 
@@ -68,6 +71,28 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     updateSelectionUI();
   }
 
+  let activeSub = "";   // sub-folder picked in the tree ("" = the gallery's own folder)
+
+  const rootSub = () => state.saveSubfolder || SUBFOLDER;
+
+  const moveBtn = button("📂 Move to…", async () => {
+
+    const files = cellRefs.filter(r => selected.has(r.key)).map(r => ({ filename: r.img.filename, subfolder: r.img.subfolder || "" }));
+
+    if (!files.length) return;
+
+    const dest = await sb.pickDestination(galleryTool);
+
+    if (!dest) return;
+
+    await sb.moveFiles(galleryTool, files, dest);
+
+    setSelectMode(false);
+
+  });
+
+  moveBtn.style.display = "none";
+
   const selectBtn  = button("Select", () => setSelectMode(!selectMode));
   const refreshBtn = button("↻ Reload", () => reset());
   const closeBtn   = button("✕ Close", () => { ov.style.display = "none"; }, "danger");
@@ -77,6 +102,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     reset();
   });
   topRow.appendChild(bulkDeleteBtn);
+  topRow.appendChild(moveBtn);
   topRow.appendChild(selectBtn);
   topRow.appendChild(favBtn);
   const cacheBtn = button("⚡ Cache", () => {});
@@ -151,14 +177,14 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
       }
     }
     renderBig();
-    const eyeBtn = el("button", { type: "button", text: isSensitive(sensKey) ? "⊘" : "\u{1F441}︎", title: "Hide / reveal this image", style: {
+    const eyeBtn = el("button", { type: "button", text: isSensitive(sensKey) ? "◯" : "◍", title: "Hide / reveal this image", style: {
       position: "absolute", top: "-2px", right: "-2px", zIndex: "3", width: "32px", height: "32px",
       borderRadius: "8px", background: "rgba(0,0,0,0.6)", color: "#fff", border: "none", fontSize: "15px", cursor: "pointer",
     }});
     eyeBtn.addEventListener("click", e => {
       e.stopPropagation();
       setSensitive(sensKey, !isSensitive(sensKey));
-      eyeBtn.textContent = isSensitive(sensKey) ? "⊘" : "\u{1F441}︎";
+      eyeBtn.textContent = isSensitive(sensKey) ? "◯" : "◍";
       renderBig();
     });
     bigBox.appendChild(eyeBtn);
@@ -233,7 +259,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     if (loading) return;
     loading = true;
     try {
-      const data = await getGallery({ offset, limit: LIMIT, subfolder: state.saveSubfolder || SUBFOLDER, favonly: favOnly });
+      const data = await getGallery({ offset, limit: LIMIT, subfolder: activeSub || rootSub(), favonly: favOnly });
       total = data.total || 0;
       const imgs = data.images || [];
       loadedImages.push(...imgs);
@@ -258,6 +284,12 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
           if (checkbox.checked) selected.add(key); else selected.delete(key);
           updateSelectionUI();
         });
+        cell.draggable = true;
+        cell.addEventListener("dragstart", (e) => {
+          const files = selected.has(key) ? cellRefs.filter(r => selected.has(r.key)).map(r => r.img) : [img];
+          e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(files.map(i => ({ filename: i.filename, subfolder: i.subfolder || "" }))));
+          e.dataTransfer.effectAllowed = "move";
+        });
         cell.appendChild(im); cell.appendChild(checkbox);
         attachSensitiveToggle(cell, im, key);
         cell.addEventListener("click", () => {
@@ -276,13 +308,30 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   }
 
   mountGalleryLayout(grid, topRow, { colMin: 110, before: refreshBtn, like: refreshBtn });
-  ov.appendChild(grid);
-  ov.appendChild(statusEl);
-  ov.appendChild(moreBtn);
+  // Left: file-browser style folder tree (create / rename / delete sub-folders, move pictures into them)
+  const galleryTool = { id: "sdxl_one", label: "SDXL", nodeKey: "sdxl_one" };
+  const sb = createGallerySidebar({
+    tools: [galleryTool],
+    getSub: rootSub,
+    onSelect: (t, path) => { activeSub = path && path !== rootSub() ? path : ""; reset(); },
+    onChanged: () => reset(),
+    onToast: (m) => { statusEl.textContent = m; },
+  });
+  const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });
+  const bodyRow = el("div", { style: { flex: "1", minHeight: "0", display: "flex", gap: "10px" } });
+  bodyRow.append(sb.el, main);
+  main.appendChild(grid);
+  ov.appendChild(bodyRow);
+  main.appendChild(statusEl);
+  main.appendChild(moreBtn);
 
   return {
     el: ov,
-    show() { ov.style.display = "flex"; setSelectMode(false); reset(); },
+    show() {
+      ov.style.display = "flex"; setSelectMode(false);
+      activeSub = ""; sb.state.tool = galleryTool; sb.state.path = rootSub(); sb.state.open.add("sdxl_one:" + rootSub());
+      sb.refresh(); reset();
+    },
     hide() { ov.style.display = "none"; },
   };
 }

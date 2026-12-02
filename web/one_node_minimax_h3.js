@@ -71,6 +71,7 @@ import { translateLlm } from "./shared/translate_config.js";
 import { h3ProtectWords } from "./minimax/translate_minimax.js";
 import { createNodeFullscreen } from "./shared/node_fullscreen.js";
 import { openAudioGalleryPicker } from "./shared/ui_audio_gallery_picker.js";
+import { fullscreenOverlay } from "./shared/fullscreen_overlay.js";
 
 // ── Layout ────────────────────────────────────────────────────────────────────
 const TOPBAR_H   = 40;
@@ -7758,11 +7759,11 @@ app.registerExtension({
       });
 
       galleryOv = createGalleryOverlay(state, ctx);
-      root.appendChild(galleryOv.el);
+      root.appendChild(galleryOv.el); fullscreenOverlay(galleryOv.el, root);
       document.body.appendChild(galleryOv.playerEl);   // fullscreen player lives above everything
 
       imageGalleryOv = createImageGalleryOverlay(state, ctx);
-      root.appendChild(imageGalleryOv.el);
+      root.appendChild(imageGalleryOv.el); fullscreenOverlay(imageGalleryOv.el, root);
       root.appendChild(imgPromptExpandEl);
       // Templates read only `state.mode`; T2I and Ref2I each keep their own tag presets.
       imgTemplateOv = createTemplateOverlay({ get mode() { return state.imageGenMode === "ref2i" ? "ref2i" : "t2i"; } }, ctx, txt => {

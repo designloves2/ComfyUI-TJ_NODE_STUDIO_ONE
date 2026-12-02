@@ -8,6 +8,7 @@ import { el, clear } from "../klein/core_klein.js";
 import { setThumb, wireCacheButton } from "./gallery_thumb.js";
 import { attachSensitiveToggle, mediaKey, isBlurred, wireRevealButton } from "./ui_sensitive_media.js";
 import { mountGalleryLayout } from "./gallery_layout.js";
+import { createGallerySidebar, DRAG_TYPE } from "./gallery_sidebar.js";
 
 export const IMAGE_GALLERY_TOOLS = [
   // INPUT first and default: it is where a picture the user brought themselves already
@@ -18,18 +19,18 @@ export const IMAGE_GALLERY_TOOLS = [
   // recursively, for a picture from a tool with no tab of its own here, or saved
   // somewhere none of the per-tool tabs below would find it.
   { id: "output",   label: "OUTPUT folder",   api: "/tj_shared",     subfolder: "", output: true },
-  { id: "krea2",    label: "Krea2",           api: "/krea2_one",     subfolder: "one_krea2" },
-  { id: "zimage",   label: "Z-Image",         api: "/z_image_turbo", subfolder: "one_z-image" },
-  { id: "klein",    label: "Flux2 Klein",     api: "/flux_klein",    subfolder: "one_flux2-klein" },
-  { id: "qwen2511", label: "Qwen Image 2511", api: "/qwen2511_one",  subfolder: "one_qwen2511" },
-  { id: "qwen21",   label: "Qwen Image 2.1",  api: "/qwenimage21_one", subfolder: "one_qwen21" },
-  { id: "sdxl",     label: "SDXL",           api: "/sdxl_one",      subfolder: "one_sdxl" },
-  { id: "anima",    label: "Anima",           api: "/anima_one",     subfolder: "one_anima" },
-  { id: "moss",     label: "Moss Image",      api: "/moss_one",      subfolder: "one_moss" },
+  { id: "krea2",    label: "Krea2",           api: "/krea2_one",     subfolder: "one_krea2", nodeKey: "krea2" },
+  { id: "zimage",   label: "Z-Image",         api: "/z_image_turbo", subfolder: "one_z-image", nodeKey: "zimage" },
+  { id: "klein",    label: "Flux2 Klein",     api: "/flux_klein",    subfolder: "one_flux2-klein", nodeKey: "klein" },
+  { id: "qwen2511", label: "Qwen Image 2511", api: "/qwen2511_one",  subfolder: "one_qwen2511", nodeKey: "qwen2511" },
+  { id: "qwen21",   label: "Qwen Image 2.1",  api: "/qwenimage21_one", subfolder: "one_qwen21", nodeKey: "qwen21" },
+  { id: "sdxl",     label: "SDXL",           api: "/sdxl_one",      subfolder: "one_sdxl", nodeKey: "sdxl_one" },
+  { id: "anima",    label: "Anima",           api: "/anima_one",     subfolder: "one_anima", nodeKey: "anima" },
+  { id: "moss",     label: "Moss Image",      api: "/moss_one",      subfolder: "one_moss", nodeKey: "moss" },
   // MiniMax H3's Image Generator (T2I/Reference to Image/Character Sheet) stills. Listed by H3's own /images route,
   // which leaves out the clips' extracted last frames (<folder>/frames) — those get their own tab right after it, so the
   // image tab only shows what the Image Generator made and the frames can still be picked as an attachment.
-  { id: "minimaxh3", label: "H3 Image",       api: "/minimax_h3_one", subfolder: "one_minimax_h3", route: "images" },
+  { id: "minimaxh3", label: "H3 Image",       api: "/minimax_h3_one", subfolder: "one_minimax_h3", route: "images", nodeKey: "minimax_h3", hide: ["frames", "_latent_checkpoints", "_manifests"], countKind: "image" },
   { id: "minimaxh3f", label: "H3 Frames",     api: "/minimax_h3_one", subfolder: "one_minimax_h3", route: "images", scope: "frames" },
   // Vertex Image (Nano Banana) results; its own /images route also lists JPEG and leaves out its chat assets.
   { id: "vertex",   label: "Vertex Image",    api: "/tj_vertex",     subfolder: "vertex-image-one-tj", route: "images" },
@@ -60,8 +61,8 @@ const liveSub = (tool) => IMAGE_GALLERY_TOOLS.find(t => t.id === tool.id)?.subfo
 
 // One page of a per-tool gallery (not INPUT / OUTPUT): the tool's own list route (default the generic /gallery),
 // optionally limited to a scope (H3 Frames).
-export function toolGalleryUrl(tool, offset, limit) {
-  return `${tool.api}/${tool.route || "gallery"}?offset=${offset}&limit=${limit}&subfolder=${encodeURIComponent(liveSub(tool))}${tool.scope ? `&scope=${tool.scope}` : ""}`;
+export function toolGalleryUrl(tool, offset, limit, sub) {
+  return `${tool.api}/${tool.route || "gallery"}?offset=${offset}&limit=${limit}&subfolder=${encodeURIComponent(sub || liveSub(tool))}${tool.scope ? `&scope=${tool.scope}` : ""}`;
 }
 
 const BRAND = "#7612DA";
@@ -74,7 +75,7 @@ async function fetchGallery(tool, offset, limit, folderSubfolder = "") {
       ? `${tool.api}/input_gallery?offset=${offset}&limit=${limit}&subfolder=${encodeURIComponent(folderSubfolder)}`
       : tool.output
       ? `${tool.api}/output_gallery?offset=${offset}&limit=${limit}&subfolder=${encodeURIComponent(folderSubfolder)}`
-      : toolGalleryUrl(tool, offset, limit);
+      : toolGalleryUrl(tool, offset, limit, folderSubfolder);
     const r = await fetch(url);
     if (!r.ok) throw new Error(String(r.status));
     return await r.json();
@@ -121,7 +122,7 @@ export function openImageGalleryPicker(onPick, initialToolId) {
   let activeFolder = "";   // INPUT/OUTPUT only — "" = every image under the whole tree
 
   const ov = el("div", { style: { position: "fixed", inset: "0", background: "rgba(0,0,0,0.75)", zIndex: "100000", display: "flex", alignItems: "center", justifyContent: "center" } });
-  const box = el("div", { style: { background: C.bg1, border: `1px solid ${C.border}`, borderRadius: "10px", padding: "12px", width: "min(1056px, 96vw)", height: "min(840px, 92vh)", minHeight: "0", boxShadow: "0 10px 40px rgba(0,0,0,0.6)", display: "flex", flexDirection: "column", gap: "10px" } });
+  const box = el("div", { style: { background: C.bg1, border: `1px solid ${C.border}`, borderRadius: "0", padding: "12px", width: "100vw", height: "100vh", boxSizing: "border-box", minHeight: "0", boxShadow: "0 10px 40px rgba(0,0,0,0.6)", display: "flex", flexDirection: "column", gap: "10px" } });
 
   const topRow = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } });
   topRow.appendChild(el("div", { text: "🖼 Pick an image from a gallery", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
@@ -130,82 +131,64 @@ export function openImageGalleryPicker(onPick, initialToolId) {
   const cacheBtn = el("button", { type: "button", text: "⚡ Cache", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: `1px solid ${C.border}`, background: C.bg2, color: C.text } });
   wireCacheButton(cacheBtn, () => ({
     root: activeTool.input ? "input" : "output",
-    subfolder: activeTool.input || activeTool.output ? activeFolder : liveSub(activeTool),
+    subfolder: activeTool.input || activeTool.output ? activeFolder : (activeFolder || liveSub(activeTool)),
     recursive: !activeTool.input && !activeTool.output,
   }));
   const revealBtn = el("button", { type: "button", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: `1px solid ${C.border}`, background: C.bg2, color: C.text } });
   wireRevealButton(revealBtn);
   topRow.append(cacheBtn, revealBtn, closeBtn);
 
-  const toolBar = el("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap", flexShrink: "0" } });
-  function renderToolBar() {
-    clear(toolBar);
-    IMAGE_GALLERY_TOOLS.forEach(t => {
-      const active = t.id === activeTool.id;
-      const b = el("button", { type: "button", text: t.label, style: {
-        cursor: "pointer", fontFamily: "inherit", fontSize: "11px", padding: "5px 10px", borderRadius: "14px",
-        background: active ? BRAND : C.bg2, color: active ? "#fff" : C.text,
-        border: `1px solid ${active ? BRAND : C.border}`, fontWeight: active ? "700" : "400",
-      }});
-      b.addEventListener("click", () => { if (activeTool.id !== t.id) { activeTool = t; activeFolder = ""; reset(); } });
-      toolBar.appendChild(b);
-    });
-  }
-  renderToolBar();
-
-  // Folder dropdown — only for INPUT/OUTPUT (the per-tool tabs already have one fixed
-  // subfolder each, nothing to navigate). One flat <select>, 2 levels deep, options
-  // indented with real spaces for the sub-level so the tree reads at a glance:
-  //   (All)
-  //   3D
-  //   Sheets
-  //     CharactersImage
-  //   video
-  const folderSel = el("select", { style: {
-    cursor: "pointer", fontFamily: "inherit", fontSize: "11px", padding: "5px 8px",
-    borderRadius: "6px", background: C.bg2, color: C.text, border: `1px solid ${C.border}`,
-    display: "none", flexShrink: "0",
-  }});
-  folderSel.addEventListener("change", () => { activeFolder = folderSel.value; reset(); });
-  // NOT refreshed on mousedown/click - rebuilding the <option> list at the exact moment
-  // the native dropdown is about to open loses the browser's "scroll to the selected
-  // item" behavior, since the rebuild lands async (after fetchFolders resolves) rather
-  // than before the popup paints (reported: picking a folder, then reopening the
-  // dropdown, always jumped back to the top instead of showing the current selection).
-  // The periodic background refresh below covers "실시간 갱신" while the dropdown is
-  // closed, so it's already current by the time it's opened.
-
-  async function refreshFolderSel() {
-    if (!activeTool.input && !activeTool.output) {
-      folderSel.style.display = "none";
-      return;
-    }
-    folderSel.style.display = "block";
-    clear(folderSel);
-    // Root entry is labelled after the tool itself, not "(All)" — there is no "show
-    // everything at once" option any more (user: "ALL은 필요없어"). It shows only the
-    // images directly inside input/ or output/ itself, same as every other entry shows
-    // only what's directly inside that one folder — a real folder browser, not a merged
-    // dump of the whole tree.
-    folderSel.appendChild(el("option", { value: "", text: activeTool.label }));
-    const folders = await fetchFolders(activeTool.input ? "input" : "output");
-    const addOpt = (f, depth) => {
-      const prefix = depth > 0 ? "  ".repeat(depth) : "";
-      folderSel.appendChild(el("option", { value: f.path, text: `${prefix}${f.name}` }));
-      (f.children || []).forEach(c => addOpt(c, depth + 1));
-    };
-    folders.forEach(f => addOpt(f, 0));
-    folderSel.value = activeFolder;
-  }
+  // Left: file-browser style tree (one entry per gallery, real sub-folders under it). INPUT / OUTPUT are read-only trees.
+  const sidebar = createGallerySidebar({
+    tools: IMAGE_GALLERY_TOOLS.map(t => (t.input || t.output) ? Object.assign(t, { children: () => fetchFolders(t.input ? "input" : "output") }) : t),
+    getSub: (t) => liveSub(t),
+    onSelect: (t, path) => {
+      const next = IMAGE_GALLERY_TOOLS.find(x => x.id === t.id);
+      // per-tool entries: a path equal to the tool's own folder = its whole gallery
+      activeTool = next;
+      activeFolder = (next.input || next.output) ? (path || "") : (path && path !== liveSub(next) ? path : "");
+      reset();
+    },
+    onChanged: () => reset(),
+    onToast: (m) => { statusEl.textContent = m; },
+  });
+  sidebar.state.tool = activeTool;
 
   const grid = el("div", { style: { display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gridAutoRows: "min-content", gap: "6px", overflowY: "auto", flex: "1", minHeight: "0", alignContent: "start" } });
+  const selected = new Map();   // key -> img (select mode)
+  let selectMode = false;
+  const selBar = el("div", { style: { display: "none", alignItems: "center", gap: "8px", flexShrink: "0", fontSize: "11px", color: C.text } });
+  const selInfo = el("span", { style: { flex: "1" } });
+  const moveBtn = el("button", { type: "button", text: "📂 Move to…", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "11px", padding: "5px 10px", borderRadius: "6px", border: `1px solid ${BRAND}`, background: BRAND, color: "#fff" } });
+  selBar.append(selInfo, moveBtn);
+  const selectBtn = el("button", { type: "button", text: "☑ Select", title: "Select pictures to move them into another folder", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: `1px solid ${C.border}`, background: C.bg2, color: C.text } });
+  const selKey = (img) => (img.subfolder || "") + "/" + img.filename;
+  function updateSel() {
+    selInfo.textContent = `${selected.size} selected — click pictures, then Move to… (or drag them onto a folder on the left)`;
+    selBar.style.display = selectMode && activeTool.nodeKey ? "flex" : "none";
+    selectBtn.style.background = selectMode ? BRAND : C.bg2; selectBtn.style.color = selectMode ? "#fff" : C.text;
+    selectBtn.style.display = activeTool.nodeKey ? "" : "none";
+  }
+  selectBtn.addEventListener("click", () => { selectMode = !selectMode; selected.clear(); reset(); });
+  moveBtn.addEventListener("click", async () => {
+    if (!selected.size) return;
+    const dest = await sidebar.pickDestination(activeTool);
+    if (!dest) return;
+    await sidebar.moveFiles(activeTool, [...selected.values()].map(i => ({ filename: i.filename, subfolder: i.subfolder || "" })), dest);
+    selected.clear();
+  });
   const statusEl = el("div", { style: { color: C.muted, fontSize: "11px", flexShrink: "0" } });
   const moreBtn = el("button", { type: "button", text: "Load more", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "6px 10px", borderRadius: "6px", border: `1px solid ${C.border}`, background: C.bg2, color: C.text, flexShrink: "0" } });
   moreBtn.style.display = "none";
   moreBtn.addEventListener("click", () => loadMore());
 
   mountGalleryLayout(grid, topRow, { colMin: 120, before: closeBtn, like: revealBtn });
-  box.append(topRow, toolBar, folderSel, grid, statusEl, moreBtn);
+  topRow.insertBefore(selectBtn, cacheBtn);
+  const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });
+  main.append(selBar, grid, statusEl, moreBtn);
+  const body = el("div", { style: { flex: "1", minHeight: "0", display: "flex", gap: "10px" } });
+  body.append(sidebar.el, main);
+  box.append(topRow, body);
   ov.appendChild(box);
 
   // Background refresh of the folder list while the picker sits open, on top of the
@@ -215,10 +198,7 @@ export function openImageGalleryPicker(onPick, initialToolId) {
   // Skipped while the dropdown itself is focused/open — same reason mousedown no longer
   // triggers a refresh: rebuilding its options while the native popup is showing can
   // disrupt or close it. It just waits for the next tick once the user's done with it.
-  const folderPollTimer = setInterval(() => {
-    if (document.activeElement === folderSel) return;
-    refreshFolderSel();
-  }, 5000);
+  const folderPollTimer = setInterval(() => { sidebar.refresh(); }, 5000);
 
   function close() {
     document.removeEventListener("keydown", onKey);
@@ -227,13 +207,11 @@ export function openImageGalleryPicker(onPick, initialToolId) {
   }
   const onKey = e => { if (e.key === "Escape") close(); };
   document.addEventListener("keydown", onKey);
-  ov.addEventListener("click", e => { if (e.target === ov) close(); });
 
   function reset() {
     offset = 0; total = 0;
     clear(grid);
-    renderToolBar();
-    refreshFolderSel();
+    updateSel();
     statusEl.textContent = "Loading…";
     loadMore();
   }
@@ -256,8 +234,24 @@ export function openImageGalleryPicker(onPick, initialToolId) {
       // subfolder+filename regardless of which tool's gallery this came from.
       const sensKey = mediaKey(img.filename, img.subfolder || "");
       attachSensitiveToggle(cell, im, sensKey, "br");
+      if (tool.nodeKey) {
+        cell.draggable = true;
+        cell.addEventListener("dragstart", (e) => {
+          const files = selectMode && selected.has(selKey(img)) ? [...selected.values()] : [img];
+          e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(files.map(i => ({ filename: i.filename, subfolder: i.subfolder || "" }))));
+          e.dataTransfer.effectAllowed = "move";
+        });
+      }
+      const mark = () => { const on = selected.has(selKey(img)); cell.style.outline = on ? `3px solid ${BRAND}` : ""; cell.style.opacity = on ? "0.8" : ""; };
+      mark();
       cell.addEventListener("click", async () => {
         if (picking) return;
+        if (selectMode && tool.nodeKey) {
+          const k = selKey(img);
+          selected.has(k) ? selected.delete(k) : selected.set(k, img);
+          mark(); updateSel();
+          return;
+        }
         // Hidden stays hidden even here — reveal it (👁 on the tile) before it can be
         // handed to whatever asked for a picture, never silently.
         if (isBlurred(sensKey)) {
@@ -285,6 +279,12 @@ export function openImageGalleryPicker(onPick, initialToolId) {
     loading = false;
   }
 
+  resolveToolSubfolders().then(() => {
+    const t = activeTool;
+    sidebar.state.path = t.nodeKey ? liveSub(t) : "";
+    sidebar.state.open.add(t.id + ":" + (t.nodeKey ? liveSub(t) : ""));
+    return sidebar.refresh();
+  });
   reset();
   document.body.appendChild(ov);
 }

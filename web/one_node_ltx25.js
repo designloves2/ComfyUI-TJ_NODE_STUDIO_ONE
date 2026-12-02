@@ -46,6 +46,7 @@ import { ensureEnglish, fieldNeedsEnglish } from "./shared/bilingual.js";
 import { getUseKo } from "./shared/ko_setting.js";
 import { translateLlm } from "./shared/translate_config.js";
 import { createNodeFullscreen } from "./shared/node_fullscreen.js";
+import { fullscreenOverlay } from "./shared/fullscreen_overlay.js";
 
 // ── Layout ────────────────────────────────────────────────────────────────────
 const TOPBAR_H   = 40;
@@ -3426,7 +3427,7 @@ app.registerExtension({
       };
 
       galleryOv = createGalleryOverlay(state, ctx);
-      root.appendChild(galleryOv.el);
+      root.appendChild(galleryOv.el); fullscreenOverlay(galleryOv.el, root);
       document.body.appendChild(galleryOv.playerEl);   // fullscreen player lives above everything
 
       // Any reference-video picker (left panel media slots, Prompt Edit's per-clip slots)
