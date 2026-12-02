@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **갤러리가 파일 탐색기처럼 바뀌었습니다.** 왼쪽 **폴더 트리**(＋ Folder / ✎ 이름 변경 / 🗑 삭제 — 삭제 때 사진을 상위 폴더로 합치거나 휴지통으로 보낼 수 있음 / ↻ 새로고침)와 사진 이동(**Select → 📂 Move to…**, 새 폴더를 만들며 이동, 타일 드래그)이 이미지 노드 8종 · H3 이미지 · H3 영상 · LTX 갤러리와 "Image from gallery" 창에 들어갔습니다. 메타 폴더는 트리에 보이지 않고 사진을 따라갑니다. 갤러리는 브라우저 창 전체를 채우고(바깥을 눌러도 안 닫힘), 노드 위에서 **P** 키로 열고 **Esc**로 닫습니다. 🔍 썸네일 크기 슬라이더(Grid·Masonry 공통, 저장됨), 새 눈 아이콘(보임 ◍ / 숨김 ◯, 썸네일 크기에 비례). **ComfyUI를 한 번 재시작하세요.**
+>
+> 🆕 **Galleries now work like a file browser.** A left **folder tree** (＋ Folder / ✎ rename / 🗑 delete — merge the pictures into the parent or send them to the Trash / ↻ refresh) and moving pictures (**Select → 📂 Move to…**, move into a brand-new folder, or drag tiles) are in the 8 image nodes, H3 Image, H3 video, LTX galleries and the "Image from gallery" window. Metadata folders stay out of the tree and follow their pictures. Galleries fill the whole browser window (clicking outside no longer closes them); press **P** over a node to open its gallery and **Esc** to close it. A 🔍 thumbnail-size slider (shared by Grid and Masonry, remembered), a new eye icon (visible ◍ / hidden ◯, scales with the thumbnail). **Restart ComfyUI once.**
+>
 > 🆕 **LTX 2.5 ONE STUDIO가 모드 3개로 나뉘었습니다.** **Text To Video**(클립당 프롬프트 한 칸), **Image to Video (F/L)**(첫/마지막 프레임 1~2장, 마지막 이미지는 첫 이미지 모양으로 중앙 크롭), **LTX Director**(세그먼트 타임라인은 여기서만). 글로벌 프롬프트도 Refine 할 수 있고, 프롬프트 세트는 H3와 완전히 분리되었습니다.
 >
 > 🆕 **LTX 2.5 ONE STUDIO now has three modes.** **Text To Video** (one prompt per clip), **Image to Video (F/L)** (one or two frames; the last image is centre-cropped to the first image's shape) and **LTX Director** (the segment timeline lives only here). The global prompt can be refined too, and prompt sets are fully separate from H3's.
@@ -595,8 +599,14 @@ SDXL ONE STUDIO supports two model loading modes in Settings.
 - view saved images as tiles (infinite scrolling, square grid)
 - 즐겨찾기(★) / 삭제 / 폴더 열기 / Send to(모드에 이미지 전달)
 - favorite(★) / delete / open folder / Send to(send image to a mode)
-- ESC 키로 닫기
-- ESC close with the ESC key
+- 왼쪽 폴더 트리: 서브 폴더 만들기 / 이름 변경 / 삭제(합치기 또는 휴지통) / 새로고침, 폭은 드래그로 조절
+- left folder tree: create / rename / delete (merge or Trash) / refresh sub-folders; drag its edge to resize
+- Select → 📂 Move to… 또는 타일을 폴더로 드래그해서 이동 (메타·썸네일·즐겨찾기가 따라감)
+- Select → 📂 Move to… or drag tiles onto a folder to move them (metadata, thumbnails and favorites follow)
+- 브라우저 창 전체를 채우는 갤러리, 노드 위에서 P 키로 열기, ESC 키로 닫기
+- full-window gallery; press P over a node to open it, ESC to close
+- 🔍 썸네일 크기 슬라이더 (Grid·Masonry 공통, 저장됨), 눈 아이콘 ◍ 보임 / ◯ 숨김
+- 🔍 thumbnail-size slider (Grid and Masonry, remembered), eye icon ◍ visible / ◯ hidden
 
 ### 비교 슬라이더 (⇌ Compare)
 ### Comparison Slider (⇌ Compare)
@@ -609,6 +619,7 @@ SDXL ONE STUDIO supports two model loading modes in Settings.
 
 | 키<br><sub>Key</sub>| 동작<br><sub>Action</sub>|
 |---|---|
+| `P` | 마우스를 올린 노드의 갤러리 열기<br><sub>open the Gallery of the node under the mouse</sub>|
 | `ESC` | 열린 팝업 / 갤러리 / 오버레이 닫기<br><sub>close open popups, Gallery, or overlays</sub>|
 
 ---

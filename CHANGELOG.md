@@ -2,7 +2,9 @@
 
 ---
 
-## Unreleased
+## v1.63.0 — Gallery sub-folders with a folder tree, move, full-window galleries, thumbnail slider, new eye icon
+
+Restart ComfyUI once (new server routes in `nodes.py` / `gallery_tools.py`), then reload the page.
 
 - **Gallery sub-folders: left folder tree, create / rename / delete, move pictures.** Every gallery (image nodes 8, H3 Image, H3 video, LTX 2.5) and the "Image from gallery" picker now has a file-browser style folder tree on the left: ＋ Folder, ✎ rename, 🗑 delete (asks: merge the pictures into the parent folder, or delete folder + files to the 🧹 Tools → Trash), ↻ refresh, drag the right edge to set the width (one width for all galleries). Select pictures (☑ Select / the gallery's Select) → 📂 Move to… (a folder chooser with ＋ New folder & move) or drag tiles onto a folder. Metadata, thumbnails, favorites, hidden-image marks and stitched-video clip lists follow the moved pictures; the `metadata` folders stay hidden in the tree. Counts show only what the gallery lists (H3 Image = pictures, H3 / LTX video = clips; the extracted `frames` and H3's `_latent_checkpoints` / `_manifests` are left out). The picker's top tool tabs and folder dropdown became the tree. New `web/shared/gallery_sidebar.js`; new server routes `/tj_shared/gallery_tools/{dir_make,dir_rename,dir_delete,move}` and `kind` / `exclude` on `/folders` (`gallery_tools.py`, `nodes.py`). **Server restart needed.** See `SPEC_RELAY_GALLERY_FOLDERS.md`.
 - **Galleries fill the browser window.** The node galleries moved out of the node (new `web/shared/fullscreen_overlay.js`) and cover the whole window; the picker is 100 % × 100 % and no longer closes when you click outside it. **P** over a node opens its gallery, **Esc** closes it (typing, Ctrl/Alt/Cmd and an open gallery are ignored; ComfyUI's own P = pin still works elsewhere).

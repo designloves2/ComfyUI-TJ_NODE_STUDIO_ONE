@@ -45,8 +45,8 @@ MANUAL.add({
     "en": "Gallery (🖼)"
    },
    "body": {
-    "ko": "• 저장된 결과를 타일로 보여 줍니다(무한 스크롤, 정사각형 격자).\n• 카드마다 ★ 즐겨찾기, 삭제, 폴더 열기, **Send to**(이미지를 다른 모드로 보내기)를 쓸 수 있습니다.\n• Esc로 닫습니다.\n• 영상 노드(H3, LTX)의 갤러리에는 합치기(🔗 Stitch), 업스케일, 보간, 디블러 같은 후처리와 전체 화면 플레이어가 더 있습니다.",
-    "en": "• Shows saved results as tiles (infinite scroll, square grid).\n• Each card has ★ favourite, delete, open folder and **Send to** (hand the image to another mode).\n• Esc closes it.\n• The galleries of the video nodes (H3, LTX) add post-processing such as 🔗 Stitch, upscale, interpolate and deblur, plus a full-screen player."
+    "ko": "• 저장된 결과를 타일로 보여 줍니다(무한 스크롤, 정사각형 격자).\n• 카드마다 ★ 즐겨찾기, 삭제, 폴더 열기, **Send to**(이미지를 다른 모드로 보내기)를 쓸 수 있습니다.\n• 왼쪽 폴더 트리로 서브 폴더를 만들고(＋ Folder) 이름 변경·삭제·새로고침을 하며, Select → 📂 Move to… 또는 타일 드래그로 사진을 옮깁니다.\n• 갤러리는 브라우저 창 전체를 채웁니다. 노드 위에서 P 키로 열고 Esc로 닫습니다.\n• 🔍 슬라이더로 썸네일 크기를 조절합니다(모든 갤러리 공통, 저장됨).\n• 영상 노드(H3, LTX)의 갤러리에는 합치기(🔗 Stitch), 업스케일, 보간, 디블러 같은 후처리와 전체 화면 플레이어가 더 있습니다.",
+    "en": "• Shows saved results as tiles (infinite scroll, square grid).\n• Each card has ★ favourite, delete, open folder and **Send to** (hand the image to another mode).\n• A left folder tree creates sub-folders (＋ Folder), renames, deletes and refreshes; move pictures with Select → 📂 Move to… or by dragging tiles.\n• The gallery fills the whole browser window: press P over a node to open it, Esc to close.\n• The 🔍 slider sets the thumbnail size (shared by all galleries, remembered).\n• The galleries of the video nodes (H3, LTX) add post-processing such as 🔗 Stitch, upscale, interpolate and deblur, plus a full-screen player."
    }
   },
   {
@@ -65,8 +65,8 @@ MANUAL.add({
     "en": "Keyboard shortcuts"
    },
    "body": {
-    "ko": "| 키 | 동작 |\n|---|---|\n| `Esc` | 열린 팝업 / 갤러리 / 오버레이 닫기 |\n\n영상 갤러리의 전체 화면 플레이어에서는 스페이스 = 재생, ← → = 이동, `[` `]` = 이전/다음, Esc = 닫기입니다.",
-    "en": "| Key | Action |\n|---|---|\n| `Esc` | close open popups, galleries or overlays |\n\nIn the video gallery's full-screen player: Space = play, ← → = seek, `[` `]` = previous / next, Esc = close."
+    "ko": "| 키 | 동작 |\n|---|---|\n| `P` | 마우스를 올린 노드의 갤러리 열기 |\n| `Esc` | 열린 팝업 / 갤러리 / 오버레이 닫기 |\n\n영상 갤러리의 전체 화면 플레이어에서는 스페이스 = 재생, ← → = 이동, `[` `]` = 이전/다음, Esc = 닫기입니다.",
+    "en": "| Key | Action |\n|---|---|\n| `P` | open the gallery of the node under the mouse |\n| `Esc` | close open popups, galleries or overlays |\n\nIn the video gallery's full-screen player: Space = play, ← → = seek, `[` `]` = previous / next, Esc = close."
    }
   },
   {
