@@ -21,9 +21,39 @@ const post = (path, body) => call(path, {
 /** @mentions only match word characters, so spaces and hyphens in an asset name become "_". */
 export const mentionName = (s) => String(s ?? "").trim().replace(/[\s-]+/g, "_");
 
-export const CATEGORIES = ["character", "background", "prop", "music", "voice", "video", "etc"];
+// Live, user-editable list (ComfyUI-TJ_NODE keeps it). Mutated in place so every importer sees changes;
+// the 7 built-in names are the fallback when the server cannot be reached.
+export const FALLBACK_CATEGORIES = ["character", "background", "prop", "music", "voice", "video", "etc"];
+export const FIXED_CATEGORY = "etc";
+export const CATEGORIES = [...FALLBACK_CATEGORIES];
+export const categoryCounts = {};
+const catListeners = new Set();
+export const onCategoriesChanged = (fn) => { catListeners.add(fn); return () => catListeners.delete(fn); };
+function applyCategories(rows) {
+  const names = rows.map(r => r.name);
+  CATEGORIES.splice(0, CATEGORIES.length, ...names);
+  for (const k of Object.keys(categoryCounts)) delete categoryCounts[k];
+  for (const r of rows) categoryCounts[r.name] = r.count || 0;
+  for (const fn of catListeners) { try { fn(); } catch { /* listener failed */ } }
+}
+
+/** Reads the category list from the server into CATEGORIES (keeps the fallback when unreachable / too old). */
+export async function loadCategories() {
+  const r = await call("/categories");
+  if (r?.ok && Array.isArray(r.categories) && r.categories.length) applyCategories(r.categories);
+  return r;
+}
+async function catCall(path, body) {
+  const r = await post(path, body);
+  if (r?.ok && Array.isArray(r.categories)) applyCategories(r.categories);
+  return r;
+}
 
 export const reflib = {
+  addCategory: (name) => catCall("/categories/add", { name }),
+  renameCategory: (name, new_name) => catCall("/categories/rename", { name, new_name }),
+  deleteCategory: (name, move_to) => catCall("/categories/delete", { name, move_to }),
+  orderCategories: (names) => catCall("/categories/order", { names }),
   info: () => call("/info"),
   list: (kind) => call(`/assets?limit=5000${kind ? `&kind=${encodeURIComponent(kind)}` : ""}`),
   detail: (id) => call(`/assets/${id}`),

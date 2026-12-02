@@ -2,7 +2,7 @@
 // for the whole node. Same card look as the Asset tab; selection order is kept, because for
 // Reference mode the order is the <Picture i> / <Video k> / <Audio j> numbering.
 import { C } from "../minimax/core_minimax.js";
-import { reflib, reflibError, CATEGORIES } from "./reflib_api.js";
+import { reflib, reflibError, CATEGORIES, loadCategories } from "./reflib_api.js";
 import { el, btn, fieldStyle } from "./reflib_dom.js";
 import { loadLimits, limitWarning } from "./reflib_limits.js";
 
@@ -100,7 +100,7 @@ export function openAssetPicker({ title = "Pick from the asset library", kinds =
   }
 
   search.addEventListener("input", () => { S.query = search.value.toLowerCase(); draw(); });
-  reflib.list().then(r => {
+  loadCategories().then(() => reflib.list()).then(r => {
     if (!r.ok) { status.textContent = `Asset library unavailable — ${reflibError(r)}`; return; }
     S.assets = r.assets || [];
     draw();

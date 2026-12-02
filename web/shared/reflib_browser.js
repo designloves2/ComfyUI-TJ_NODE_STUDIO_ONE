@@ -2,7 +2,8 @@
 // replace, save and delete. Modelled on ComfyUI-TJ_NODE's "Reference Asset Browser" node.
 // `mountAssetBrowser` returns { el, reload } and has no idea which node hosts it.
 import { C } from "../minimax/core_minimax.js";
-import { reflib, reflibError, CATEGORIES } from "./reflib_api.js";
+import { reflib, reflibError, CATEGORIES, loadCategories, onCategoriesChanged } from "./reflib_api.js";
+import { openCategoryManager } from "./reflib_categories.js";
 import { el, btn, fieldStyle } from "./reflib_dom.js";
 import { openGalleryImport } from "./reflib_gallery_import.js";
 import { loadLimits, limitWarning } from "./reflib_limits.js";
@@ -223,6 +224,11 @@ export function mountAssetBrowser({ height }) {
     display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "6px", padding: "6px", borderTop: `1px solid ${C.border}` } },
     btnReplace, btnSave, btnDelete);
   view.box.appendChild(actions);
+  cats.box.appendChild(el("div", { style: { padding: "6px", borderTop: `1px solid ${C.border}` } },
+    btn("⚙ Manage categories", () => openCategoryManager({ onChange: async () => {
+      if (S.category !== "all" && !CATEGORIES.includes(S.category)) S.category = "all";
+      await reload();
+    } }), { width: "100%" })));
 
   // Card size: three steps, 4 / 3 / 2 cards per row (slider right = bigger cards); remembered per browser.
   const sizeLabel = el("span", { text: `${cardCols} per row`, style: { color: C.muted, minWidth: "62px", textAlign: "right" } });
@@ -502,6 +508,7 @@ export function mountAssetBrowser({ height }) {
 
   async function reload() {
     loadLimits();
+    await loadCategories();
     const r = await reflib.list();
     if (!r.ok) {
       S.assets = [];

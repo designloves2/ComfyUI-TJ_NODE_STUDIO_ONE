@@ -2,6 +2,10 @@
 
 ---
 
+## v1.64.0 — Asset Library category management
+
+- **Manage Asset categories.** The Asset tab has a **⚙ Manage categories** button at the bottom of its category column: add, rename, delete (pick where the assets go), reorder (drag or ▲▼); `etc` is fixed. The category column, edit form, picker chips and gallery-import select follow the live list (needs ComfyUI-TJ_NODE with the category routes; falls back to the old 7 names otherwise). Reload only (restart ComfyUI-TJ_NODE's server once for its new routes).
+
 ## v1.63.0 — Gallery sub-folders with a folder tree, move, full-window galleries, thumbnail slider, new eye icon
 
 Restart ComfyUI once (new server routes in `nodes.py` / `gallery_tools.py`), then reload the page.

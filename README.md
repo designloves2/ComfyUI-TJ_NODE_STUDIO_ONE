@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **Asset 카테고리를 직접 관리합니다.** Asset 탭 왼쪽 아래 **⚙ Manage categories**: 추가 · 이름 변경 · 삭제(에셋을 옮길 곳 선택) · 순서 변경(드래그/▲▼), `etc`는 고정. (ComfyUI-TJ_NODE 최신 버전 필요)
+>
+> 🆕 **Manage Asset categories yourself.** **⚙ Manage categories** at the bottom of the Asset tab: add · rename · delete (choose where the assets go) · reorder (drag or ▲▼); `etc` is fixed. (Needs the latest ComfyUI-TJ_NODE)
+>
 > 🆕 **갤러리가 파일 탐색기처럼 바뀌었습니다.** 왼쪽 **폴더 트리**(＋ Folder / ✎ 이름 변경 / 🗑 삭제 — 삭제 때 사진을 상위 폴더로 합치거나 휴지통으로 보낼 수 있음 / ↻ 새로고침)와 사진 이동(**Select → 📂 Move to…**, 새 폴더를 만들며 이동, 타일 드래그)이 이미지 노드 8종 · H3 이미지 · H3 영상 · LTX 갤러리와 "Image from gallery" 창에 들어갔습니다. 메타 폴더는 트리에 보이지 않고 사진을 따라갑니다. 갤러리는 브라우저 창 전체를 채우고(바깥을 눌러도 안 닫힘), 노드 위에서 **P** 키로 열고 **Esc**로 닫습니다. 🔍 썸네일 크기 슬라이더(Grid·Masonry 공통, 저장됨), 새 눈 아이콘(보임 ◍ / 숨김 ◯, 썸네일 크기에 비례). **ComfyUI를 한 번 재시작하세요.**
 >
 > 🆕 **Galleries now work like a file browser.** A left **folder tree** (＋ Folder / ✎ rename / 🗑 delete — merge the pictures into the parent or send them to the Trash / ↻ refresh) and moving pictures (**Select → 📂 Move to…**, move into a brand-new folder, or drag tiles) are in the 8 image nodes, H3 Image, H3 video, LTX galleries and the "Image from gallery" window. Metadata folders stay out of the tree and follow their pictures. Galleries fill the whole browser window (clicking outside no longer closes them); press **P** over a node to open its gallery and **Esc** to close it. A 🔍 thumbnail-size slider (shared by Grid and Masonry, remembered), a new eye icon (visible ◍ / hidden ◯, scales with the thumbnail). **Restart ComfyUI once.**
