@@ -1,6 +1,6 @@
 # SPEC_RELAY_GALLERY_FOLDERS — gallery sub-folders, left folder tree, move, full-window gallery, thumbnail slider, eye icon
 
-For the web twin (`C:\AI\AI_One_Studio`). Server routes live in `nodes.py` / `gallery_tools.py` of this pack (same ComfyUI server → **no porting, only a ComfyUI restart**). Everything below is the node's behaviour (tested in the built-in browser, 2026-12-03). Canvers: not relayed (user decision pending).
+For the web twin (`C:\AI\AI_One_Studio`). Server routes live in `nodes.py` / `gallery_tools.py` of this pack (same ComfyUI server → **no porting, only a ComfyUI restart**). Everything below is the node's behaviour (tested in the built-in browser, 2026-12-03). Canvers: not applicable (its gallery works differently; user decision 2026-12-03). Web ported it in web v0.27.0 (PORT_LEDGER rows 121-122).
 
 ## 1. Server (already on the shared ComfyUI; restart needed once)
 All under `/tj_shared/gallery_tools/` (JSON, `{ok:true,...}` / `{ok:false,error}`):
