@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **H3 Image Generator에도 ⏭ Next Gen이 생겼습니다.** 이미지를 생성하는 동안 패널 설정을 그대로 큐에 쌓아 두면(📋에서 목록·취소) 끝나는 대로 다음 이미지가 이어서 생성됩니다. Stop은 큐 전체를 비웁니다.
+>
+> 🆕 **The H3 Image Generator now has ⏭ Next Gen.** While an image is generating, snapshot the panel into a queue (📋 lists / cancels) and the next images run one after another. Stop clears the whole queue.
+>
 > 🆕 **Asset 카테고리를 직접 관리합니다.** Asset 탭 왼쪽 아래 **⚙ Manage categories**: 추가 · 이름 변경 · 삭제(에셋을 옮길 곳 선택) · 순서 변경(드래그/▲▼), `etc`는 고정. (ComfyUI-TJ_NODE 최신 버전 필요)
 >
 > 🆕 **Manage Asset categories yourself.** **⚙ Manage categories** at the bottom of the Asset tab: add · rename · delete (choose where the assets go) · reorder (drag or ▲▼); `etc` is fixed. (Needs the latest ComfyUI-TJ_NODE)

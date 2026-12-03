@@ -2,6 +2,10 @@
 
 ---
 
+## v1.65.0 — H3 Image Generator Next Gen
+
+- **Next Gen for the H3 Image Generator.** While a T2I / R2I image is generating, **⏭ Next Gen** appears next to Generate: each click snapshots the whole panel into the queue (📋 lists and cancels entries, the button shows the count). When the running image finishes cleanly entry #1 takes over the panel and runs, then #2 and so on; Stop drops the whole queue. Same behaviour as the video modes; Preview runs and Character Sheet are not queued. Reload only.
+
 ## v1.64.0 — Asset Library category management
 
 - **Manage Asset categories.** The Asset tab has a **⚙ Manage categories** button at the bottom of its category column: add, rename, delete (pick where the assets go), reorder (drag or ▲▼); `etc` is fixed. The category column, edit form, picker chips and gallery-import select follow the live list (needs ComfyUI-TJ_NODE with the category routes; falls back to the old 7 names otherwise). Reload only (restart ComfyUI-TJ_NODE's server once for its new routes).

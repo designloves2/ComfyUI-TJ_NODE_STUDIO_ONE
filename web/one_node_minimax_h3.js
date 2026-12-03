@@ -4798,6 +4798,8 @@ app.registerExtension({
         genBtn.disabled = true; imgPreviewBtn.disabled = true;
         const genLabel = genBtn.textContent, previewLabel = imgPreviewBtn.textContent;
         busyBtn.textContent = "⏳ Running…";
+        // Next Gen: a full (non-preview) run can have the next panel snapshots queued behind it.
+        if (final) { stopRequested = false; nextGenBtn.style.display = ""; }
         setStatus("Image Generator running…");
         showBusyBanner(final ? "이미지를 생성하는 중입니다. 잠시 기다려주세요."
           : "미리보기 처리중입니다. 잠시 기다려주세요.");
@@ -4876,11 +4878,22 @@ app.registerExtension({
           setStatus(`Error: ${e?.message || e}`);
           showPopup(e?.message || String(e), true);
         } finally {
-          running = false;
+          // Next Gen (Image Generator): entry #1 takes over the panel and runs when this one finished cleanly;
+          // Stop drops the whole queue (same rules as the video run).
+          const queued = (final && !stopRequested && nextQueue.length) ? nextQueue.shift() : null;
+          if (final && stopRequested) nextQueue = [];
+          if (final && !queued) nextGenBtn.style.display = "none";
+          running = false; if (final) stopRequested = false;
           genBtn.disabled = false; genBtn.textContent = genLabel || "▶ Generate";
           imgPreviewBtn.disabled = false; imgPreviewBtn.textContent = previewLabel || "👁 Preview";
           hideBusyBanner();
           try { await freeMemory(); } catch {}
+          if (final) renderNextQueue();
+          if (queued) {
+            Object.assign(state, queued);
+            persist(); renderPills(); renderLeft(); renderPrompts();
+            setTimeout(() => runGeneration(), 50);
+          }
         }
       }
 
@@ -6278,6 +6291,10 @@ app.registerExtension({
       queueListBtn.appendChild(queueCountDot);
       let nextQueue = [];
       function summarizeQueued(snap) {
+        if (snap.generationMode === "imagegen") {
+          const t = String(snap.imgPrompt || snap.charSheetPrompt || "(no prompt text)");
+          return `${snap.imageGenMode === "ref2i" ? "R2I" : snap.imageGenMode === "charsheet" ? "Character Sheet" : "T2I"} · ${t.slice(0, 40)}${t.length > 40 ? "…" : ""}`;
+        }
         const active = (snap.prompts || []).filter(p => p && p.enabled !== false && (p.text || "").trim());
         const first = active[0]?.text || "(no prompt text)";
         return `${active.length} clip${active.length === 1 ? "" : "s"} · ${String(first).slice(0, 40)}${first.length > 40 ? "…" : ""}`;
