@@ -54,6 +54,7 @@ echo.
 ::   <ComfyUI>\venv | .venv \Scripts\python.exe   - manual venv / ComfyUI Desktop
 ::   <base>\venv | .venv \Scripts\python.exe       - venv beside ComfyUI
 ::   <base>\standalone-env\python.exe              - Desktop base interpreter (only if no .venv)
+::   <ComfyUI>\python_env\python.exe                - ROCm (AMD) builds, e.g. comfyui-rocm-master
 ::   <ComfyUI>\python_embeded\python.exe           - embedded python inside ComfyUI
 ::   <base>\python_embeded\python.exe              - portable build (python_embeded beside ComfyUI)
 :: Only if none of those exist do we touch "where python" (system Python) - and warn.

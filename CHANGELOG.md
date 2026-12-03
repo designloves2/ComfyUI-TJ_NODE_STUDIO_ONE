@@ -2,6 +2,10 @@
 
 ---
 
+## Unreleased
+
+- **Installer: ROCm Python and numpy guard.** `install_requirements.bat` now finds `ComfyUI\python_env\python.exe` (AMD ROCm builds such as comfyui-rocm-master) and only restores numpy when its version could be read. Thanks to dog0311 (PR 8).
+
 ## v1.66.0 — Gallery Privacy switch
 
 - **Privacy switch in every gallery.** Next to 👁 Show there is now **🔒 Privacy ON / 🔓 Privacy OFF** (one setting for all galleries, remembered, default OFF). ON leaves the pictures marked hidden (◍/◯ eye) out of the thumbnails completely; OFF lists every thumbnail (hidden ones blurred, as before). 👁 Show still peeks at them. Shared code in `ui_sensitive_media.js` (`isPrivacyOn` / `setPrivacy`, `attachSensitiveToggle` hides the whole tile). Reload only.
