@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **갤러리 프라이버시 스위치.** 👁 Show 옆의 **🔒 Privacy ON / 🔓 OFF**: ON이면 가리기한 사진이 썸네일에서 완전히 빠지고, OFF면 모든 썸네일이 보입니다(가린 것은 흐리게). 모든 갤러리 공통, 저장됩니다.
+>
+> 🆕 **Gallery Privacy switch.** **🔒 Privacy ON / 🔓 OFF** next to 👁 Show: ON leaves hidden pictures out of the thumbnails completely, OFF lists every thumbnail (hidden ones blurred). One setting for all galleries, remembered.
+>
 > 🆕 **H3 Image Generator에도 ⏭ Next Gen이 생겼습니다.** 이미지를 생성하는 동안 패널 설정을 그대로 큐에 쌓아 두면(📋에서 목록·취소) 끝나는 대로 다음 이미지가 이어서 생성됩니다. Stop은 큐 전체를 비웁니다.
 >
 > 🆕 **The H3 Image Generator now has ⏭ Next Gen.** While an image is generating, snapshot the panel into a queue (📋 lists / cancels) and the next images run one after another. Stop clears the whole queue.

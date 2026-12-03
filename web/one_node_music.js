@@ -616,7 +616,7 @@ app.registerExtension({
         else art.appendChild(coverPlaceholder(t));
         cover.appendChild(art);
         if (t.seconds) cover.appendChild(el("div", { className: "mmm-dur", text: fmtDur(t.seconds) }));
-        attachSensitiveToggle(cover, art, mediaKey(t.filename, t.subfolder || SUB()), "tl");
+        attachSensitiveToggle(cover, art, mediaKey(t.filename, t.subfolder || SUB()), "tl", undefined, { filter: false });
         const mid = el("div", { style: { flex: "1", minWidth: 0 }});
         // Synchronous play on tap — iOS Safari only honours <audio>.play() inside the
         // user-gesture callstack, so no setTimeout debounce. A quick second tap = restart.

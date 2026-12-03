@@ -12,6 +12,17 @@ let cache = new Set();
 let loaded = false;
 let loadingPromise = null;
 let revealAll = false;                       // session-only "peek", never persisted
+// Privacy: ON = pictures marked hidden are left out of the gallery thumbnails entirely; OFF = every thumbnail is listed
+// (marked ones blurred). One setting for all galleries, remembered (localStorage tj_gallery_privacy).
+const PRIVACY_KEY = "tj_gallery_privacy";
+let privacyOn = false;
+try { privacyOn = localStorage.getItem(PRIVACY_KEY) === "1"; } catch { /* storage blocked */ }
+export function isPrivacyOn() { return privacyOn; }
+export function setPrivacy(on) {
+  privacyOn = !!on;
+  try { localStorage.setItem(PRIVACY_KEY, privacyOn ? "1" : "0"); } catch { /* storage blocked */ }
+  repaintAll();
+}
 const painters = new Set();                  // render() of every live tile, for repaint-on-load
 
 function repaintAll() {
@@ -58,6 +69,19 @@ export function setRevealAll(on) {
 
 /** Header button that peeks at every hidden item at once; clicking again re-hides them. */
 export function wireRevealButton(button) {
+  // Privacy switch next to it (same look): ON removes the hidden pictures from the thumbnails, OFF lists them all.
+  const priv = document.createElement("button");
+  priv.type = "button";
+  priv.style.cssText = button.style.cssText;
+  priv.addEventListener("click", () => setPrivacy(!privacyOn));
+  const syncPriv = () => {
+    priv.textContent = privacyOn ? "🔒 Privacy ON" : "🔓 Privacy OFF";
+    priv.title = privacyOn ? "Hidden pictures are left out of the thumbnails — click to list every thumbnail"
+      : "Every thumbnail is listed (hidden ones blurred) — click to leave the hidden pictures out";
+  };
+  painters.add(syncPriv); syncPriv();
+  if (button.parentNode) button.parentNode.insertBefore(priv, button);
+  else queueMicrotask(() => { if (button.parentNode && !priv.parentNode) button.parentNode.insertBefore(priv, button); });
   const sync = () => {
     button.textContent = revealAll ? "🙈 Hide" : "👁 Show";
     button.title = revealAll ? "Hide the hidden items again" : "Temporarily show every hidden item";
@@ -145,8 +169,21 @@ export function makeSensitiveControl(media, key, afterRender) {
  * Attach the 👁 toggle to a gallery tile at a corner, keeping `media` blurred while its
  * key is in the hidden set. `cell` must be position:relative. Call once per tile.
  */
-export function attachSensitiveToggle(cell, media, key, corner = "br", afterRender) {
+export function attachSensitiveToggle(cell, media, key, corner = "br", afterRender, opts = {}) {
   const { eye, shade } = makeSensitiveControl(media, key, afterRender);
+  if (opts.filter !== false) {
+    // Privacy ON: the whole tile disappears while its picture is marked hidden (and not being peeked at). The H3 / LTX /
+    // ITDA / H3-image cards pass an inner full-width wrapper as `cell`, so their whole card (its parent) is the tile.
+    let saved = null;
+    const apply = () => {
+      const tile = (cell.style.width === "100%" && cell.parentElement) ? cell.parentElement : cell;
+      if (!tile.isConnected) return;
+      if (saved === null) saved = tile.style.display || "";
+      tile.style.display = (privacyOn && !revealAll && cache.has(key)) ? "none" : saved;
+    };
+    painters.add(apply);
+    setTimeout(apply, 0);
+  }
   eye.style.cssText += `;position:absolute;${CORNER_CSS[corner] || CORNER_CSS.br};z-index:3`;
   // The tile grows with the gallery thumbnail size (Masonry / column count), so the eye grows with it: a container-query
   // size relative to the tile instead of a fixed 18px that gets tiny on big thumbnails and is hard to hit.

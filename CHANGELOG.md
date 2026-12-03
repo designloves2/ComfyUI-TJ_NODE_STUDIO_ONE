@@ -2,6 +2,10 @@
 
 ---
 
+## v1.66.0 — Gallery Privacy switch
+
+- **Privacy switch in every gallery.** Next to 👁 Show there is now **🔒 Privacy ON / 🔓 Privacy OFF** (one setting for all galleries, remembered, default OFF). ON leaves the pictures marked hidden (◍/◯ eye) out of the thumbnails completely; OFF lists every thumbnail (hidden ones blurred, as before). 👁 Show still peeks at them. Shared code in `ui_sensitive_media.js` (`isPrivacyOn` / `setPrivacy`, `attachSensitiveToggle` hides the whole tile). Reload only.
+
 ## v1.65.0 — H3 Image Generator Next Gen
 
 - **Next Gen for the H3 Image Generator.** While a T2I / R2I image is generating, **⏭ Next Gen** appears next to Generate: each click snapshots the whole panel into the queue (📋 lists and cancels entries, the button shows the count). When the running image finishes cleanly entry #1 takes over the panel and runs, then #2 and so on; Stop drops the whole queue. Same behaviour as the video modes; Preview runs and Character Sheet are not queued. Reload only.
