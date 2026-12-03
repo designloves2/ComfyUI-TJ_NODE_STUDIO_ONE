@@ -109,7 +109,7 @@ function fmtWhen(mtime) {
 }
 
 import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
-import { mountGalleryLayout } from "../shared/gallery_layout.js";
+import { mountGalleryLayout, keepScroll } from "../shared/gallery_layout.js";
 
 export function createGalleryOverlay(state, ctx) {
   const ov = el("div", { style: {
@@ -1758,7 +1758,7 @@ export function createGalleryOverlay(state, ctx) {
     const d = await fetchVideoPage(videos.length, galleryPageSize(state));
     videos = mergeUnique(videos, d.videos || []);
     videoTotal = (d.videos || []).length ? Number(d.total) || videos.length : videos.length;
-    renderGrid();
+    keepScroll(grid, renderGrid);
   }
 
   // Shared by the card's own mini-buttons and Prompt View popup's footer buttons below.

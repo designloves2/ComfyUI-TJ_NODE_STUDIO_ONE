@@ -2,8 +2,9 @@
 
 ---
 
-## Unreleased
+## v1.66.1 — Keep the scroll position on Load more, ROCm installer fix
 
+- **Load more keeps your place.** In the H3 Image, H3 video and LTX galleries "Load more" rebuilt the grid and jumped back to the top; in the Masonry layout (all galleries) re-measuring the tiles did the same. New thumbnails now appear below where you are (`gallery_layout.js` `keepScroll`). Reload only.
 - **Installer: ROCm Python and numpy guard.** `install_requirements.bat` now finds `ComfyUI\python_env\python.exe` (AMD ROCm builds such as comfyui-rocm-master) and only restores numpy when its version could be read. Thanks to dog0311 (PR 8).
 
 ## v1.66.0 — Gallery Privacy switch

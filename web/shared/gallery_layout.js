@@ -31,6 +31,37 @@ function setGalleryLayout(mode) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** The nearest ancestor (or the element itself) that actually scrolls vertically. */
+function scrollerOf(node) {
+  for (let n = node; n && n.nodeType === 1; n = n.parentElement) {
+    const o = getComputedStyle(n).overflowY;
+    if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n;
+  }
+  return null;
+}
+
+/**
+ * Runs `fn` (which rebuilds the grid, e.g. after "Load more") and keeps the reader where they were: the scroll
+ * position is put back as soon as the rebuilt content is tall enough again (thumbnails load over a moment).
+ * Gives up as soon as the user scrolls, or after 3 seconds.
+ */
+export function keepScroll(node, fn) {
+  const sc = scrollerOf(node);
+  const top = sc ? sc.scrollTop : 0;
+  fn();
+  if (!sc || !top) return;
+  let done = false;
+  const stop = () => { done = true; for (const e of ["wheel", "pointerdown", "touchstart", "keydown"]) sc.removeEventListener(e, stop); };
+  for (const e of ["wheel", "pointerdown", "touchstart", "keydown"]) sc.addEventListener(e, stop, { passive: true });
+  const until = performance.now() + 3000;
+  const step = () => {
+    if (done) return;
+    sc.scrollTop = top;
+    if (performance.now() < until && Math.abs(sc.scrollTop - top) > 1) setTimeout(step, 50); else if (performance.now() < until) setTimeout(step, 200); else stop();
+  };
+  step();
+}
+
 /**
  * grid: the gallery's tile container. topRow: where the toggle button goes (before `before`, else last).
  * colMin: minimum tile width in masonry. like: a sibling button whose look the toggle copies.
@@ -66,10 +97,13 @@ export function mountGalleryLayout(grid, topRow, { colMin = 120, before = null, 
   function relayout() {
     frame = 0;
     if (mode !== "masonry" || !grid.clientWidth) return;
+    // Measuring shrinks every tile for a moment, which would clamp the scroll position to the top: keep it.
+    const sc = scrollerOf(grid), top = sc ? sc.scrollTop : 0;
     const tiles = [...grid.children];
     tiles.forEach(t => { t.style.alignSelf = "start"; t.style.gridRowEnd = "span 1"; });
     const heights = tiles.map(t => t.offsetHeight);
     tiles.forEach((t, i) => { t.style.gridRowEnd = `span ${Math.max(1, Math.ceil(heights[i])) + gap}`; });
+    if (sc && sc.scrollTop !== top) sc.scrollTop = top;
   }
   const schedule = () => { if (mode === "masonry" && !frame) frame = requestAnimationFrame(relayout); };
 

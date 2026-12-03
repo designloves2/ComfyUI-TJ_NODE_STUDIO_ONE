@@ -20,7 +20,7 @@ import { listImages, revealOutputFolder, deleteImage, copyOutputToInput, discard
          saveMeta, queuePrompt } from "./api_minimax.js";
 import { buildImageUpscaleGraph } from "./graph_builder_minimax.js";
 import { mediaKey, isBlurred, attachSensitiveToggle, makeSensitiveControl, wireRevealButton } from "../shared/ui_sensitive_media.js";
-import { mountGalleryLayout } from "../shared/gallery_layout.js";
+import { mountGalleryLayout, keepScroll } from "../shared/gallery_layout.js";
 import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 
@@ -739,7 +739,7 @@ export function createImageGalleryOverlay(state, ctx) {
     const d = await fetchImagePage(images.length, galleryPageSize(state));
     images = mergeUnique(images, d.images || []);
     imageTotal = (d.images || []).length ? Number(d.total) || images.length : images.length;
-    renderGrid();
+    keepScroll(grid, renderGrid);
   }
 
   function show() {
