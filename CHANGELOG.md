@@ -2,6 +2,10 @@
 
 ---
 
+## v1.66.2 — Local GGUF context grows on its own
+
+- **Local GGUF context grows on its own.** Enhance, Image-to-Prompt, the llama.cpp translation and the MusicMaker LLM treat the n_ctx setting as a minimum: it grows (up to 131072) when the input and the answer need more, and retries once if llama.cpp still reports a full context. MusicMaker's fixed 8192 is now a 16000 default with the same check. Needs a server restart.
+
 ## v1.66.1 — Keep the scroll position on Load more, ROCm installer fix
 
 - **Load more keeps your place.** In the H3 Image, H3 video and LTX galleries "Load more" rebuilt the grid and jumped back to the top; in the Masonry layout (all galleries) re-measuring the tiles did the same. New thumbnails now appear below where you are (`gallery_layout.js` `keepScroll`). Reload only.

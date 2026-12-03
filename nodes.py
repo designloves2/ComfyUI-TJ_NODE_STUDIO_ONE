@@ -2010,17 +2010,41 @@ def _est_tokens(text):
     return int((len(text) - wide) / 3.5 + wide / 1.2) + 1
 
 
+_LLAMA_MAX_CTX = 131072
+
+
 def _llama_budget(data, system_text, user_text, image_tokens=0):
-    """Local llama.cpp: before anything is loaded, check the input fits the context and cut max_tokens so the answer cannot run
-    the context full. Without this a too long input fails minutes later with 'decode: failed to find a memory slot'."""
+    """Local llama.cpp, before anything is loaded: returns (n_ctx, max_tokens). The user's n_ctx is the minimum and grows
+    (steps of 4096) when the input plus the answer need more. Without this a too long input fails minutes later with
+    'decode: failed to find a memory slot'."""
     n_ctx = int(data.get("n_ctx") or 16000)
     max_tokens = int(data.get("max_tokens") or 1000)
     used = _est_tokens(system_text) + _est_tokens(user_text) + int(image_tokens) + 64
+    needed = used + max_tokens
+    if needed > n_ctx:
+        grown = min(-(-needed // 4096) * 4096, _LLAMA_MAX_CTX)
+        if grown > n_ctx:
+            print(f"[TJ_STUDIO_ONE] n_ctx {n_ctx} -> {grown} (auto, to fit the input and the answer)")
+            n_ctx = grown
     room = n_ctx - used
     if room < 256:
         raise RuntimeError(f"The input is too long for the local model: about {used} tokens, context (n_ctx) is {n_ctx}. "
-                           "Shorten the text, or raise n_ctx in Settings > LLM.")
-    return min(max_tokens, room)
+                           "Shorten the text.")
+    return n_ctx, min(max_tokens, room)
+
+
+def _llama_run_growing(n_ctx, progress, run):
+    """run(n_ctx); if llama.cpp still says the context is full (the estimate was low), try once more with twice the size."""
+    try:
+        return run(n_ctx)
+    except (RuntimeError, ValueError) as error:
+        text = str(error)
+        full = "n_ctx" in text or "context window" in text
+        if not full or getattr(progress, "out_tokens", 0) or n_ctx >= _LLAMA_MAX_CTX:
+            raise
+        bigger = min(n_ctx * 2, _LLAMA_MAX_CTX)
+        print(f"[TJ_STUDIO_ONE] context full, retrying with n_ctx {n_ctx} -> {bigger}")
+        return run(bigger)
 
 
 def _after_closing_think(text):
@@ -2488,7 +2512,8 @@ async def _studio_enhance_run(data):
         loop = asyncio.get_event_loop()
         model_backend = "ComfyUI TextGenerate" if (data.get("backend") or "").lower() == "comfy" else "GGUF / llama.cpp"
         if model_backend == "GGUF / llama.cpp":
-            data = {**data, "max_tokens": _llama_budget(data, sys_text, user_text)}
+            n_ctx, max_tokens = _llama_budget(data, sys_text, user_text)
+            data = {**data, "n_ctx": n_ctx, "max_tokens": max_tokens}
         def _run():
             if model_backend == "GGUF / llama.cpp":
                 _wait_prompt_worker_idle()
@@ -2498,13 +2523,15 @@ async def _studio_enhance_run(data):
             else:
                 undo_hook = _hook_textgenerate_progress(data.get("_progress"))
             try:
-                return _enhance_once()
+                if model_backend == "GGUF / llama.cpp":
+                    return _llama_run_growing(data["n_ctx"], data.get("_progress"), _enhance_once)
+                return _enhance_once(int(data.get("n_ctx", 16000)))
             finally:
                 _LLM_TLS.progress = None
                 undo_hook()
                 if model_backend == "GGUF / llama.cpp":
                     _release_llama()
-        def _enhance_once():
+        def _enhance_once(n_ctx):
             result = TJ_PromptEnhancer().enhance(
                 get_name="(none)", set_name="studio_one_enhance",
                 raw_prompt=user_text if (data.get("refine_instruction") or data.get("system_override")) else data.get("prompt", ""),
@@ -2520,7 +2547,7 @@ async def _studio_enhance_run(data):
                 system_prompt_override=sys_text if (data.get("refine_instruction") or data.get("system_override")) else "",
                 append_no_think=True,
                 n_gpu_layers=int(data.get("n_gpu_layers", -1)),
-                n_ctx=int(data.get("n_ctx", 16000)),
+                n_ctx=n_ctx,
                 max_tokens=int(data.get("max_tokens", 1000)),
                 temperature=float(data.get("temperature", 0.7)),
                 top_p=0.9,
@@ -2686,7 +2713,8 @@ async def _studio_image_to_prompt(data):
         loop = asyncio.get_event_loop()
         model_backend = "ComfyUI TextGenerate" if (data.get("backend") or "").lower() == "comfy" else "GGUF / llama.cpp"
         if model_backend == "GGUF / llama.cpp":
-            data = {**data, "max_tokens": _llama_budget(data, "", str(data.get("custom_instruction", "")), image_tokens=1700)}
+            n_ctx, max_tokens = _llama_budget(data, "", str(data.get("custom_instruction", "")), image_tokens=1700)
+            data = {**data, "n_ctx": n_ctx, "max_tokens": max_tokens}
         def _run():
             if model_backend == "GGUF / llama.cpp":
                 _wait_prompt_worker_idle()
@@ -2696,13 +2724,15 @@ async def _studio_image_to_prompt(data):
             else:
                 undo_hook = _hook_textgenerate_progress(data.get("_progress"))
             try:
-                return _describe_once()
+                if model_backend == "GGUF / llama.cpp":
+                    return _llama_run_growing(data["n_ctx"], data.get("_progress"), _describe_once)
+                return _describe_once(int(data.get("n_ctx", 16000)))
             finally:
                 _LLM_TLS.progress = None
                 undo_hook()
                 if model_backend == "GGUF / llama.cpp":
                     _release_llama()
-        def _describe_once():
+        def _describe_once(n_ctx):
             return TJ_ImageToPrompt().describe(
                 get_name="(none)", set_name="studio_one_i2p",
                 image=image_tensor,
@@ -2722,7 +2752,7 @@ async def _studio_image_to_prompt(data):
                 aesthetic=data.get("aesthetic", "None (no aesthetic injection)"),
                 custom_instruction=data.get("custom_instruction", ""),
                 n_gpu_layers=int(data.get("n_gpu_layers", -1)),
-                n_ctx=int(data.get("n_ctx", 16000)),
+                n_ctx=n_ctx,
                 max_tokens=int(data.get("max_tokens", 1000)),
                 temperature=float(data.get("temperature", 0.7)),
                 seed=int(data.get("seed", 0)),
@@ -6772,8 +6802,9 @@ async def music_llm_run(request):
                      "headings, no bullet lists, no quotation marks around the whole thing, "
                      "no 'Caption:' / 'Title:' label. First character of your reply is the "
                      "first character of the answer.")
-        local_max = max(int(max_toks), 2200)
-        def _run_local():
+        n_ctx, local_max = _llama_budget(
+            {"n_ctx": data.get("n_ctx") or 16000, "max_tokens": max(int(max_toks), 2200)}, local_sys, composed)
+        def _run_once(n_ctx):
             out = TJ_PromptEnhancer().enhance(
                 get_name="(none)", set_name="music_one",
                 raw_prompt=composed,
@@ -6783,12 +6814,14 @@ async def music_llm_run(request):
                 purpose="Text", model_format="Universal Natural Language",
                 aesthetic="None (no aesthetic injection)", extra_instructions="",
                 system_prompt_override=local_sys,
-                append_no_think=True, n_gpu_layers=-1, n_ctx=8192,
+                append_no_think=True, n_gpu_layers=-1, n_ctx=n_ctx,
                 max_tokens=local_max, temperature=min(float(temp), 0.4), top_p=0.9,
                 repeat_penalty=1.12,
                 seed=int(data.get("seed", 0) or 0), lock_in=False,
                 raw_prompt_input=None, clip=None)
             return out[0] if isinstance(out, (list, tuple)) else out
+        def _run_local():
+            return _llama_run_growing(n_ctx, None, _run_once)
         try:
             text = await _aio2.get_event_loop().run_in_executor(None, _run_local)
         except Exception as e:

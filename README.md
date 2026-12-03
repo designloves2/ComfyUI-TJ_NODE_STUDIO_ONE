@@ -14,9 +14,9 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
-> 🆕 **갤러리에서 Load more를 눌러도 보던 위치가 그대로입니다.** 추가 썸네일이 아래에 이어집니다. (v1.66.1, AMD ROCm 설치 스크립트 수정 포함)
+> 🆕 **로컬 GGUF의 n_ctx가 자동으로 늘어납니다.** 입력이 길어도 n_ctx 부족으로 실패하지 않습니다. (v1.66.2, ComfyUI 재시작 필요)
 >
-> 🆕 **Load more keeps your place in the galleries.** New thumbnails appear below where you are. (v1.66.1, includes an AMD ROCm installer fix)
+> 🆕 **Local GGUF context grows on its own.** Long prompts no longer fail on a small n_ctx. (v1.66.2, restart ComfyUI)
 >
 > 🆕 **갤러리 프라이버시 스위치.** 👁 Show 옆의 **🔒 Privacy ON / 🔓 OFF**: ON이면 가리기한 사진이 썸네일에서 완전히 빠지고, OFF면 모든 썸네일이 보입니다(가린 것은 흐리게). 모든 갤러리 공통, 저장됩니다.
 >
