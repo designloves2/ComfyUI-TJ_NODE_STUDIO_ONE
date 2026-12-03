@@ -18,7 +18,7 @@
 
 Restart ComfyUI once (new server routes in `nodes.py` / `gallery_tools.py`), then reload the page.
 
-- **Gallery sub-folders: left folder tree, create / rename / delete, move pictures.** Every gallery (image nodes 8, H3 Image, H3 video, LTX 2.5) and the "Image from gallery" picker now has a file-browser style folder tree on the left: ＋ Folder, ✎ rename, 🗑 delete (asks: merge the pictures into the parent folder, or delete folder + files to the 🧹 Tools → Trash), ↻ refresh, drag the right edge to set the width (one width for all galleries). Select pictures (☑ Select / the gallery's Select) → 📂 Move to… (a folder chooser with ＋ New folder & move) or drag tiles onto a folder. Metadata, thumbnails, favorites, hidden-image marks and stitched-video clip lists follow the moved pictures; the `metadata` folders stay hidden in the tree. Counts show only what the gallery lists (H3 Image = pictures, H3 / LTX video = clips; the extracted `frames` and H3's `_latent_checkpoints` / `_manifests` are left out). The picker's top tool tabs and folder dropdown became the tree. New `web/shared/gallery_sidebar.js`; new server routes `/tj_shared/gallery_tools/{dir_make,dir_rename,dir_delete,move}` and `kind` / `exclude` on `/folders` (`gallery_tools.py`, `nodes.py`). **Server restart needed.** See `SPEC_RELAY_GALLERY_FOLDERS.md`.
+- **Gallery sub-folders: left folder tree, create / rename / delete, move pictures.** Every gallery (image nodes 8, H3 Image, H3 video, LTX 2.5) and the "Image from gallery" picker now has a file-browser style folder tree on the left: ＋ Folder, ✎ rename, 🗑 delete (asks: merge the pictures into the parent folder, or delete folder + files to the 🧹 Tools → Trash), ↻ refresh, drag the right edge to set the width (one width for all galleries). Select pictures (☑ Select / the gallery's Select) → 📂 Move to… (a folder chooser with ＋ New folder & move) or drag tiles onto a folder. Metadata, thumbnails, favorites, hidden-image marks and stitched-video clip lists follow the moved pictures; the `metadata` folders stay hidden in the tree. Counts show only what the gallery lists (H3 Image = pictures, H3 / LTX video = clips; the extracted `frames` and H3's `_latent_checkpoints` / `_manifests` are left out). The picker's top tool tabs and folder dropdown became the tree. New `web/shared/gallery_sidebar.js`; new server routes `/tj_shared/gallery_tools/{dir_make,dir_rename,dir_delete,move}` and `kind` / `exclude` on `/folders` (`gallery_tools.py`, `nodes.py`). **Server restart needed.** See `docs/specs/SPEC_RELAY_GALLERY_FOLDERS.md`.
 - **Galleries fill the browser window.** The node galleries moved out of the node (new `web/shared/fullscreen_overlay.js`) and cover the whole window; the picker is 100 % × 100 % and no longer closes when you click outside it. **P** over a node opens its gallery, **Esc** closes it (typing, Ctrl/Alt/Cmd and an open gallery are ignored; ComfyUI's own P = pin still works elsewhere).
 - **Thumbnail size slider.** A 🔍 slider (80–480 px) in every gallery sets one thumbnail size for all galleries, Grid and Masonry, saved at once. H3 video and LTX galleries got the Grid / Masonry switch with it.
 - **New eye icon.** Visible `◍` (click to hide) / hidden `◯` (click to reveal) replace 👁 / ⊘, same width, and the tile's eye grows with the thumbnail size (clamp 18–52 px). Reload only.
@@ -26,7 +26,7 @@ Restart ComfyUI once (new server routes in `nodes.py` / `gallery_tools.py`), the
 ## v1.62.0 — Auto-refreshing model lists, Qwen 2.1 Folder Sequence, preview background, per-tool gallery folders
 
 - **Model / LoRA lists refresh on their own.** A model or LoRA copied into the folders while the page is open now shows up without ComfyUI's Refresh (R): when the window gets focus back, the page becomes visible, or the mouse moves over / focus enters a node, the node's `/models` is read again (at most once per 3 s) and the node's existing Refresh Models work runs only when the list really changed (image nodes 8, H3, LTX 2.5, MusicMaker). The Turbo LoRA box re-reads `/object_info/LoraLoaderModelOnly` on hover / focus with one shared 3 s cache and keeps a picked name whose file is gone. Same behaviour as the web twin. New `web/shared/model_refresh.js`. Reload only.
-- **Qwen Image 2.1 EDIT: 📁 Folder Sequence (on trial).** Runs every image of a folder (png, jpg, jpeg, webp, bmp, tiff, natural sort) through Image 1 one at a time with the panel's prompt and settings: Start at, Limit (long edge, px, default 2048), Start / Stop, progress `12 / 100`, failed files skipped and listed, results saved under the image's own file name. The result keeps the image's own size; only an image over the Limit is scaled down to it. Each image is uploaded to `input/tj_folder_seq/` and deleted again after its run (new route `/tj_shared/folder_seq/discard`). Qwen 2.1 only for now — see `SPEC_FOLDER_SEQUENCE.md`. New `web/shared/folder_sequence.js`. State keys `folderSeqOn`, `folderSeqLimit`. **Server restart needed.**
+- **Qwen Image 2.1 EDIT: 📁 Folder Sequence (on trial).** Runs every image of a folder (png, jpg, jpeg, webp, bmp, tiff, natural sort) through Image 1 one at a time with the panel's prompt and settings: Start at, Limit (long edge, px, default 2048), Start / Stop, progress `12 / 100`, failed files skipped and listed, results saved under the image's own file name. The result keeps the image's own size; only an image over the Limit is scaled down to it. Each image is uploaded to `input/tj_folder_seq/` and deleted again after its run (new route `/tj_shared/folder_seq/discard`). Qwen 2.1 only for now — see `docs/specs/SPEC_FOLDER_SEQUENCE.md`. New `web/shared/folder_sequence.js`. State keys `folderSeqOn`, `folderSeqLimit`. **Server restart needed.**
 - **Qwen Image 2.1 EDIT: preview background.** A colour box left of the preview ✕ opens a palette (10 colours, Checkerboard, system colour picker, Default) to check whether a result really has a transparent background; only the preview background changes. New `web/shared/preview_bg.js`, state key `previewBg`. Reload only.
 - **Image from gallery reads each tool's own output folder.** Every per-tool tab of the gallery picker (and the Asset Library's gallery import) lists the folder set in that tool's ⚙ Settings (`save_subfolder`; H3 images: `img_save_subfolder`, then `save_subfolder`) and the default only when nothing is set. The node-side defaults now match the server's unified folders: `one_anima`, `one_flux2-klein`, `one_krea2`, `one_moss`, `one_qwen21`, `one_qwen2511`, `one_sdxl`, `one_z-image` (were `*-one-tj`; Qwen 2.1's tab read `qwen21-one-tj`). Vertex keeps its fixed folder. Reload only.
 
@@ -153,7 +153,7 @@ Restart ComfyUI once (new server routes in `nodes.py` / `gallery_tools.py`), the
 - **LLM live monitor on the page.** A small line at the bottom-left shows every running LLM call from the `tj_llm_progress` events: backend, model, phase (reading input / thinking / writing / done / error), token count, tok/s and seconds, `~` for estimated counts, a note when the answer was cut off (max tokens) and when a streaming call is quiet for 30 s. Loaded by the shared LLM panel and the H3 and LTX nodes (`web/shared/llm_live.js`). Page refresh only; the local GGUF numbers need the server restart above.
 - **Fix: replacing an image while its missing-file check was pending no longer clears the new image.** The 404 check on a saved source image (Z-Image, Klein, Qwen Image Edit 2511, Krea2, SDXL, Anima) now ignores its result if the slot was replaced meanwhile, so I2I no longer fails with 'No source image uploaded.' Reload the page.
 - **Fix: Native (ComfyUI TextGenerate) studio route no longer errors with `'PromptServer' object has no attribute 'last_prompt_id'`.** The progress hook called ComfyUI's own hook for the route's own thread, which needs a running queued prompt; now it is skipped there. Needs a ComfyUI restart.
-- **Studio LLM routes report like the core LLM (TJ) node.** `/tj_studio_one/llm/enhance` and `/image_to_prompt` take an optional `call_id`, send `tj_llm_progress` websocket events (local GGUF enhance and Image→Prompt (text and vision) stream live with real token counts and `finish_reason`, and ComfyUI TextGenerate reports its token count live (both through the studio routes and for graphs the page queues itself, such as the native translate); the other routes send start and end only) and return `usage` and `call_id` in the JSON. Token counts are estimates (`estimated: true`). A reply with only a closing `</think>` now keeps just the text after it. Needs a ComfyUI restart. Spec: `SPEC_RELAY_LLM_LIVE_LOG.md`.
+- **Studio LLM routes report like the core LLM (TJ) node.** `/tj_studio_one/llm/enhance` and `/image_to_prompt` take an optional `call_id`, send `tj_llm_progress` websocket events (local GGUF enhance and Image→Prompt (text and vision) stream live with real token counts and `finish_reason`, and ComfyUI TextGenerate reports its token count live (both through the studio routes and for graphs the page queues itself, such as the native translate); the other routes send start and end only) and return `usage` and `call_id` in the JSON. Token counts are estimates (`estimated: true`). A reply with only a closing `</think>` now keeps just the text after it. Needs a ComfyUI restart. Spec: `docs/specs/SPEC_RELAY_LLM_LIVE_LOG.md`.
 - **Kimchy upscaler replaced by our own fork, "H3 Latent Upscale Tiled (TJ)".** The Upscaler B node is now `TJLatentUpscaleTiledMP` from [H3-Latent-Upscale-Tiled-TJ-](https://github.com/designloves2/H3-Latent-Upscale-Tiled-TJ-) (a modified copy of ComfyUI-Kimchy-Minimax-H3-Suite, Apache-2.0, credit kept). The fork fixes `Expected all tensors to be on the same device, but got mat1 is on cpu` above about 2.5 MP (the input stayed on the CPU while the model was on the GPU). Labels, error text, availability lists and installer scripts point to the new pack; internal names are renamed too (`"kimchy"` -> `"tiled"`, `hiresKim*` -> `hiresTiled*`); old saved states, presets and clip metadata are migrated on load. Install the new pack and restart ComfyUI.
 - **H3 "7+1 hi-res finish" is now called "Split Sigma"** (checkbox, Settings label, error messages; the saved key `hiresFinish` is unchanged). With the **H3 Latent Upscaler** the split step is editable: new field **LOW Sigma step (1~7, 7 recommended)** (saved as `hiresSplitStep`, default 7, also in presets and clip metadata, restored by Reuse Setting) and a calculated line **HIGH Sigma: 8 − LOW steps — the latent upscale runs here, then these steps at Final MP**. The first LOW steps of the 8 turbo steps run at Start MP, the HIGH steps at Final MP. The Kimchy upscaler stays at 7. The explanation is a `?` tooltip next to the Split Sigma checkbox instead of a text block. Postprocess -> Latent Upscale (Use H3) keeps its fixed split of 7.
 - **"Upscaling in progress..." banner for the latent upscale.** It showed only once the last-step sampler reported progress, so the whole upscale looked frozen with no message. It now appears as soon as the first stage finishes its last step, in yellow, 24 px, over a semi-transparent dark layer centred on the preview.
@@ -177,7 +177,7 @@ Restart ComfyUI once (new server routes in `nodes.py` / `gallery_tools.py`), the
 - **A model's thinking text no longer lands in the prompt box.** When a local / native model writes its reasoning instead of the prompt (it ignored "do not include thinking" and /no_think), Prompt Enhance and Image -> Prompt Write fail with "The model wrote its thinking instead of the prompt..." and the box is left as it was. Needs a ComfyUI restart.
 - **A long text that fails translation no longer floods the queue.** When the whole-text translation lost a protected part twice, the text was translated one line at a time, one queue job per line (a 50-line text = 50 jobs). That fallback now runs only for texts of up to 12 lines; longer ones fail with "Translate failed".
 - **Image nodes, Prompt Refine result: English on the left, Korean on the right.** The "original vs refined" comparison with red highlighted words is gone (it compared the Korean text with the English result, and the changed words were not reliable). The Korean side is translated while the window is open ("⏳ 번역중 (한국어로)…"); Apply puts both into the field, so no second translation runs unless the English was edited.
-- Spec for the web twin and Canvers: `SPEC_RELAY_V1_49_2.md`.
+- Spec for the web twin and Canvers: `docs/specs/SPEC_RELAY_V1_49_2.md`.
 
 ---
 
@@ -207,7 +207,7 @@ Restart ComfyUI once (new server routes in `nodes.py` / `gallery_tools.py`), the
 - The KO / EN button no longer sits on top of a prompt field's scrollbar: it moves left of the scrollbar while the text overflows and back to the corner when it does not.
 - Translation no longer inserts made-up `⟦n⟧` markers when nothing is protected.
 - LLM requests (Prompt Write, Refine, translation) no longer time out after 60 s in the frontend.
-- Spec for the web twin and Canvers: `SPEC_RELAY_V1_49_0.md`.
+- Spec for the web twin and Canvers: `docs/specs/SPEC_RELAY_V1_49_0.md`.
 
 ---
 
@@ -2213,7 +2213,7 @@ ComfyUI 네이티브 애니메이션풍 이미지 모델 **Anima**를 위한 7�
   ONE STUDIO 노드와 동일한 구조로 제공
 - LLM 강화 패널의 Model Format에 **"Anima (anime illustration prose)"** 프리셋 추가
   (ComfyUI-TJ_NODE 쪽 `model_formats.json`)
-- 모델/LoRA 요구사항 상세는 `SPEC_ANIMA_ONE_STUDIO.md` 참고
+- 모델/LoRA 요구사항 상세는 `docs/specs/SPEC_ANIMA_ONE_STUDIO.md` 참고
 
 ### 마스크 에디터 — 공용 모듈로 통합 + 버그 수정
 
@@ -2250,7 +2250,7 @@ VAE 왕복 없이, 원래 모드(Reference 포함)를 유지한 채 연속성을
 - 실기기 GPU 검증: 2·3·4클립 체인을 FL2VA·REF2VA 양쪽에서 실행, 저장된 latent 체크포인트를
   직접 대조해 겹침 구간이 float32 오차 수준(≤4.77e-7)으로 보존됨을 확인. 생성 구간(겹침 밖)은
   실제로 다름을 확인해 마스크가 보존/생성 구간을 정확히 구분함을 검증
-- 상세 알고리즘·소스 근거: `SPEC_MINIMAX_H3_ONE_TAKE_NODE.md`
+- 상세 알고리즘·소스 근거: `docs/specs/SPEC_MINIMAX_H3_ONE_TAKE_NODE.md`
 
 ### MiniMax H3 — 프롬프트 워크벤치
 
@@ -2474,7 +2474,7 @@ VAE 왕복 없이, 원래 모드(Reference 포함)를 유지한 채 연속성을
 > ⚠️ **실험적 기능입니다.** 외부 커스텀 노드·모델에 의존하고, 긴 영상은 클립을 이어 붙이는 방식이라 이음새가 완벽하지 않을 수 있습니다.
 
 기존 5개 ONE STUDIO 노드가 "이미지 1장"이라면, 이 노드는 **영상 + 릴레이 루프 + 합본**이 축입니다.
-설계 근거는 `SPEC_MINIMAX_H3_RELAY.md`(TJ_NODE 세션에서 인계)이며, 실제 워크플로우 37노드 서브그래프를 분석해 재구성했습니다.
+설계 근거는 `docs/specs/SPEC_MINIMAX_H3_RELAY.md`(TJ_NODE 세션에서 인계)이며, 실제 워크플로우 37노드 서브그래프를 분석해 재구성했습니다.
 
 **클립 릴레이**
 - MiniMax H3의 프레임 격자(`17k+5`)와 VRAM 한계 때문에 한 번에 만들 수 있는 길이가 제한적 → 긴 프롬프트를 **클립 단위로 순차 생성**, 개별 저장 후 **ffmpeg로 자동 합본**
@@ -2510,7 +2510,7 @@ VAE 왕복 없이, 원래 모드(Reference 포함)를 유지한 채 연속성을
 ### PromptDB 파이프 수신 — ONE STUDIO 전체 노드 (TJ_NODE 연동)
 
 `ComfyUI-TJ_NODE`의 **`PromptDBLoader(TJ)`** 에서 고른 기록 한 줄(프롬프트 + 생성 설정)을
-**`TJ_PROMPT_PIPE` 소켓 하나**로 받아, 생성 시 적용합니다. (스펙: `SPEC_PROMPTDB_PIPE.md`, TJ_NODE v2.10.1+)
+**`TJ_PROMPT_PIPE` 소켓 하나**로 받아, 생성 시 적용합니다. (스펙: `docs/specs/SPEC_PROMPTDB_PIPE.md`, TJ_NODE v2.10.1+)
 
 - 5개 노드(Krea2 · Klein · Z-Image · Qwen2511 · SDXL)에 **`pipe` 입력** 추가 (`optional`, 타입 문자열만 — TJ_NODE 하드 의존성 없음, 미설치/미연결이면 기존과 동일 동작)
 - **노드 UI는 변경하지 않음.** 실행(▶ Generate) 시점에만 파이프에 **존재하는 필드**를 임시 오버라이드하고, 그래프 빌드 후 즉시 원복. 파이프에 없는 값은 노드 설정 사용.
