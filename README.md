@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **✨ Prompt Enhance · ⌨️ Save Prompt, 카메라 패널 개선.** 메인 입력칸에서 바로 향상·프리셋 저장. 카메라는 앵글(하늘색)과 높이(주황색 바)를 따로 조절하고, 패널을 접을 수 있습니다. (v1.68.0, 새로고침)
+>
+> 🆕 **✨ Prompt Enhance · ⌨️ Save Prompt, a clearer camera panel.** Enhance and save presets from the main prompt box; angle (teal arc) and height (orange bar) have their own handles, and the panel folds. (v1.68.0, reload)
+>
 > 🆕 **이미지 노드에 Camera Control.** SEED 위의 스위치를 켜면 왼쪽 메뉴에 카메라 패널이 열리고, 카메라 문구가 Generate와 Write / Enhance / Refine에 함께 전달됩니다. 기본 꺼짐. (v1.67.0, ComfyUI-TJ_NODE v2.32.0 이상 필요, 새로고침)
 >
 > 🆕 **Camera Control on the image nodes.** The switch above SEED opens a camera panel in the left menu; the camera sentence goes with Generate and with Write / Enhance / Refine. Off by default. (v1.67.0, needs ComfyUI-TJ_NODE v2.32.0+, reload)

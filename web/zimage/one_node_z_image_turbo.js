@@ -10,6 +10,7 @@ import { queuePrompt, interrupt, copyOutputToInput, setLastImage,
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
 import { createCameraControl } from "../shared/camera_control.js";
+import { mountPromptButtons } from "../shared/prompt_header.js";
 import { summarizeRun } from "../shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "../shared/live_preview.js";
 import { createOverrideToggle } from "../shared/override_toggle.js";
@@ -491,6 +492,7 @@ app.registerExtension({
       tplBtn.style.cssText+=`padding:3px 8px;font-size:11px;background:${C.lime};border:none;color:#fff;font-weight:700;`;
 
       promptHdr.appendChild(expandBtn); promptHdr.appendChild(tplBtn);
+      mountPromptButtons(promptHdr, { llm: () => llmApi, pool: "zimage", bilingual: () => imgBil, getPrompt: () => getModePrompt(state.mode) || "" });
 
       const imgBil=createImagePromptBilingual({state,getModePrompt,setModePrompt,persist,onError:m=>alert(m)});
       const promptTA=el("textarea",{

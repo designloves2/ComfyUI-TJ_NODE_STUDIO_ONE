@@ -15,6 +15,7 @@ import { OUTER_W, OUTER_H } from "../shared/node_size.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 import { createImagePromptBilingual } from "../shared/bilingual_image.js";
 import { createCameraControl } from "../shared/camera_control.js";
+import { mountPromptButtons } from "../shared/prompt_header.js";
 // H3's own reference-image slot (upload / 🖼 any gallery / ✕ / drop) and its upload to input/
 import { imageSlot } from "../minimax/ui_images_minimax.js";
 import { openImageGalleryPicker } from "../shared/ui_image_gallery_picker.js";
@@ -376,6 +377,7 @@ app.registerExtension({
         hdrBtn("🔍 Prompt Edit", "Expand edit", () => promptExpandOv.show()));
       const tplBtn = hdrBtn("📋 Prompt Preset", "Load Template", () => {});
       promptHdr.appendChild(tplBtn);
+      mountPromptButtons(promptHdr, { llm: () => llmApi, pool: "vertex", bilingual: () => imgBil, getPrompt: () => getModePrompt(state.mode) || "" });
       // Sends the shown image's message again as a NEW paid request (an identical request otherwise reuses the old result).
       const varBtn = hdrBtn("↻ New variation", "Send the shown image's message again as a new (paid) request — an identical request otherwise reuses the earlier result for free", () => {
         const { user } = viewing ? turnOf(viewing) : {};

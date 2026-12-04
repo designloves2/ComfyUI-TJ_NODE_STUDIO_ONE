@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## v1.68.0 — Prompt buttons and a clearer camera panel
+
+- **Prompt Enhance and Save Prompt on the main prompt box.** Every image node gets **✨ Prompt Enhance** left of Refine, and **⌨️ Save Prompt** right of Prompt Edit, which names the current prompt and adds it to that node's Prompt Preset. Reload only.
+- **Camera direction labels say left or right.** The H dropdown reads left front / left rear / right rear / right front (the English sentence itself comes from ComfyUI-TJ_NODE).
+- **Camera Control: angle and height have their own handles.** The teal arc now sets the angle (low / eye / high); a new orange vertical bar at the left edge sets the camera height. The dropdowns are H, V (angle), Y (height), Z. The camera sentence box has a fixed height and scrolls, so the panel below no longer moves. Its scrollbar is pink, and the camera panel folds like an accordion from its header (remembered). Reload only.
+
 ## v1.67.0 — Camera Control for the image nodes
 
 - **Camera Control on every image node.** Krea2, Z-Image, Flux2 Klein, SDXL, Qwen Image 2.1, Qwen Edit 2511, Anima, Moss and Vertex Image get a switch that opens an ANGLE-style camera panel in the left menu. While on, the camera sentence from ComfyUI-TJ_NODE (v2.32.0 or later) goes with Generate and with Write / Enhance / Refine, and is not added twice to a prompt the LLM already wrote with it. Hidden in upscale, background removal, face redraw, face swap, ANGLE and pose modes. Off by default. Reload only.

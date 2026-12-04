@@ -14,6 +14,7 @@ import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { resolvePipeOverrides, applyOverridesTemp, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createTurboToggle, chainRestore } from "../shared/turbo_lora.js";
 import { createCameraControl } from "../shared/camera_control.js";
+import { mountPromptButtons } from "../shared/prompt_header.js";
 import { summarizeRun } from "../shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "../shared/live_preview.js";
 import { createOverrideToggle } from "../shared/override_toggle.js";
@@ -324,6 +325,7 @@ app.registerExtension({
       const tplBtn = button("📋 Prompt Preset",null,"default");
       tplBtn.title="Load Template"; tplBtn.style.cssText+=`padding:3px 8px;font-size:11px;margin-left:4px;background:${BRAND};border:none;color:#fff;font-weight:700;`;
       promptHdr.appendChild(tplBtn);
+      mountPromptButtons(promptHdr, { llm: () => llmApi, pool: "anima", bilingual: () => imgBil, getPrompt: () => getModePrompt(state.mode) || "" });
 
       const promptTA = el("textarea",{placeholder:"Describe what you want to generate…",style:{flex:"1",width:"100%",boxSizing:"border-box",background:C.bg2,color:C.text,border:`1px solid ${C.border}`,borderRadius:"6px",padding:"7px",fontSize:"13px",fontFamily:"inherit",outline:"none",resize:"none",overflowY:"auto"}});
 

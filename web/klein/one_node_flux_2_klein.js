@@ -9,6 +9,7 @@ import { queuePrompt, interrupt, freeMemory, setLastImage, saveMeta,
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
 import { createCameraControl } from "../shared/camera_control.js";
+import { mountPromptButtons } from "../shared/prompt_header.js";
 import { summarizeRun } from "../shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "../shared/live_preview.js";
 import { createOverrideToggle } from "../shared/override_toggle.js";
@@ -639,6 +640,7 @@ app.registerExtension({
       tplBtn.title = "Load Template";
       tplBtn.style.cssText += `padding:3px 8px;font-size:11px;margin-left:4px;background:${LIME};border:none;color:#fff;font-weight:700;`;
       promptHdr.appendChild(tplBtn);
+      mountPromptButtons(promptHdr, { llm: () => llmApi, pool: "klein", bilingual: () => imgBil, getPrompt: () => getModePrompt(state.mode) || "" });
 
       const promptTA = el("textarea", {
         placeholder: "Describe the image…",

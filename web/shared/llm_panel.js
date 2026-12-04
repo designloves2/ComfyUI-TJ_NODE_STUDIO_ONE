@@ -1288,13 +1288,14 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
 
   // Same Refine for the main PROMPT box (no Prompt Edit needed): reads/writes the current mode's prompt.
   let mainBusyOv = null;
-  function setMainBusy(on) {
+  function setMainBusy(on, label = "Prompt: Refine. The results window will appear shortly.") {
     const pta = getPromptTA?.(); if (!pta?.parentElement) return;
     if (!mainBusyOv) {
-      mainBusyOv = _makeBusyOverlay("Prompt: Refine. The results window will appear shortly.");
+      mainBusyOv = _makeBusyOverlay(label);
       pta.parentElement.style.position = "relative";
       pta.parentElement.appendChild(mainBusyOv);
     }
+    if (on) mainBusyOv._setLabel(label);
     Object.assign(mainBusyOv.style, { inset: "auto", top: pta.offsetTop + "px", left: pta.offsetLeft + "px",
       width: pta.offsetWidth + "px", height: pta.offsetHeight + "px", borderRadius: "6px", display: on ? "flex" : "none" });
     pta.disabled = on;
@@ -1318,6 +1319,19 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     });
   }
 
+  // Prompt Enhance for the main PROMPT box: what the box shows goes in, the result comes back into it.
+  async function enhanceMain() {
+    const text = (bil ? fieldText(bilingual.target(), bilKey()) : getModePrompt(state.mode)) || "";
+    if (!text.trim()) { alert("Nothing to enhance yet — write a prompt first."); return; }
+    existingTA.value = text;
+    setMainBusy(true, "Prompt: Enhance…");
+    try {
+      await doEnhance();
+      if (!bil) { setModePrompt(state.mode, existingTA.value); const pta = getPromptTA?.(); if (pta) pta.value = existingTA.value; }
+      persist?.(); updateCount?.();
+    } finally { setMainBusy(false); }
+  }
+
   // ── Show hook ─────────────────────────────────────────────────────────────
   promptExpandEl._tj_llm_onshow = () => {
     if (bil) bil.refresh(); else existingTA.value = getModePrompt(state.mode);
@@ -1336,7 +1350,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   // only from inside the expand overlay's own UI. Piloted on Qwen Image 2.1 first, meant
   // to be reused by every other ONE STUDIO image tool afterwards — additive return value,
   // existing callers that ignore it are unaffected.
-  return { enhance: doEnhance, refine: refineMain, syncFormat: () => applyDefaultFormat(true) };
+  return { enhance: doEnhance, enhanceMain, refine: refineMain, syncFormat: () => applyDefaultFormat(true) };
 }
 
 // Building blocks for a node's own Prompt Edit (H3 Image Generator: minimax/ui_image_prompt_edit_minimax.js).

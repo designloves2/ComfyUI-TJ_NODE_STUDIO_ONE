@@ -1,7 +1,8 @@
 // camera_scene.js — camera state rules and the 3D scene (the ANGLE panel's scene), copied from ComfyUI-TJ_NODE
-// web/tj_camera_panel.js (same author). Only the exports differ.
+// web/tj_camera_panel.js (same author), with one difference besides the exports: the teal arc sets the ANGLE
+// (low / eye / high) and an orange vertical bar at the left edge sets the camera HEIGHT.
 
-export const COL_H = "#e91e8c", COL_V = "#00e5c8", COL_Z = "#ffd740", ACCENT = "#7612DA";
+export const COL_H = "#e91e8c", COL_V = "#00e5c8", COL_Z = "#ffd740", COL_Y = "#ff8c1a", ACCENT = "#7612DA";
 
 export const DEFAULT_STATE = {
     version: 1, azimuth: 0, subject_heading: 0, height: "standing", angle: "eye",
@@ -17,7 +18,7 @@ export const FRAMES = [["none", "지정 안 함"], ["left", "왼쪽 1/3"], ["cen
 export const LENSES = [["none", "지정 안 함"], ["24", "24mm"], ["35", "35mm"], ["50", "50mm"], ["85", "85mm"], ["135", "135mm"]];
 export const FOCUSES = [["none", "지정 안 함"], ["eyes", "눈", true], ["subject", "인물 전체"], ["deep", "전체 선명"]];
 
-export const VIEW_NAMES = { 0: "정면", 45: "앞 3/4 (화면 왼쪽 향함)", 90: "왼쪽 옆모습", 135: "뒤 3/4 (화면 왼쪽 향함)", 180: "뒷모습", 225: "뒤 3/4 (화면 오른쪽 향함)", 270: "오른쪽 옆모습", 315: "앞 3/4 (화면 오른쪽 향함)" };
+export const VIEW_NAMES = { 0: "정면", 45: "왼쪽 앞 3/4 (화면 왼쪽 향함)", 90: "왼쪽 옆모습", 135: "왼쪽 뒤 3/4 (화면 왼쪽 향함)", 180: "뒷모습", 225: "오른쪽 뒤 3/4 (화면 오른쪽 향함)", 270: "오른쪽 옆모습", 315: "오른쪽 앞 3/4 (화면 오른쪽 향함)" };
 
 const rad = (d) => (d * Math.PI) / 180;
 const mod = (a, n) => ((a % n) + n) % n;
@@ -50,7 +51,8 @@ const H_OFFSET = 320;   // display H=0 maps to world azimuth 320°
 
 const COL_CAM = "#e91e8c";
 
-// positions of this node's steps on the original's arc (degrees) and rod (1..10)
+// positions of the steps on the arc (angle, degrees), the height bar (same scale) and the rod (1..10)
+export const ANGLE_V = { low: -30, eye: 0, high: 45 };
 export const HEIGHT_V = { ground: -40, waist: -25, seated: -12, standing: 0, above: 35, overhead: 70 };
 export const DIST_Z = { ecu: 1, cu: 2.3, mcu: 3.6, waist: 5, knee: 6.5, full: 8, wide: 10 };
 export const nearestKey = (table, value) => Object.keys(table).reduce((b, k) => (Math.abs(table[k] - value) < Math.abs(table[b] - value) ? k : b));
@@ -127,6 +129,14 @@ export function createScene(st, onChange) {
     t = Math.max(0.05, Math.min(0.95, t));
     const px = sub[0]+t*dx, py = sub[1]+t*dy;
     return { dist:Math.hypot(mx-px, my-py), value: Z_MIN + t*(Z_MAX-Z_MIN) };
+  }
+
+  // Height bar: a vertical line fixed at the left edge. V_MIN at the bottom, V_MAX at the top.
+  const BAR_X = 14, BAR_TOP = CY - R * 1.15, BAR_BOTTOM = CY + R * 0.8;
+  const barY = value => BAR_BOTTOM - (value - V_MIN) / (V_MAX - V_MIN) * (BAR_BOTTOM - BAR_TOP);
+  function nearestOnBar(mx, my) {
+    const y = Math.max(BAR_TOP, Math.min(BAR_BOTTOM, my));
+    return { dist:Math.hypot(mx - BAR_X, my - y), value:V_MIN + (BAR_BOTTOM - y) / (BAR_BOTTOM - BAR_TOP) * (V_MAX - V_MIN) };
   }
 
   // ── Draw helpers ─────────────────────────────────────────────────────────────
@@ -245,6 +255,9 @@ export function createScene(st, onChange) {
     const [vsx,vsy]=proj(ARC_R*Math.cos(vr)*Math.sin(worldHr), ARC_R*Math.sin(vr), ARC_R*Math.cos(vr)*Math.cos(worldHr));
     pts.v.sx=vsx; pts.v.sy=vsy;
 
+    // Height bar at the left edge
+    glowLine([[BAR_X, BAR_BOTTOM], [BAR_X, BAR_TOP]], COL_Y, 3, 0.88);
+
     // View plane: V is NEGATED so dragging slider up tilts image down, down tilts image up
     const vr_plane = -vr;
     const right=[Math.cos(planeHr),0,-Math.sin(planeHr)];
@@ -323,14 +336,15 @@ export function createScene(st, onChange) {
     // ── Control dots (all flat circles, same style) ────────────────────────────
     flatDot(zpx, zpy, 6, COL_Z);   // Z — gold
     flatDot(hsx, hsy, 6, COL_H);   // H — pink
-    flatDot(vsx, vsy, 6, COL_V);   // V — teal
+    flatDot(vsx, vsy, 6, COL_V);   // V — teal (angle)
+    flatDot(BAR_X, barY(st.cameraHeight ?? 0), 6, COL_Y);   // height — orange
   }
 
   // ── Click-and-hold drag interaction ─────────────────────────────────────────
   const THRESH_RING = 15;
   const THRESH_ARC  = 15;
   const THRESH_ROD  = 13;
-  let dragging = null;  // 'h' | 'v' | 'z' | null
+  let dragging = null;  // 'h' | 'v' | 'y' | 'z' | null
 
   function getScaled(e) {
     const rect=cv.getBoundingClientRect(), s=W/Math.min(rect.width,rect.height);
@@ -341,7 +355,9 @@ export function createScene(st, onChange) {
     const ring = nearestOnRing(mx, my);
     const arc  = nearestOnArc(mx, my);
     const rod  = nearestOnRod(mx, my);
+    const bar  = nearestOnBar(mx, my);
     const cands = [];
+    if (bar.dist  < THRESH_ARC)  cands.push({ axis:'y', dist:bar.dist,  val:bar.value  });
     if (ring.dist < THRESH_RING) cands.push({ axis:'h', dist:ring.dist, val:ring.value });
     if (arc.dist  < THRESH_ARC)  cands.push({ axis:'v', dist:arc.dist,  val:arc.value  });
     if (rod.dist  < THRESH_ROD)  cands.push({ axis:'z', dist:rod.dist,  val:rod.value  });
@@ -368,6 +384,7 @@ export function createScene(st, onChange) {
     let val;
     if (dragging === 'h')      val = nearestOnRing(mx, my).value;
     else if (dragging === 'v') val = nearestOnArc(mx, my).value;
+    else if (dragging === 'y') val = nearestOnBar(mx, my).value;
     else                       val = nearestOnRod(mx, my).value;
     onChange(dragging, val);
   };
