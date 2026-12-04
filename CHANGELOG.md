@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: Save Prompt entries could be lost.** The Prompt Preset window read its list only once, so after ⌨️ Save Prompt it did not show the new entry and its next save erased it. It now reads the list on every open. Reload only.
+
 ## v1.68.0 — Prompt buttons and a clearer camera panel
 
 - **Prompt Enhance and Save Prompt on the main prompt box.** Every image node gets **✨ Prompt Enhance** left of Refine, and **⌨️ Save Prompt** right of Prompt Edit, which names the current prompt and adds it to that node's Prompt Preset. Reload only.

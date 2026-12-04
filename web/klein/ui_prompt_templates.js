@@ -369,8 +369,10 @@ export function createTemplateOverlay(state, ctx, onApply, pool = "nl") {
     show() {
       ov.style.display = "flex";
       renderBuiltIn();
-      if (!loaded && !loading) {
-        loading = true;
+      // read again on every open: Save Prompt (shared/prompt_header.js) adds to this list from outside, and writing
+      // back an older copy would erase what it added
+      if (!loading) {
+        loading = true; loaded = false;
         getTemplates(pool).then(d => {
           if (!Array.isArray(d.templates)) throw new Error("bad response");
           customTemplates = d.templates;
