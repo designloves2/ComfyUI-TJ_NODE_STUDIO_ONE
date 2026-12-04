@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🛠 **카메라 방향 이름·앵글 유지·프리셋 저장 수정.** 좌우 이름을 ComfyUI-TJ_NODE v2.34.0에 맞추고(업데이트 필요), 높이를 바꿔도 앵글이 유지되며, Save Prompt 항목이 지워지던 문제를 고쳤습니다. (v1.68.1, 새로고침)
+>
+> 🛠 **Camera direction, angle and preset fixes.** Left/right names match ComfyUI-TJ_NODE v2.34.0 (update it), changing the height keeps your angle, and Save Prompt entries are no longer lost. (v1.68.1, reload)
+>
 > 🆕 **✨ Prompt Enhance · ⌨️ Save Prompt, 카메라 패널 개선.** 메인 입력칸에서 바로 향상·프리셋 저장. 카메라는 앵글(하늘색)과 높이(주황색 바)를 따로 조절하고, 패널을 접을 수 있습니다. (v1.68.0, 새로고침)
 >
 > 🆕 **✨ Prompt Enhance · ⌨️ Save Prompt, a clearer camera panel.** Enhance and save presets from the main prompt box; angle (teal arc) and height (orange bar) have their own handles, and the panel folds. (v1.68.0, reload)
