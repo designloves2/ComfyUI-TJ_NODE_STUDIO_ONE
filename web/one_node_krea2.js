@@ -5,6 +5,7 @@ import { C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
 import { downloadAgentJob, agentStamp } from "./shared/agent_job.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "./shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "./shared/turbo_lora.js";
+import { createCameraControl } from "./shared/camera_control.js";
 import { summarizeRun } from "./shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "./shared/live_preview.js";
 import { createOverrideToggle } from "./shared/override_toggle.js";
@@ -338,7 +339,14 @@ app.registerExtension({
       // Default Model Format for THIS node's Prompt Edit — ported from Qwen Image 2.1's
       // pilot. Applied inside attachLLMPanel once its model list actually loads.
       const imgBil=createImagePromptBilingual({state,getModePrompt,setModePrompt,persist,onError:m=>alert(m)});
-      const llmApi = attachLLMPanel({bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM"),defaultModelFormat:"KREA2 (Prompt Enhance)"});
+      // Camera Control: i2i / identity work from an input image; upscale has no prompt
+      const cameraCtl = createCameraControl(state,{persist,
+        getReference:()=>state.mode==="i2i"||state.mode==="identity",
+        usesSuffix:()=>state.mode!=="identity",
+        getImageURL:()=>{const f=state.mode==="i2i"?state.i2iImage:state.identityImage;return f?`/view?filename=${encodeURIComponent(f)}&type=input`:"";},
+        getPrompt:()=>state.promptsByMode?.[state.mode]||"",
+        visible:()=>state.mode!=="upscale"});
+      const llmApi = attachLLMPanel({camera:cameraCtl,bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM"),defaultModelFormat:"KREA2 (Prompt Enhance)"});
 
       // ── Prompt area ────────────────────────────────────────────────────────
       const promptWrap = el("div",{style:{height:`${PROMPT_H}px`,flexShrink:"0",display:"flex",flexDirection:"column",gap:"4px"}});
@@ -380,7 +388,7 @@ app.registerExtension({
       imgBil.refresh();
       function updateCount(){ const n=getModePrompt(state.mode).trim().length; charCount.textContent=` (${n} chars${n<20?" ⚠":""})`; charCount.style.color=n<20?C.warn:C.muted; }
       updateCount();
-      promptTA.addEventListener("input",()=>{setModePrompt(state.mode,promptTA.value);persist();updateCount();});
+      promptTA.addEventListener("input",()=>{setModePrompt(state.mode,promptTA.value);persist();updateCount();cameraCtl.refresh();});
       promptTA.addEventListener("focus",()=>promptTA.style.borderColor=BRAND);
       promptTA.addEventListener("blur",()=>promptTA.style.borderColor=C.border);
       promptWrap.appendChild(promptHdr); promptWrap.appendChild(imgBil.attach(promptTA).el);
@@ -398,6 +406,7 @@ app.registerExtension({
       const seedGenWrap = el("div",{style:{display:"flex",flexDirection:"column",gap:"4px",paddingTop:"6px",flexShrink:"0",borderTop:`1px solid ${C.border}`}});
       const turboToggle = createTurboToggle(state, ctx);
       seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(cameraCtl.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedInput]),col([label("MODE"),seedModeDD])])]));
 
       const genBtn  = button("▶ Generate",null,"primary");
@@ -415,8 +424,10 @@ app.registerExtension({
           case "identity": modeHandle=mountIdentityLeft(leftPanel,state,ctx); break;
           case "upscale":  modeHandle=mountUpscaleLeft(leftPanel,state,ctx);  break;
         }
+        leftPanel.prepend(cameraCtl.panel);
         leftOuter.appendChild(seedGenWrap);
         syncAgentBtn();
+        cameraCtl.refresh();
         imgBil.refresh(); updateCount();
         restorePreview(); renderSendTo(); applyCompareBtnStyle();
       }
@@ -460,10 +471,16 @@ app.registerExtension({
         try{await imgBil.ensure();}catch(err){alert(err.message);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
         try{await modeHandle.beforeGenerate?.();}catch(err){alert(err.message);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
 
-        let prompt;
+        let prompt, sentCamera=null;
         try{
-          const _restore=chainRestore(pipeOv?applyOverridesTemp(state,pipeOv.overrides):null, applyTurboTemp(state));
-          try{ prompt=await modeHandle.getGraph(); } finally{ _restore?.(); }
+          const pipeRestore=pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
+          let cam=null;
+          try{ cam=await cameraCtl.applyTemp(); }catch(e){ pipeRestore?.(); throw e; }
+          sentCamera=cam?.meta||null;
+          const _restore=chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
+          try{
+            prompt=await modeHandle.getGraph();
+          } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
           await addLivePreview(prompt, self.id);
         }catch(err){alert(`Build error: ${err.message}`);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
@@ -472,7 +489,7 @@ app.registerExtension({
           genBtn.textContent="⏳ Running…";
           const result=await queuePrompt(prompt);
           const im=result?.output?.images?.[0];
-          if(im){ ctx.showResult(im); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:state.mode}); }
+          if(im){ ctx.showResult(im); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:state.mode,...(sentCamera||{})}); }
         }catch(err){
           if(err.message!=="cancelled") alert(`Generation error: ${err.message}`);
           loadingOv.style.display="none"; if(!modeResults[state.mode])resetPreview();

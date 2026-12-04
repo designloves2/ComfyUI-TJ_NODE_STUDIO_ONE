@@ -8,6 +8,7 @@ import { queuePrompt, interrupt, freeMemory, setLastImage, saveMeta,
          copyOutputToInput, getModels } from "./api_klein.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
+import { createCameraControl } from "../shared/camera_control.js";
 import { summarizeRun } from "../shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "../shared/live_preview.js";
 import { createOverrideToggle } from "../shared/override_toggle.js";
@@ -600,7 +601,15 @@ app.registerExtension({
       // Default Model Format for THIS node's Prompt Edit — ported from Qwen Image 2.1's
       // pilot. Applied inside attachLLMPanel once its model list actually loads.
       const imgBil=createImagePromptBilingual({state,getModePrompt,setModePrompt,persist,onError:m=>alert(m)});
-      const llmApi = attachLLMPanel({bilingual:imgBil.panel, promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount, getPromptTA: () => promptTA, openSettings: () => settingsOv?.showTab("LLM"), defaultModelFormat: "Flux & Chroma (natural language)" });
+      // Camera Control (TJ_NODE sentence); off by default
+      const cameraImg = f => f ? `/view?filename=${encodeURIComponent(f)}&type=input` : "";
+      const cameraCtl = createCameraControl(state, { persist,
+        getReference: () => ["i2i","edit","inpaint"].includes(state.mode),
+        getImageURL: () => cameraImg(state.mode === "i2i" ? state.i2iImage : state.mode === "edit" ? state.editImage1 : state.mode === "inpaint" ? state.inpaintImage : null),
+        getPrompt: () => state.promptsByMode?.[effectiveKey(state.mode)] || "",
+        visible: () => state.mode !== "faceswap" && state.mode !== "upscale",
+        getKey: () => effectiveKey(state.mode) });
+      const llmApi = attachLLMPanel({camera:cameraCtl,bilingual:imgBil.panel, promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount, getPromptTA: () => promptTA, openSettings: () => settingsOv?.showTab("LLM"), defaultModelFormat: "Flux & Chroma (natural language)" });
 
       // ── Prompt area ────────────────────────────────────────────────────────
       const promptWrap = el("div", { style: {
@@ -657,7 +666,7 @@ app.registerExtension({
         charCount.style.color = n < 30 ? C.warn : C.muted;
       }
       updateCount();
-      promptTA.addEventListener("input", () => { setModePrompt(state.mode, promptTA.value); persist(); updateCount(); });
+      promptTA.addEventListener("input", () => { setModePrompt(state.mode, promptTA.value); persist(); updateCount(); cameraCtl.refresh(); });
       promptTA.addEventListener("focus", () => promptTA.style.borderColor = LIME);
       promptTA.addEventListener("blur",  () => promptTA.style.borderColor = C.border);
 
@@ -689,6 +698,7 @@ app.registerExtension({
       const seedGenWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px", paddingTop: "6px", flexShrink: "0", borderTop: `1px solid ${C.border}` } });
       const turboToggle = createTurboToggle(state, ctx);
       seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(cameraCtl.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"), seedInput]), col([label("MODE"), seedModeDD])])]));
 
       const genBtn  = button("▶ Generate", null, "primary");
@@ -732,7 +742,8 @@ app.registerExtension({
           case "upscale":  modeHandle = mountUpscaleLeft(leftPanel, state, ctx);  break;
         }
 
-        leftOuter.appendChild(seedGenWrap);
+        leftPanel.prepend(cameraCtl.panel);
+        leftOuter.appendChild(seedGenWrap); cameraCtl.refresh();
         // 페이스스왑 모드 기본 프롬프트
         if (mode === "faceswap" && !getModePrompt("faceswap").trim()) {
           const fsDefault = "Replace the head in image 1 with the head from image 2, adapting the facial features to match the artistic style, focus, and environmental lighting of the image 1.";
@@ -812,9 +823,13 @@ app.registerExtension({
           return;
         }
 
-        let prompt;
+        let prompt, cameraMeta = null;
         try {
-          const _restore=chainRestore(pipeOv?applyOverridesTemp(state,pipeOv.overrides):null, applyTurboTemp(state));
+          const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
+          let cam = null;
+          try { cam = await cameraCtl.applyTemp(); } catch (e) { pipeRestore?.(); throw e; }
+          cameraMeta = cam?.meta || null;
+          const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try { prompt = await modeHandle.getGraph(); } finally { _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
           await addLivePreview(prompt, self.id);
@@ -832,7 +847,7 @@ app.registerExtension({
           if (im) {
             ctx.showResult(im);
             if (state.outputMode !== "preview") {
-              await saveMeta(im.filename, im.subfolder || "", { ...state, mode: state.mode });
+              await saveMeta(im.filename, im.subfolder || "", { ...state, mode: state.mode, ...(cameraMeta || {}) });
             }
           }
         } catch(err) {

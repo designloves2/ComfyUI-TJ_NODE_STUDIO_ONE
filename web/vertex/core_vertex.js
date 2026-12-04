@@ -62,6 +62,7 @@ export function defaultState(saved) {
     promptsByMode: saved.promptsByMode || {},
     promptSlots:   saved.promptSlots   || {},
     autoEnhance:   saved.autoEnhance   ?? false,
+    cameraOn: saved.cameraOn ?? false, camera: saved.camera || null, cameraApplied: saved.cameraApplied || {},
     outputMode:    saved.outputMode    || "save",
     convId:        saved.convId        || "",     // chat open in this node
     selected:      saved.selected      || null,   // {file, sub} — what the node's IMAGE output gives

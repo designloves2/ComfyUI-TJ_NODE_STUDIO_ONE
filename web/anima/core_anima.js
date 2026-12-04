@@ -86,6 +86,7 @@ export function defaultState(saved) {
 
     useBaseVariant: saved.useBaseVariant || "base", // "base" | "preview3" — T2I only
     turboMode:      saved.turboMode ?? false,
+    cameraOn: saved.cameraOn ?? false, camera: saved.camera || null, cameraApplied: saved.cameraApplied || {},
     steps:     saved.steps     ?? BASE_STEPS,
     cfg:       saved.cfg       ?? BASE_CFG,
     sampler:   saved.sampler   || "euler",

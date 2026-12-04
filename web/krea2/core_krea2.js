@@ -91,6 +91,10 @@ export function defaultState(saved) {
     turboLora:     saved.turboLora     || "",
     turboStrength: saved.turboStrength ?? 1,
     turboMode:     saved.turboMode     ?? false,
+    // Camera Control (shared/camera_control.js): switch, camera state, and per mode the LLM result that carries it
+    cameraOn:      saved.cameraOn      ?? false,
+    camera:        saved.camera        || null,
+    cameraApplied: saved.cameraApplied || {},
 
     loras: Array.isArray(saved.loras) ? saved.loras.map(l => ({
       name: l.name || "none",

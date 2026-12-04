@@ -8,6 +8,7 @@ import { queuePrompt, interrupt, setLastImage, saveMeta,
          copyOutputToInput, getModels }                                         from "./qwen2511/api_qwen2511.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput }          from "./shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "./shared/turbo_lora.js";
+import { createCameraControl } from "./shared/camera_control.js";
 import { summarizeRun } from "./shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "./shared/live_preview.js";
 import { createOverrideToggle } from "./shared/override_toggle.js";
@@ -349,7 +350,15 @@ app.registerExtension({
         hide(){promptExpandEl.style.display="none";},
       };
       const imgBil=createImagePromptBilingual({state,getModePrompt,setModePrompt,persist,onError:m=>alert(m)});
-      const llmApi=attachLLMPanel({bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM")});
+      // Camera Control (TJ_NODE sentence); off by default
+      const cameraImg = f => f ? `/view?filename=${encodeURIComponent(f)}&type=input` : "";
+      const cameraCtl = createCameraControl(state, { persist,
+        getReference: () => ["i2i","edit","inpaint"].includes(state.mode),
+        getImageURL: () => cameraImg(state.mode === "i2i" ? state.i2iImage : state.mode === "edit" ? state.editImage1 : state.mode === "inpaint" ? state.inpaintImage : null),
+        getPrompt: () => state.promptsByMode?.[effectiveKey(state.mode)] || "",
+        visible: () => state.mode !== "angle" && state.mode !== "faceswap" && state.mode !== "upscale",
+        getKey: () => effectiveKey(state.mode) });
+      const llmApi=attachLLMPanel({camera:cameraCtl,bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM")});
 
       // ── Prompt area ─────────────────────────────────────────────────────────
       const promptWrap=el("div",{style:{height:`${PROMPT_H}px`,flexShrink:"0",display:"flex",flexDirection:"column",gap:"4px"}});
@@ -378,7 +387,7 @@ app.registerExtension({
       imgBil.refresh();
       function updateCount(){const n=getModePrompt(state.mode).trim().length;charCount.textContent=` (${n} chars${n<20?" ⚠":""})`;charCount.style.color=n<20?C.warn:C.muted;}
       updateCount();
-      promptTA.addEventListener("input",()=>{setModePrompt(state.mode,promptTA.value);persist();updateCount();});
+      promptTA.addEventListener("input",()=>{setModePrompt(state.mode,promptTA.value);persist();updateCount(); cameraCtl.refresh();});
       promptTA.addEventListener("focus",()=>promptTA.style.borderColor=BRAND);
       promptTA.addEventListener("blur",()=>promptTA.style.borderColor=C.border);
       ctx.updatePromptTA=()=>{
@@ -403,6 +412,7 @@ app.registerExtension({
       const seedGenWrap=el("div",{style:{display:"flex",flexDirection:"column",gap:"4px",paddingTop:"6px",flexShrink:"0",borderTop:`1px solid ${C.border}`}});
       const turboToggle = createTurboToggle(state, ctx);
       seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(cameraCtl.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedInput]),col([label("MODE"),seedModeDD])])]));
 
       const genBtn =button("▶ Generate",null,"primary");
@@ -428,7 +438,8 @@ app.registerExtension({
           case "angle":   modeHandle=mountAngleLeft(leftPanel,state,ctx);    break;
           case "upscale": modeHandle=mountUpscaleLeft(leftPanel,state,ctx);  break;
         }
-        leftOuter.appendChild(seedGenWrap);
+        leftPanel.prepend(cameraCtl.panel);
+        leftOuter.appendChild(seedGenWrap); cameraCtl.refresh();
         imgBil.refresh();promptTA.placeholder="Describe what you want to generate…";updateCount();
         restorePreview();renderSendTo();applyCompareBtnStyle();
       }
@@ -471,9 +482,13 @@ app.registerExtension({
         try{await imgBil.ensure();}catch(err){alert(err.message);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
         try{await modeHandle.beforeGenerate?.();}catch(err){alert(err.message);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
 
-        let prompt;
+        let prompt, cameraMeta=null;
         try{
-          const _restore=chainRestore(pipeOv?applyOverridesTemp(state,pipeOv.overrides):null, applyTurboTemp(state));
+          const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
+          let cam = null;
+          try { cam = await cameraCtl.applyTemp(); } catch (e) { pipeRestore?.(); throw e; }
+          cameraMeta = cam?.meta || null;
+          const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try{ prompt=await modeHandle.getGraph(); } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
           await addLivePreview(prompt, self.id);
@@ -483,7 +498,7 @@ app.registerExtension({
           genBtn.textContent="⏳ Running…";
           const result=await queuePrompt(prompt);
           const im=result?.output?.images?.[0];
-          if(im){ctx.showResult(im);if(state.outputMode!=="preview")await saveMeta(im.filename,im.subfolder||"",{...state,mode:state.mode});}
+          if(im){ctx.showResult(im);if(state.outputMode!=="preview")await saveMeta(im.filename,im.subfolder||"",{...state,mode:state.mode, ...(cameraMeta || {}) });}
         }catch(err){
           if(err.message!=="cancelled")alert(`Generation error: ${err.message}`);
           loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();

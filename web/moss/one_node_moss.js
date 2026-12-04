@@ -16,6 +16,7 @@ import { mountR2ILeft } from "./ui_r2i_moss.js";
 import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { resolvePipeOverrides, applyOverridesTemp, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
+import { createCameraControl } from "../shared/camera_control.js";
 import { summarizeRun } from "../shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "../shared/live_preview.js";
 import { createOverrideToggle } from "../shared/override_toggle.js";
@@ -316,7 +317,15 @@ app.registerExtension({
       // Default Model Format for THIS node's Prompt Edit — ported from Qwen Image 2.1's
       // pilot. Applied inside attachLLMPanel once its model list actually loads.
       const imgBil=createImagePromptBilingual({state,getModePrompt,setModePrompt,persist,onError:m=>alert(m)});
-      const llmApi = attachLLMPanel({bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM"),defaultModelFormat:"Universal Natural Language",systemPrompt:()=>mossSystemPrompt(state.mode)});
+      // Camera Control (TJ_NODE sentence); off by default
+      const cameraImg = f => f ? `/view?filename=${encodeURIComponent(f)}&type=input` : "";
+      const cameraCtl = createCameraControl(state, { persist,
+        getReference: () => ["i2i","edit","inpaint"].includes(state.mode),
+        getImageURL: () => cameraImg(state.mode === "i2i" ? state.i2iImage : state.mode === "edit" ? state.editImage : state.mode === "inpaint" ? state.inpaintImage : null),
+        getPrompt: () => state.promptsByMode?.[state.mode] || "",
+        visible: () => state.mode !== "upscale",
+        usesSuffix: () => false });
+      const llmApi = attachLLMPanel({camera:cameraCtl,bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM"),defaultModelFormat:"Universal Natural Language",systemPrompt:()=>mossSystemPrompt(state.mode)});
 
       // ── Prompt area ────────────────────────────────────────────────────────
       const promptWrap = el("div",{style:{height:`${PROMPT_H}px`,flexShrink:"0",display:"flex",flexDirection:"column",gap:"4px"}});
@@ -344,7 +353,7 @@ app.registerExtension({
       imgBil.refresh();
       function updateCount(){ const n=getModePrompt(state.mode).trim().length; charCount.textContent=` (${n} chars${n<10?" ⚠":""})`; charCount.style.color=n<10?C.warn:C.muted; }
       updateCount();
-      promptTA.addEventListener("input",()=>{setModePrompt(state.mode,promptTA.value);persist();updateCount();});
+      promptTA.addEventListener("input",()=>{setModePrompt(state.mode,promptTA.value);persist();updateCount(); cameraCtl.refresh();});
       promptTA.addEventListener("focus",()=>promptTA.style.borderColor=BRAND);
       promptTA.addEventListener("blur",()=>promptTA.style.borderColor=C.border);
       promptWrap.appendChild(promptHdr); promptWrap.appendChild(imgBil.attach(promptTA).el);
@@ -362,6 +371,7 @@ app.registerExtension({
       const seedGenWrap = el("div",{style:{display:"flex",flexDirection:"column",gap:"4px",paddingTop:"6px",flexShrink:"0",borderTop:`1px solid ${C.border}`}});
       const turboToggle = createTurboToggle(state, ctx);
       seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(cameraCtl.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedField]),col([label("MODE"),seedModeSel])])]));
 
       const genBtn  = button("▶ Generate",null,"primary");
@@ -380,7 +390,8 @@ app.registerExtension({
           case "inpaint": modeHandle=mountInpaintLeft(leftPanel,state,ctx); break;
           case "r2i": modeHandle=mountR2ILeft(leftPanel,state,ctx); break;
         }
-        leftOuter.appendChild(seedGenWrap);
+        leftPanel.prepend(cameraCtl.panel);
+        leftOuter.appendChild(seedGenWrap); cameraCtl.refresh();
         imgBil.refresh(); updateCount();
         promptTA.placeholder = mode==="r2i" ? "Describe the whole image (the boxes carry the details)…"
           : mode==="edit" ? "Change only the X to Y. Keep the face, pose, background and composition unchanged."
@@ -420,9 +431,13 @@ app.registerExtension({
         let pipeOv=null;
         try{ pipeOv=await resolvePipeOverrides(self, state); if(pipeOv) ctx.showPopup?.(pipeOv.summary,false); }catch{}
 
-        let prompt;
+        let prompt, cameraMeta=null;
         try{
-          const _restore=chainRestore(pipeOv?applyOverridesTemp(state,pipeOv.overrides):null, applyTurboTemp(state));
+          const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
+          let cam = null;
+          try { cam = await cameraCtl.applyTemp(); } catch (e) { pipeRestore?.(); throw e; }
+          cameraMeta = cam?.meta || null;
+          const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try{ prompt=await modeHandle.getGraph(); } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
           await addLivePreview(prompt, self.id);
@@ -433,7 +448,7 @@ app.registerExtension({
           genBtn.textContent="⏳ Running…";
           const result=await queuePrompt(prompt);
           const im=result?.output?.images?.[0];
-          if(im){ ctx.showResult(im); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:state.mode}); }
+          if(im){ ctx.showResult(im); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:state.mode, ...(cameraMeta || {}) }); }
         }catch(err){
           if(err.message!=="cancelled") alert(`Generation error: ${err.message}`);
           loadingOv.style.display="none"; if(!modeResults[state.mode])resetPreview();

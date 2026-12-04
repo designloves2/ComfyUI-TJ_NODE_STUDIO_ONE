@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **이미지 노드에 Camera Control.** SEED 위의 스위치를 켜면 왼쪽 메뉴에 카메라 패널이 열리고, 카메라 문구가 Generate와 Write / Enhance / Refine에 함께 전달됩니다. 기본 꺼짐. (v1.67.0, ComfyUI-TJ_NODE v2.32.0 이상 필요, 새로고침)
+>
+> 🆕 **Camera Control on the image nodes.** The switch above SEED opens a camera panel in the left menu; the camera sentence goes with Generate and with Write / Enhance / Refine. Off by default. (v1.67.0, needs ComfyUI-TJ_NODE v2.32.0+, reload)
+>
 > 🆕 **로컬 GGUF의 n_ctx가 자동으로 늘어납니다.** 입력이 길어도 n_ctx 부족으로 실패하지 않습니다. (v1.66.2, ComfyUI 재시작 필요)
 >
 > 🆕 **Local GGUF context grows on its own.** Long prompts no longer fail on a small n_ctx. (v1.66.2, restart ComfyUI)

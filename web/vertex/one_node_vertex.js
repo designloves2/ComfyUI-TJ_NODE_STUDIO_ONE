@@ -14,6 +14,7 @@ import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { OUTER_W, OUTER_H } from "../shared/node_size.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 import { createImagePromptBilingual } from "../shared/bilingual_image.js";
+import { createCameraControl } from "../shared/camera_control.js";
 // H3's own reference-image slot (upload / 🖼 any gallery / ✕ / drop) and its upload to input/
 import { imageSlot } from "../minimax/ui_images_minimax.js";
 import { openImageGalleryPicker } from "../shared/ui_image_gallery_picker.js";
@@ -349,7 +350,14 @@ app.registerExtension({
         translate: () => ctx.cfg.trVertex ? vertexTranslate : null,
       };
       const imgBil = createImagePromptBilingual({ state, getModePrompt, setModePrompt, persist, onError: m => showPopup(m), llm: route.translate });
-      const llmApi = attachLLMPanel({ bilingual: imgBil.panel, promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount,
+      // Camera Control (TJ_NODE sentence); off by default. The reference is an attached image or an earlier result.
+      const lastResult = () => [...(conv?.messages || [])].reverse().flatMap(m => (m.images || []).filter(i => i.kind === "generated"))[0];
+      const cameraCtl = createCameraControl(state, { persist, usesSuffix: () => false,
+        getReference: () => !!(state.refImages || []).length || !!lastResult(),
+        getImageURL: () => (state.refImages || []).length ? `/view?filename=${encodeURIComponent(state.refImages[0])}&type=input` : (lastResult() ? viewUrl(lastResult()) : ""),
+        getPrompt: () => state.promptsByMode?.[state.mode] || "",
+        visible: () => state.mode === "chat" });
+      const llmApi = attachLLMPanel({ camera: cameraCtl, bilingual: imgBil.panel, promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount,
         getPromptTA: () => promptTA, openSettings: () => settingsOv?.showTab("LLM"), defaultModelFormat: "Universal Natural Language",
         systemPrompt: () => ENHANCE_SYSTEM, route });
 
@@ -383,7 +391,7 @@ app.registerExtension({
       const chips = el("div", { style: { display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap", flexShrink: "0" } });
       const promptTA = el("textarea", { placeholder: "Describe an image, or how to change the last one…  (Ctrl+V / drop to attach images · /compact to summarize)", style: { flex: "1", width: "100%", boxSizing: "border-box", background: C.bg2, color: C.text, border: `1px solid ${C.border}`, borderRadius: "6px", padding: "7px", fontSize: "13px", fontFamily: "inherit", outline: "none", resize: "none", overflowY: "auto" } });
       function updateCount() { const n = getModePrompt(state.mode).trim().length; charCount.textContent = ` (${n} chars)`; }
-      promptTA.addEventListener("input", () => { setModePrompt(state.mode, promptTA.value); persist(); updateCount(); });
+      promptTA.addEventListener("input", () => { setModePrompt(state.mode, promptTA.value); persist(); updateCount(); cameraCtl.refresh(); });
       promptTA.addEventListener("focus", () => promptTA.style.borderColor = BRAND);
       promptTA.addEventListener("blur", () => promptTA.style.borderColor = C.border);
       promptTA.addEventListener("keydown", e => {
@@ -511,6 +519,7 @@ app.registerExtension({
       const prevRemoved = self.onRemoved;
       self.onRemoved = function () { clearInterval(proxyTimer); prevRemoved?.apply(this, arguments); };
       genWrap.append(proxyRow, meter, row([genBtn, stopBtn]));
+      genWrap.prepend(cameraCtl.el);
       leftOuter.appendChild(genWrap);
 
       function renderMeter() {
@@ -582,6 +591,7 @@ app.registerExtension({
 
       function renderLeft() {
         clear(leftPanel);
+        queueMicrotask(() => { leftPanel.prepend(cameraCtl.panel); cameraCtl.refresh(); });
         if (state.mode !== "chat") { leftPanel.appendChild(panel([label(state.mode.toUpperCase()), el("div", { text: "Coming later.", style: { color: C.muted, fontSize: "11px" } })])); return; }
         const c = ctx.cfg;
         leftPanel.appendChild(accordion("chats", "Chats", conv ? conv.title : "", chatsSection));
@@ -691,7 +701,11 @@ app.registerExtension({
           } catch (e) { setBusy(false); showPopup(e.message); return; }
         }
         if (!conv) { try { await newConv(); } catch (e) { setBusy(false); showPopup(e.message); return; } }
-        const text = again ? again.prompt : getModePrompt(state.mode).trim();
+        let text = again ? again.prompt : getModePrompt(state.mode).trim();
+        if (!again) {
+          try { const cam = await cameraCtl.applyTemp(); text = getModePrompt(state.mode).trim(); cam?.restore?.(); }
+          catch (e) { setBusy(false); showPopup(e.message); return; }
+        }
         let attachments = [];
         if (!again) {
           try { for (const n of state.refImages || []) attachments.push(await urlToDataUri(`/view?filename=${encodeURIComponent(n)}&type=input`)); }

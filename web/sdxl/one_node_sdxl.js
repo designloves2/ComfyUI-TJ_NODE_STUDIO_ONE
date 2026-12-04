@@ -7,6 +7,7 @@ import { panel, label, button, select, numberField, row, col,
 import { queuePrompt, interrupt, setLastImage, saveMeta, copyOutputToInput, getModels } from "./api_sdxl.js";
 import { resolvePipeOverrides, applyOverridesTemp, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
+import { createCameraControl } from "../shared/camera_control.js";
 import { summarizeRun } from "../shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "../shared/live_preview.js";
 import { createOverrideToggle } from "../shared/override_toggle.js";
@@ -465,13 +466,21 @@ app.registerExtension({
         charCount.style.color = n < 20 ? C.warn : C.muted;
       }
       updateCount();
-      promptTA.addEventListener("input", () => { setModePrompt(state.mode, promptTA.value); persist(); updateCount(); });
+      promptTA.addEventListener("input", () => { setModePrompt(state.mode, promptTA.value); persist(); updateCount(); cameraCtl.refresh(); });
       promptTA.addEventListener("focus", () => promptTA.style.borderColor = BRAND);
       promptTA.addEventListener("blur",  () => promptTA.style.borderColor = C.border);
       ctx.updatePromptTA = () => { imgBil.refresh(); updateCount(); };
       // Default Model Format for THIS node's Prompt Edit — ported from Qwen Image 2.1's
       // pilot. Applied inside attachLLMPanel once its model list actually loads.
-      const llmApi = attachLLMPanel({bilingual:imgBil.panel, promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount, getPromptTA: () => promptTA, openSettings: () => settingsOv?.showTab("LLM"), defaultModelFormat: "SDXL (tags + weights)" });
+      // Camera Control (TJ_NODE sentence); off by default
+      const cameraImg = f => f ? `/view?filename=${encodeURIComponent(f)}&type=input` : "";
+      const cameraCtl = createCameraControl(state, { persist,
+        getReference: () => ["i2i","inpaint","outpaint"].includes(state.mode),
+        getImageURL: () => cameraImg(state.mode === "i2i" ? state.i2iImage : state.mode === "inpaint" ? state.inpaintImage : state.mode === "outpaint" ? state.outpaintImage : null),
+        getPrompt: () => state.promptsByMode?.[state.mode] || state.prompt || "",
+        visible: () => state.mode !== "upscale",
+        emptyFallsBack: true });
+      const llmApi = attachLLMPanel({camera:cameraCtl,bilingual:imgBil.panel, promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount, getPromptTA: () => promptTA, openSettings: () => settingsOv?.showTab("LLM"), defaultModelFormat: "SDXL (tags + weights)" });
 
       promptWrap.appendChild(promptHdr); promptWrap.appendChild(imgBil.attach(promptTA).el);
       rightPanel.appendChild(previewBox); rightPanel.appendChild(sendToWrap); rightPanel.appendChild(promptWrap);
@@ -488,6 +497,7 @@ app.registerExtension({
       const seedGenWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px", paddingTop: "6px", flexShrink: "0", borderTop: `1px solid ${C.border}` } });
       const turboToggle = createTurboToggle(state, ctx);
       seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(cameraCtl.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"), seedInput]), col([label("MODE"), seedModeDD])])]));
 
       const genBtn  = button("▶ Generate", null, "primary");
@@ -513,7 +523,8 @@ app.registerExtension({
           case "outpaint": modeHandle = mountOutpaintLeft(leftPanel, state, ctx); break;
           case "upscale":  modeHandle = mountUpscaleLeft(leftPanel,  state, ctx); break;
         }
-        leftOuter.appendChild(seedGenWrap);
+        leftPanel.prepend(cameraCtl.panel);
+        leftOuter.appendChild(seedGenWrap); cameraCtl.refresh();
         imgBil.refresh();
         promptTA.placeholder = "Describe what you want to generate…";
         updateCount();
@@ -584,9 +595,13 @@ app.registerExtension({
           return;
         }
 
-        let prompt;
+        let prompt, cameraMeta = null;
         try {
-          const _restore=chainRestore(pipeOv?applyOverridesTemp(state,pipeOv.overrides):null, applyTurboTemp(state));
+          const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
+          let cam = null;
+          try { cam = await cameraCtl.applyTemp(); } catch (e) { pipeRestore?.(); throw e; }
+          cameraMeta = cam?.meta || null;
+          const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try { prompt = modeHandle.getGraph(); if (prompt instanceof Promise) prompt = await prompt; }
           finally { _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
@@ -606,7 +621,7 @@ app.registerExtension({
           if (im) {
             ctx.showResult(im);
             if (state.outputMode !== "preview") {
-              await saveMeta(im.filename, im.subfolder||"", { ...state, mode: state.mode });
+              await saveMeta(im.filename, im.subfolder||"", { ...state, mode: state.mode, ...(cameraMeta || {}) });
             }
           }
         } catch(err) {

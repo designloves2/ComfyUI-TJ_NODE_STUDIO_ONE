@@ -82,6 +82,7 @@ export function defaultState(saved) {
     turboLora:     saved.turboLora     || "",
     turboStrength: saved.turboStrength ?? 1,
     turboMode:     saved.turboMode     ?? false,
+    cameraOn: saved.cameraOn ?? false, camera: saved.camera || null, cameraApplied: saved.cameraApplied || {},
 
     loras: Array.isArray(saved.loras)
       ? saved.loras.map(l => ({ name: l.name || "none", strength: l.strength ?? 1, triggerWord: l.triggerWord || "", enabled: l.enabled !== false }))

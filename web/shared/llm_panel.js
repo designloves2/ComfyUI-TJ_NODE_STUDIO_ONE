@@ -698,7 +698,7 @@ function _showRefineResult(refined, protect, withKo = true, route = null) {
  * Whole Refine flow on `getText()`'s prompt. `setBusy(on)` lets the caller show its own busy state;
  * `onApply(text)` receives the accepted prompt. Returns once the user applies or closes.
  */
-async function runRefine({ getText, onApply, setBusy, protect, withKo, route = null }) {
+async function runRefine({ getText, onApply, setBusy, protect, withKo, route = null, camera = null }) {
   const current = (getText() || "").trim();
   if (!current) { alert("Nothing to refine yet — write a prompt first."); return; }
   const refineCfg = loadLLMSettings();
@@ -708,11 +708,14 @@ async function runRefine({ getText, onApply, setBusy, protect, withKo, route = n
     _lastRefineInstruction = instruction;
     let refined;
     setBusy?.(true);
-    try { refined = await _callRefine(current, instruction, route); }
+    try {
+      const cam = (await camera?.llmText()) || "";
+      refined = await _callRefine(cam ? `${current}\n\n${cam}` : current, instruction, route);
+    }
     catch (e) { alert(t("llm_err_prefix") + e.message); return; }
     finally { setBusy?.(false); }
     const res = await _showRefineResult(refined, protect?.() || [], withKo ? withKo() : true, route);
-    if (res.action === "apply") { onApply(res.text, res.ko); return; }
+    if (res.action === "apply") { onApply(res.text, res.ko); camera?.markResult(res.text); return; }
     if (res.action === "close") return;
     instruction = await _askRefineInstruction();
   }
@@ -730,7 +733,8 @@ async function runRefine({ getText, onApply, setBusy, protect, withKo, route = n
 // route (optional, only Vertex Image passes it): { text: () => body patch | null, vision: () => body patch | null,
 // translate: () => llm(system, user) | null }. A non-null patch sends that call through the node's own LLM (merged over
 // the shared backend fields); null keeps the shared LLM / Translation setting. Nodes that do not pass it behave as before.
-export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount, getPromptTA, openSettings, defaultModelFormat, systemPrompt, bilingual = null, route = null }) {
+// camera (optional, see camera_control.js): its sentence goes with every Write / Enhance / Refine request.
+export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount, getPromptTA, openSettings, defaultModelFormat, systemPrompt, bilingual = null, route = null, camera = null }) {
   // Grab existing children (header row + textarea) — restructure the interior.
   const [, existingTA] = Array.from(promptExpandEl.children);
   promptExpandEl.removeChild(existingTA);
@@ -1185,6 +1189,8 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     if (llm.extra_instructions) contextInstruction += (contextInstruction ? "\n\n" : "") + llm.extra_instructions;
     btnWrite.disabled = true; setBusy(true, t("llm_busy_write"));
     try {
+      const cam = (await camera?.llmText()) || "";
+      if (cam) contextInstruction += (contextInstruction ? "\n\n" : "") + cam;
       const r = await fetch("/tj_studio_one/llm/image_to_prompt", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1214,6 +1220,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
       const d = await r.json();
       if (!d.ok) throw new Error(d.error || "error");
       setResult(d.result);
+      camera?.markResult(d.result);
       setLastDebug(d.debug_thought);
       syncButtons();
     } catch (e) { alert(t("llm_err_prefix") + e.message); }
@@ -1232,10 +1239,11 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     if (!routed && (llm.backend_text || llm.backend || DEFAULT_BACKEND) === "openrouter" && !(llm.or_model_text || llm.or_model)) { orModelPopup(orModelMessage("LLM")); return; }
     btnEnhance.disabled = true; setBusy(true, t("llm_busy_enhance"));
     try {
+      const cam = (await camera?.llmText()) || "";
       const r = await fetch("/tj_studio_one/llm/enhance", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt,
+          prompt: cam ? `${prompt}\n\n${cam}` : prompt,
           backend: llm.backend_text || llm.backend || DEFAULT_BACKEND,
           or_model: llm.or_model_text || llm.or_model,
           custom_base: llm.custom_base_text,
@@ -1260,6 +1268,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
       const d = await r.json();
       if (!d.ok) throw new Error(d.error || "error");
       setResult(d.result);
+      camera?.markResult(d.result);
       setLastDebug(d.debug_thought);
       syncButtons();
     } catch (e) { alert(t("llm_err_prefix") + e.message); }
@@ -1273,7 +1282,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     onApply: (text, ko) => { setResult(text, ko); syncButtons(); },
     protect: () => bilingual?.protect?.() || [],
     withKo: () => useKoFor(promptExpandEl),
-    route,
+    route, camera,
     setBusy: (on) => { btnRefine.disabled = on; setBusy(on, t("llm_busy_refine")); if (!on) syncButtons(); },
   }));
 
@@ -1292,7 +1301,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   }
   function refineMain() {
     return runRefine({
-      route,
+      route, camera,
       setBusy: setMainBusy,
       protect: () => bilingual?.protect?.() || [],
       withKo: () => useKoFor(promptExpandEl),

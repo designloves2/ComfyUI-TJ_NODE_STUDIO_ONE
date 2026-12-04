@@ -2,6 +2,12 @@
 
 ---
 
+## Unreleased
+
+## v1.67.0 — Camera Control for the image nodes
+
+- **Camera Control on every image node.** Krea2, Z-Image, Flux2 Klein, SDXL, Qwen Image 2.1, Qwen Edit 2511, Anima, Moss and Vertex Image get a switch that opens an ANGLE-style camera panel in the left menu. While on, the camera sentence from ComfyUI-TJ_NODE (v2.32.0 or later) goes with Generate and with Write / Enhance / Refine, and is not added twice to a prompt the LLM already wrote with it. Hidden in upscale, background removal, face redraw, face swap, ANGLE and pose modes. Off by default. Reload only.
+
 ## v1.66.2 — Local GGUF context grows on its own
 
 - **Local GGUF context grows on its own.** Enhance, Image-to-Prompt, the llama.cpp translation and the MusicMaker LLM treat the n_ctx setting as a minimum: it grows (up to 131072) when the input and the answer need more, and retries once if llama.cpp still reports a full context. MusicMaker's fixed 8192 is now a 16000 default with the same check. Needs a server restart.

@@ -9,6 +9,7 @@ import { queuePrompt, interrupt, copyOutputToInput, setLastImage,
          freeMemory, saveMeta, getModels } from "./api.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
+import { createCameraControl } from "../shared/camera_control.js";
 import { summarizeRun } from "../shared/run_summary.js";
 import { addLivePreview, listenLivePreview, showStepBar } from "../shared/live_preview.js";
 import { createOverrideToggle } from "../shared/override_toggle.js";
@@ -515,7 +516,7 @@ app.registerExtension({
         charCount.style.color=n<30?C.warn:C.muted;
       }
       updateCount();
-      promptTA.addEventListener("input",()=>{setModePrompt(state.mode,promptTA.value);persist();updateCount();});
+      promptTA.addEventListener("input",()=>{setModePrompt(state.mode,promptTA.value);persist();updateCount(); cameraCtl.refresh();});
       promptTA.addEventListener("focus",()=>promptTA.style.borderColor=C.lime);
       promptTA.addEventListener("blur", ()=>promptTA.style.borderColor=C.border);
       promptWrap.appendChild(promptHdr); promptWrap.appendChild(imgBil.attach(promptTA).el);
@@ -533,8 +534,16 @@ app.registerExtension({
         state.seedMode,v=>{state.seedMode=v;persist();}
       );
       const seedRow=el("div",{style:{display:"flex",flexDirection:"column",gap:"4px",paddingTop:"6px",flexShrink:"0",borderTop:`1px solid ${C.border}`}});
+      // Camera Control (TJ_NODE sentence); off by default
+      const cameraImg = f => f ? `/view?filename=${encodeURIComponent(f)}&type=input` : "";
+      const cameraCtl = createCameraControl(state, { persist,
+        getReference: () => ["i2i","inpaint","controlnet"].includes(state.mode),
+        getImageURL: () => cameraImg(state.mode === "i2i" ? state.i2iImage : state.mode === "controlnet" ? state.controlnetImage : state.mode === "inpaint" ? (state.inpaintImage || state.outpaintImage) : null),
+        getPrompt: () => state.promptsByMode?.[state.mode] || "",
+        visible: () => state.mode !== "rebg" && state.mode !== "face_redraw" && state.mode !== "upscale" });
       const turboToggle = createTurboToggle(state, ctx);
       seedRow.appendChild(turboToggle.el);
+      seedRow.appendChild(cameraCtl.el);
       seedRow.appendChild(panel([row([col([label("Seed"),seedInput]),col([label("Mode"),seedModeDD])])]));
 
       const genBtn=button("▶ Generate",null,"primary");
@@ -629,8 +638,12 @@ app.registerExtension({
           else if(state.seedMode==="increment") state.seed=(state.seed||0)+1;
           else if(state.seedMode==="decrement") state.seed=Math.max(0,(state.seed||0)-1);
           seedInput.value=state.seed; persist();
-          let graph;
-          const _restore=chainRestore(pipeOv?applyOverridesTemp(state,pipeOv.overrides):null, applyTurboTemp(state));
+          let graph, cameraMeta = null;
+          const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
+          let cam = null;
+          try { cam = await cameraCtl.applyTemp(); } catch (e) { pipeRestore?.(); throw e; }
+          cameraMeta = cam?.meta || null;
+          const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try{ graph=modeHandle.getGraph(); } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(graph, state);
           await addLivePreview(graph, self.id);
@@ -638,7 +651,7 @@ app.registerExtension({
           const imgs=result?.output?.images;
           if(!imgs?.length) throw new Error("No output images returned.");
           ctx.showResult(imgs[0],originalURL);
-          saveMeta(imgs[0].filename,imgs[0].subfolder||"",state);
+          saveMeta(imgs[0].filename,imgs[0].subfolder||"",{...state,...(cameraMeta||{})});
         }catch(e){
           if(e.message !== "cancelled")
             showPopup("Generation error: "+(e.message||String(e)));
@@ -659,7 +672,8 @@ app.registerExtension({
         else if(state.mode==="controlnet")         modeHandle=mountControlNetLeft(leftPanel,state,ctx);
         else if(state.mode==="face_redraw")        modeHandle=mountFaceRedrawLeft(leftPanel,state,ctx);
         else if(state.mode==="upscale")            modeHandle=mountUpscaleLeft(leftPanel,state,ctx);
-        leftOuter.appendChild(seedRow);
+        leftPanel.prepend(cameraCtl.panel);
+        leftOuter.appendChild(seedRow); cameraCtl.refresh();
         syncAgentBtn();
       }
 
@@ -732,7 +746,7 @@ app.registerExtension({
       };
       // Default Model Format for THIS node's Prompt Edit — ported from Qwen Image 2.1's
       // pilot. Applied inside attachLLMPanel once its model list actually loads.
-      const llmApi = attachLLMPanel({bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM"),defaultModelFormat:"Z-Image & Lumina-2 (LLM text encoder)"});
+      const llmApi = attachLLMPanel({camera:cameraCtl,bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM"),defaultModelFormat:"Z-Image & Lumina-2 (LLM text encoder)"});
 
       // ── Help overlay ─────────────────────────────────────────────────────
       const HELP_SECTIONS = [
