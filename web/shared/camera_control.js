@@ -252,11 +252,17 @@ export function createCameraControl(state, { persist, getReference = () => false
   }
   setInterval(() => { if (panel.isConnected && panel.style.display !== "none") watchImage(); }, 600);
 
+  // The height never rewrites the angle the user chose: where that angle is impossible (high from the ground, low from
+  // above the head) the nearest possible one stands in, and the chosen one comes back when the height allows it again.
+  let anglePick = null, angleShown = null;
   function change(patch) {
     const cur = normalizeState(state.camera);
+    if (cur.angle !== angleShown) anglePick = cur.angle;   // first change, or the state came from elsewhere
+    if (patch.angle) anglePick = patch.angle;
     const next = { ...cur, ...patch };
-    if (patch.height && patch.height !== cur.height && !ANGLES[next.height].includes(next.angle)) next.angle = ANGLES[next.height][0];
+    next.angle = ANGLES[next.height].includes(anglePick) ? anglePick : nearestAngle(ANGLE_V[anglePick], next.height);
     state.camera = normalizeState(next);
+    angleShown = state.camera.angle;
     persist?.(); refresh();
   }
 
