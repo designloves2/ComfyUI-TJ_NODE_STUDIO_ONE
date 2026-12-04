@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: camera direction names were mirrored.** The H dropdown now matches ComfyUI-TJ_NODE v2.34.0, which swapped left and right in the camera sentence (45° is right front). Reload only.
 - **Fix: Save Prompt entries could be lost.** The Prompt Preset window read its list only once, so after ⌨️ Save Prompt it did not show the new entry and its next save erased it. It now reads the list on every open. Reload only.
 
 ## v1.68.0 — Prompt buttons and a clearer camera panel

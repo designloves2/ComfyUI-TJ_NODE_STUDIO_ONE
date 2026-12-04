@@ -40,7 +40,7 @@ const s = k => STR[lang()][k];
 
 // English labels for the value lists (Korean ones come with camera_scene.js)
 const EN = {
-  azimuth: { 0: "front view", 45: "left front 3/4", 90: "left side", 135: "left rear 3/4", 180: "back view", 225: "right rear 3/4", 270: "right side", 315: "right front 3/4" },
+  azimuth: { 0: "front view", 45: "right front 3/4", 90: "right side", 135: "right rear 3/4", 180: "back view", 225: "left rear 3/4", 270: "left side", 315: "left front 3/4" },
   height: { ground: "ground", waist: "waist", seated: "seated eye", standing: "standing eye", above: "above head", overhead: "overhead" },
   angle: { low: "low angle", eye: "eye level", high: "high angle" },
   distance: { ecu: "extreme close-up", cu: "close-up", mcu: "chest up", waist: "waist up", knee: "knee up", full: "full body", wide: "wide shot" },
