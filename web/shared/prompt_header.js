@@ -84,4 +84,5 @@ export function mountPromptButtons(header, { llm, pool, bilingual, getPrompt }) 
   refine.before(enhance);
   edit.after(save);
   header.style.whiteSpace = "nowrap";
+  return { enhance, save };
 }

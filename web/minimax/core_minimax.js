@@ -1781,6 +1781,7 @@ export function defaultState(saved) {
     imgPromptWeight: saved.imgPromptWeight ?? true, imgWarnNoRef: saved.imgWarnNoRef ?? true,   // T2I black reference / R2I no-reference popup
     imgShiftOn: saved.imgShiftOn === true, imgShift: saved.imgShift ?? 3,
     imgAutoEnhance: saved.imgAutoEnhance ?? false,
+    cameraOn: saved.cameraOn === true, camera: saved.camera || null, cameraApplied: saved.cameraApplied || {},   // Camera Control (T2I / R2I)
     imgUnetT2i: saved.imgUnetT2i || "", imgUnetRef2i: saved.imgUnetRef2i || "",
     imgClip: saved.imgClip || "", imgVae: saved.imgVae || "",
     imgSecondPassSteps: saved.imgSecondPassSteps ?? 3,

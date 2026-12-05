@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## v1.69.0 — H3 Image camera control, camera numbers, CW/CCW angles
+
+- **Camera Control: turn angles read 0–180° each way.** The H value and the Subject list show the subject's turn with the camera fixed (`45° CCW`, `135° CW`), matching ComfyUI-TJ_NODE. Saved values are unchanged. Reload only.
+
+- **Camera Control: numbers in the sentence (off by default).** A new checkbox in the camera panel asks ComfyUI-TJ_NODE to add distance, azimuth and elevation to the camera sentence. Needs a TJ_NODE with the `values` option; an older one ignores it. Reload only.
+
+- **MiniMax H3 Image Generator: Camera Control, Prompt Enhance and Save Prompt.** T2I and R2I now have the Camera Control panel and switch, ✨ Prompt Enhance and ⌨️ Save Prompt (saved into the node's 📋 Templates). The camera sentence also goes with Write / Enhance / Refine in Prompt Edit. Character Sheet and the video modes are unchanged. Reload only.
+
 ## v1.68.1 — Camera direction, angle and preset fixes
 
 - **Fix: changing the camera height no longer rewrites the angle.** The chosen angle is kept; where it is impossible (high from the ground, low from above the head) it is disabled and the nearest possible one stands in until the height allows it again. Reload only.

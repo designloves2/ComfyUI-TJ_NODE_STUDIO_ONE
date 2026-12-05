@@ -18,7 +18,7 @@ const STR = {
     title: "카메라 컨트롤", on: "ON", off: "OFF", applied: "프롬프트에 반영됨",
     missing: "ComfyUI-TJ_NODE의 카메라 기능이 없습니다. TJ_NODE(v2.32.0 이상)를 업데이트하고 ComfyUI를 재시작하세요.",
     angle: "앵글", lateral: "좌우", frame: "배치", lens: "렌즈", focus: "초점", subject: "피사체",
-    reset: "초기화", reappend: "생성 때 다시 붙이기", person: "* 인물용 표현", copy: "클릭하면 복사", copied: "프롬프트 복사됨",
+    reset: "초기화", values: "문장에 수치 넣기", reappend: "생성 때 다시 붙이기", person: "* 인물용 표현", copy: "클릭하면 복사", copied: "프롬프트 복사됨",
     refMode: "모드: 참조 이미지", textMode: "모드: 텍스트",
     shoulder: "어깨 너머: 앞쪽에 인물이 하나 더 생길 수 있습니다.",
     appliedNote: "LLM이 카메라 내용을 이미 반영한 프롬프트라 생성 때 다시 붙이지 않습니다.",
@@ -28,7 +28,7 @@ const STR = {
     title: "Camera Control", on: "ON", off: "OFF", applied: "in prompt",
     missing: "ComfyUI-TJ_NODE has no camera feature here. Update TJ_NODE (v2.32.0 or later) and restart ComfyUI.",
     angle: "Angle", lateral: "Side", frame: "Frame", lens: "Lens", focus: "Focus", subject: "Subject",
-    reset: "Reset", reappend: "Add again on Generate", person: "* wording for people", copy: "Click to copy", copied: "Prompt copied",
+    reset: "Reset", values: "Numbers in sentence", reappend: "Add again on Generate", person: "* wording for people", copy: "Click to copy", copied: "Prompt copied",
     refMode: "Mode: reference image", textMode: "Mode: text",
     shoulder: "Over the shoulder: a second person may appear in front.",
     appliedNote: "The LLM already wrote the camera into this prompt, so it is not added again on Generate.",
@@ -48,8 +48,15 @@ const EN = {
   frame_pos: { none: "not set", left: "left third", center: "center", right: "right third" },
   lens: { none: "not set", 24: "24mm", 35: "35mm", 50: "50mm", 85: "85mm", 135: "135mm" },
   focus: { none: "not set", eyes: "eyes", subject: "whole subject", deep: "all sharp" },
-  subject_heading: { 0: "facing front", 45: "45°", 90: "90°", 135: "135°", 180: "turned away", 225: "225°", 270: "270°", 315: "315°" },
+  subject_heading: { 0: "facing front", 45: "45° CW", 90: "90° CW", 135: "135° CW", 180: "turned away", 225: "135° CCW", 270: "90° CCW", 315: "45° CCW" },
 };
+
+// the subject's turn seen from above (camera fixed), 0–180° each way — same wording as TJ_NODE's camera panel
+function turnText(azimuth) {
+  const a = ((azimuth % 360) + 360) % 360;
+  if (a === 0 || a === 180) return `${a}°`;
+  return a < 180 ? `${a}° CCW` : `${360 - a}° CW`;
+}
 
 function h(tag, css, text) {
   const e = document.createElement(tag);
@@ -58,9 +65,10 @@ function h(tag, css, text) {
   return e;
 }
 async function preview(state, reference) {
+  const st = normalizeState(state);
   const r = await fetch("/tj/camera/preview", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ state: normalizeState(state), reference: !!reference, base_prompt: "" }),
+    body: JSON.stringify({ state: st, reference: !!reference, base_prompt: "", values: st.values === true }),
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const d = await r.json();
@@ -155,7 +163,7 @@ export function createCameraControl(state, { persist, getReference = () => false
     selects.push({ key, select, disabledWhen });
     return line;
   }
-  const valueLabel = color => h("span", `color:${color};font-size:12px;font-weight:700;font-family:monospace;min-width:36px;text-align:right;`);
+  const valueLabel = color => h("span", `color:${color};font-size:12px;font-weight:700;font-family:monospace;min-width:36px;text-align:right;white-space:nowrap;`);
   const hVal = valueLabel(COL_H), vVal = valueLabel(COL_V), yVal = valueLabel(COL_Y), zVal = valueLabel(COL_Z);
   const azimuths = Object.keys(VIEW_NAMES).map(Number).sort((a, b) => a - b).map(v => [v, VIEW_NAMES[v]]);
   ctrlRow("H", COL_H, 14, "azimuth", azimuths).appendChild(hVal);
@@ -165,7 +173,7 @@ export function createCameraControl(state, { persist, getReference = () => false
   const reset = h("button", "cursor:pointer;font-family:inherit;font-size:14px;padding:4px 8px;border-radius:50%;background:transparent;color:#e91e8c;border:1.5px solid #e91e8c;flex-shrink:0;line-height:1;", "↺");
   reset.type = "button";
   reset.title = s("reset");
-  reset.addEventListener("click", () => change({ ...DEFAULT_STATE }));
+  reset.addEventListener("click", () => change({ ...DEFAULT_STATE }));   // keeps the "numbers" choice
   zRow.append(zVal, reset);
   ctrlRow(s("lateral"), "#999", 44, "lateral", LATERALS);
   const shoulderNote = h("div", "color:#d9b45b;padding-left:50px;", s("shoulder"));
@@ -173,7 +181,15 @@ export function createCameraControl(state, { persist, getReference = () => false
   ctrlRow(s("frame"), "#999", 44, "frame_pos", FRAMES);
   ctrlRow(s("lens"), "#999", 44, "lens", LENSES);
   ctrlRow(s("focus"), "#999", 44, "focus", FOCUSES, (v, st) => v === "eyes" && st.distance === "wide");
-  ctrlRow(s("subject"), "#999", 44, "subject_heading", [[0, "정면"], [45, "45°"], [90, "90°"], [135, "135°"], [180, "뒤돌아섬"], [225, "225°"], [270, "270°"], [315, "315°"]]);
+  ctrlRow(s("subject"), "#999", 44, "subject_heading", [[0, "정면"], [45, "45° CW"], [90, "90° CW"], [135, "135° CW"], [180, "뒤돌아섬"], [225, "135° CCW"], [270, "90° CCW"], [315, "45° CCW"]]);
+
+  // numbers (distance, azimuth, elevation) in the sentence — ComfyUI-TJ_NODE writes them
+  const valuesRow = h("label", "display:flex;align-items:center;gap:6px;color:#999;cursor:pointer;");
+  const valuesChk = h("input", "margin:0;cursor:pointer;");
+  valuesChk.type = "checkbox";
+  valuesChk.addEventListener("change", () => change({ values: valuesChk.checked }));
+  valuesRow.append(valuesChk, h("span", "", s("values")));
+  ctrlBlock.appendChild(valuesRow);
 
   const appliedBox = h("div", `display:none;flex-direction:column;gap:4px;margin-top:4px;color:${C.ok};font-size:10px;`);
   const reappend = h("button", `cursor:pointer;font-family:inherit;font-size:11px;padding:4px 8px;border-radius:6px;background:${BRAND};border:none;color:#fff;font-weight:700;`, s("reappend"));
@@ -210,6 +226,7 @@ export function createCameraControl(state, { persist, getReference = () => false
       select.value = String(st[key]);
       if (key === "subject_heading") { select.disabled = ref; select.style.opacity = ref ? "0.45" : "1"; }
     }
+    valuesChk.checked = st.values === true;
     shoulderNote.style.display = st.lateral === "shoulder" ? "" : "none";
     // a dropdown (or a restored workflow) moves the handle to its step
     if (nearestAzimuth(view.angleHorizontal) !== st.azimuth) view.angleHorizontal = st.azimuth;
@@ -218,7 +235,7 @@ export function createCameraControl(state, { persist, getReference = () => false
     if (nearestKey(DIST_Z, view.angleZoom) !== st.distance) view.angleZoom = DIST_Z[st.distance];
     view.heading = ref ? 0 : st.subject_heading;
     scene.draw();
-    hVal.textContent = `${Math.round(view.angleHorizontal)}°`;
+    hVal.textContent = turnText(Math.round(view.angleHorizontal));
     vVal.textContent = `${view.angleVertical}°`;
     yVal.textContent = String(Math.round(view.cameraHeight));
     zVal.textContent = String(view.angleZoom);
@@ -325,6 +342,19 @@ export function createCameraControl(state, { persist, getReference = () => false
     return { restore: () => { if (had) map[key] = prev; else delete map[key]; }, meta: record(camera, map[key]) };
   }
 
+  // Like applyTemp, for a node that holds the prompt itself (MiniMax H3 Image): null while off, else
+  // { text: the prompt to send, meta }. Nothing in the state is changed.
+  async function applyText(base) {
+    if (!isOn()) return null;
+    base = String(base || "");
+    const record = (camera, sent) => ({ camera: normalizeState(state.camera), cameraSentence: camera, sentPrompt: sent });
+    if (isApplied()) return { text: base, meta: record("", base) };
+    const camera = await llmText();
+    if (base.includes(camera)) return { text: base, meta: record(camera, base) };
+    const text = [base.trim(), camera].filter(Boolean).join("\n\n");
+    return { text, meta: record(camera, text) };
+  }
+
   refresh();
-  return { el: row, panel, refresh, isOn, llmText, markResult, applyTemp };
+  return { el: row, panel, refresh, isOn, llmText, markResult, applyTemp, applyText };
 }

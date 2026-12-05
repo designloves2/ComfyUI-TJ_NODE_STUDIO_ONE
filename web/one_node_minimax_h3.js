@@ -59,6 +59,9 @@ import { createImagePromptEdit, imageLibraryRef, imageRefCount, resolveLibraryRe
 import { mountLibraryRefs, emptyAssetRef, sourceToggle } from "./shared/reflib_refpanel.js";
 import { createPromptEditOverlay } from "./minimax/ui_prompt_edit_minimax.js";
 import { createTemplateOverlay } from "./klein/ui_prompt_templates.js";
+import { createCameraControl } from "./shared/camera_control.js";
+import { reflib } from "./shared/reflib_api.js";
+import { mountPromptButtons } from "./shared/prompt_header.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
@@ -1248,6 +1251,21 @@ app.registerExtension({
       promptHdr.appendChild(tplBtn);
       let imgTemplateOv = null;
 
+      // Image Generator T2I / R2I only: ✨ Prompt Enhance (left of Refine), ⌨️ Save Prompt (right of Prompt Edit)
+      // and Camera Control (created further down)
+      let cameraCtl = null;
+      const imgButtons = mountPromptButtons(promptHdr, {
+        pool: "minimax_h3",
+        getPrompt: () => state.imgPrompt || "",
+        bilingual: () => ({ ensure: () => ensureEnglishPrompts("image") }),
+        llm: () => ({ enhanceMain: async () => {
+          await ensureEnglishPrompts("image");
+          if (!(state.imgPrompt || "").trim()) { alert("Nothing to enhance yet — write a prompt first."); return; }
+          ctx.setPromptBusy(true, "✨ Prompt: Enhance…");
+          try { await imgLlmApi.enhance(); } finally { ctx.setPromptBusy(false); cameraCtl?.refresh(); }
+        } }),
+      });
+
       // Character Sheet's own pair, same slot/size as writeBtn/editBtn above — occupies
       // that spot instead of a separate row under the textarea (user: "기존 ✨ Prompt
       // Write 📝 Prompt Edit가 있던 자리와 사이즈 동일하게").
@@ -1498,6 +1516,8 @@ app.registerExtension({
         // sysPromptSaveBtn/ResetBtn in this same slot instead.
         editBtn.style.display = isCharSheetHdr || isPostprocess ? "none" : "";
         tplBtn.style.display = isImageGen && !isCharSheetHdr ? "" : "none";
+        for (const b of [imgButtons.enhance, imgButtons.save]) b.style.display = isImgPrompt ? "" : "none";
+        cameraCtl?.refresh();
         sysPromptSaveBtn.style.display  = isCharSheetHdr ? "" : "none";
         sysPromptResetBtn.style.display = isCharSheetHdr ? "" : "none";
         promptTitle.textContent = isLtx ? "UPSCALE PROMPT" : isFaceRefine ? "FACE REFINE PROMPT"
@@ -1806,7 +1826,7 @@ app.registerExtension({
         ta.value = isCharSheet ? (state.charSheetPrompt || "") : (state.imgPrompt || "");
         ta.addEventListener("input", () => {
           if (isCharSheet) state.charSheetPrompt = ta.value; else state.imgPrompt = ta.value;
-          persist();
+          persist(); cameraCtl?.refresh();
         });
         ta.addEventListener("focus", () => ta.style.borderColor = BRAND);
         ta.addEventListener("blur", () => ta.style.borderColor = C.border);
@@ -4425,8 +4445,25 @@ app.registerExtension({
       // `imgInlineTA` tracks whichever <textarea> renderImageGenPrompt() most recently built.
       let imgInlineTA = null;
       let imgInlineBil = null;   // the KO / EN handle of that box
+      // Camera Control: T2I / R2I only (Character Sheet and the video modes never see it)
+      cameraCtl = createCameraControl(state, {
+        persist,
+        visible: () => state.generationMode === "imagegen" && state.imageGenMode !== "charsheet",
+        getKey: () => state.imageGenMode === "ref2i" ? "h3img_ref2i" : "h3img_t2i",
+        getPrompt: () => state.imgPrompt || "",
+        getReference: () => state.imageGenMode === "ref2i" && imageRefCount(state) !== 0,
+        getImageURL: () => {
+          if (state.imgRefSource === "library") {
+            const id = imageLibraryRef(state)?.ids?.[0];
+            return id != null ? reflib.fileUrl({ id }) : "";
+          }
+          const file = (state.imgRefImages || []).find(Boolean);
+          return file ? api.apiURL(`/view?filename=${encodeURIComponent(file)}&type=input`) : "";
+        },
+      });
       const imgLlmApi = createImagePromptEdit({
         state, persist, showPopup,
+        camera: () => cameraCtl,
         openSettings: () => ctx.openImageLlmSettings?.() ?? settingsOv?.show(),
         getMainBil: () => imgInlineBil,
         onModeChange: () => { renderLeft(); renderPrompts(); restoreModeResult(); },
@@ -4477,6 +4514,7 @@ app.registerExtension({
           pillRow.appendChild(b);
         });
         leftPanel.appendChild(panel([pillRow]));
+        if (cameraCtl) { leftPanel.appendChild(cameraCtl.panel); cameraCtl.refresh(); }
 
         const ready = subMode === "charsheet" ? imageGenSubModeReady("ref2i", state) : imageGenSubModeReady(subMode, state);
         if (!ready) {
@@ -4823,6 +4861,7 @@ app.registerExtension({
           const turboKey = subMode === "ref2i" ? "imgTurboLoraRef2i" : "imgTurboLoraT2i";
           // R2I with Asset Library references: @tokens → <Picture N>, asset files copied into input/
           const libRun = subMode === "ref2i" ? await resolveLibraryRefs(state, state.imgPrompt || "") : null;
+          const cam = await cameraCtl.applyText(libRun ? libRun.prompt : (state.imgPrompt || ""));
           previewLocked = false;
           const built = buildOfficialImageGraph(state, ctx.availability || {}, {
             nodeId: self.id,
@@ -4830,7 +4869,7 @@ app.registerExtension({
             refImages: subMode === "ref2i" ? (libRun ? libRun.refImages : state.imgRefImages) : null,
             refImageMps: libRun ? libRun.refImageMps : (state.imgRefImagesMp || []),
             refImageSize: state.imgRefImageSize || "max",
-            prompt: libRun ? libRun.prompt : (state.imgPrompt || ""), seed, previewRes, finalRes,
+            prompt: cam ? cam.text : libRun ? libRun.prompt : (state.imgPrompt || ""), seed, previewRes, finalRes,
             filenamePrefix: `${state.imgSaveSubfolder || state.saveSubfolder || SUBFOLDER}/${subMode}_${final ? "final" : "preview"}`,
             steps: state.imgOfficialSteps ?? 6, secondPassSteps: state.imgSecondPassSteps ?? 3,
             sampler: state.imgSampler, scheduler: state.imgScheduler, cfg: state.imgCfg ?? 1,
@@ -4861,7 +4900,7 @@ app.registerExtension({
               w: finalRes.width, h: finalRes.height,
               imgAspect: state.imgAspect || "2:3 Portrait",
               imgPreviewMp: state.imgPreviewMp ?? 0.2, imgFinalMp: state.imgFinalMp ?? 1.0,
-              imgLoras: state.imgLoras || [], subMode,
+              imgLoras: state.imgLoras || [], subMode, ...(cam?.meta || {}),
               refImages: subMode === "ref2i" ? (libRun ? libRun.refImages : (state.imgRefImages || [])) : [],
               ...(libRun ? { refSource: "library", assetRef: state.imgAssetRef, resolvedPrompt: libRun.prompt } : {}),
               refImageSize: state.imgRefImageSize || "max", seed,
@@ -6212,6 +6251,7 @@ app.registerExtension({
          { value: "increment", label: "+1" }, { value: "decrement", label: "-1" }],
         state.seedMode, v => { state.seedMode = v; persist(); });
       const seedGenWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px", paddingTop: "6px", flexShrink: "0", borderTop: `1px solid ${C.border}` } });
+      seedGenWrap.appendChild(cameraCtl.el);   // hidden outside Image Generator T2I / R2I
       seedGenWrap.appendChild(panel([row([col([label("SEED"), seedInput]), col([label("MODE"), seedModeDD])])]));
 
       // Every mode shares one fixed bottom slot in leftOuter — normally seedGenWrap

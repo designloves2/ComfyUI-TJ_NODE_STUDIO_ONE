@@ -38,6 +38,7 @@ export function normalizeState(raw) {
             if (list.some((o) => o[0] === String(data[key]))) st[key] = String(data[key]);
         }
         st.angle = data.angle;
+        if (data.values === true) st.values = true;   // numbers in the sentence (off = no key)
     }
     if (!ANGLES[st.height].includes(st.angle)) st.angle = ANGLES[st.height][0];
     if (st.distance === "wide" && st.focus === "eyes") st.focus = "subject";

@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **H3 Image Generator에 카메라 컨트롤, 카메라 문장 수치 옵션.** T2I/R2I에 Camera Control · ✨ Prompt Enhance · ⌨️ Save Prompt 추가. "문장에 수치 넣기"(기본 꺼짐, ComfyUI-TJ_NODE v2.36.0 이상)와 회전 각도 CW/CCW 표시. (v1.69.0, 새로고침)
+>
+> 🆕 **Camera Control in the H3 Image Generator, numbers in the camera sentence.** T2I/R2I get Camera Control, ✨ Prompt Enhance and ⌨️ Save Prompt. New "Numbers in sentence" option (off by default, needs ComfyUI-TJ_NODE v2.36.0+) and CW/CCW turn angles. (v1.69.0, reload)
+>
 > 🛠 **카메라 방향 이름·앵글 유지·프리셋 저장 수정.** 좌우 이름을 ComfyUI-TJ_NODE v2.34.0에 맞추고(업데이트 필요), 높이를 바꿔도 앵글이 유지되며, Save Prompt 항목이 지워지던 문제를 고쳤습니다. (v1.68.1, 새로고침)
 >
 > 🛠 **Camera direction, angle and preset fixes.** Left/right names match ComfyUI-TJ_NODE v2.34.0 (update it), changing the height keeps your angle, and Save Prompt entries are no longer lost. (v1.68.1, reload)
