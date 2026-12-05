@@ -19,4 +19,12 @@ try:
 except Exception:
     pass
 
+# A local LLM and a generation never share the GPU (llm_gpu_gate.py).
+try:
+    from .llm_gpu_gate import install as _install_llm_gpu_gate
+    _install_llm_gpu_gate()
+except Exception as _e:
+    import logging
+    logging.warning("[TJ_STUDIO_ONE] LLM / generation GPU gate not installed: %s", _e)
+
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

@@ -558,7 +558,7 @@ export function queuePrompt(promptGraph, { onProgress, onNode, onQueued, sampler
       const data = await resp.json();
       if (data.error) {
         cleanup();
-        const detail = data.node_errors ? ` (${Object.keys(data.node_errors).join(", ")})` : "";
+        const detail = Object.keys(data.node_errors || {}).length ? ` (${Object.keys(data.node_errors).join(", ")})` : "";
         reject(new Error((data.error.message || "queue failed") + detail));
         return;
       }

@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🛠 **LLM과 생성이 겹쳐 멈추는 문제 방지.** 로컬 LLM이 도는 동안 Generate와 다른 LLM을, 생성 중에는 LLM을 거절합니다(번역은 대기). OpenRouter와 Vertex 프록시는 제한 없음. 웹·Canvers에도 함께 적용됩니다. (v1.70.0, ComfyUI 재시작)
+>
+> 🛠 **No more hangs from an LLM and a generation sharing the GPU.** While a local LLM runs, Generate and other LLM calls are refused; during a generation LLM calls are refused (translation waits). Open Router and the Vertex proxy are not limited. Covers the web app and Canvers too. (v1.70.0, restart ComfyUI)
+>
 > 🆕 **H3 Image Generator에 카메라 컨트롤, 카메라 문장 수치 옵션.** T2I/R2I에 Camera Control · ✨ Prompt Enhance · ⌨️ Save Prompt 추가. "문장에 수치 넣기"(기본 꺼짐, ComfyUI-TJ_NODE v2.36.0 이상)와 회전 각도 CW/CCW 표시. (v1.69.0, 새로고침)
 >
 > 🆕 **Camera Control in the H3 Image Generator, numbers in the camera sentence.** T2I/R2I get Camera Control, ✨ Prompt Enhance and ⌨️ Save Prompt. New "Numbers in sentence" option (off by default, needs ComfyUI-TJ_NODE v2.36.0+) and CW/CCW turn angles. (v1.69.0, reload)

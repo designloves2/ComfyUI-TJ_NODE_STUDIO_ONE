@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.70.0 — A local LLM and a generation never share the GPU
+
+- **A local LLM and a generation no longer run at the same time (16 GB cards could hang on both).** The server refuses a local LLM request while another LLM or a generation runs, makes translation wait its turn, and refuses Generate while an LLM runs (generations still queue behind each other). Only Open Router and the Vertex proxy are not limited; every other backend, any Connect Custom address included, is. Covers the nodes, the web app and Canvers. **Restart ComfyUI.**
+
 ## v1.69.0 — H3 Image camera control, camera numbers, CW/CCW angles
 
 - **Camera Control: turn angles read 0–180° each way.** The H value and the Subject list show the subject's turn with the camera fixed (`45° CCW`, `135° CW`), matching ComfyUI-TJ_NODE. Saved values are unchanged. Reload only.
