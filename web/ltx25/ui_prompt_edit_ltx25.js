@@ -19,6 +19,7 @@ import { openAssetPicker } from "../shared/reflib_picker.js";
 import { openVideoGalleryPicker } from "./ui_video_picker_ltx25.js";
 import { openImageGalleryPicker } from "../shared/ui_image_gallery_picker.js";
 import { ask } from "../shared/ui_ask.js";
+import { recordPrompt, markMachine, unmark, historyButton } from "../shared/prompt_history.js";
 import { orModelMessage } from "../shared/or_model_guard.js";
 import { reflib } from "../shared/reflib_api.js";
 import {
@@ -1181,6 +1182,7 @@ This cannot be undone.`,
   /** Put a plan into the clips: each clip gets its prompt and one text segment per planned beat. */
   async function applyPlan(plan, target) {
     snapshot("Prompt Write");
+    markMachine(HL, plan.global, ...plan.clips.map(c => c.prompt));   // model output is never kept as "typed by the user"
     if (isDirector()) planHost = planHost || createDirectorHost();
     if (plan.global && (target === "all" || !(state.promptHeader || "").trim())) state.promptHeader = plan.global;
     if (target === "all") {
@@ -1234,9 +1236,12 @@ This cannot be undone.`,
   // `auto` (Auto Prompt, run when Generate is pressed): nothing is asked or reviewed - the clip's whole
   // text goes to the model as one request and the plan is applied to that clip straight away.
   // Problems throw so Generate stops.
+  // Prompt history (LTX): the clip prompt the user typed is kept before Write / Refine replace it
+  const HL = "ltx25";
   async function doWrite(opts) {
     const auto = opts?.auto === true;
     if (busy) return false;
+    recordPrompt(HL, editor.value, "clip");
     const problem = briefProblem();
     if (problem) { if (auto) throw new Error(problem); ctx.showPopup?.(problem, true); return false; }
     const target = auto ? "one" : targetSel.value;
@@ -1305,6 +1310,7 @@ This cannot be undone.`,
     const current = (scope === "global" ? headerTA.value : seg ? seg.prompt : editor.value || "").trim();
     const what = scope === "global" ? "the global prompt" : seg ? `segment ${seg.index + 1} (${secLabel(seg.start)} – ${secLabel(seg.end)})` : `clip ${selected + 1}'s prompt`;
     if (!current) { ctx.showPopup?.(`Nothing to refine yet — ${seg ? "that segment has no prompt" : "write a prompt first"}.`, true); return; }
+    recordPrompt(HL, current, scope);
     const instruction = await ask(ov, {
       title: "Refine prompt",
       message: `What should change in ${what}?`,
@@ -1338,6 +1344,7 @@ This cannot be undone.`,
         note: "Apply replaces " + (scope === "global" ? "the global prompt." : seg ? "that segment's prompt." : "the clip prompt."),
         onApply: async () => {
           snapshot("Prompt Refine");
+          markMachine(HL, text);
           if (scope === "global") {
             const target = framingTarget();
             if (ownFraming()) target.header = text; else target.promptHeader = text;
@@ -1407,7 +1414,15 @@ This cannot be undone.`,
     editor.setAttribute("title", full);
   });
   // Prompt Write / Refine stay in view whether LOCAL ENHANCE is folded or not.
-  footer.append(previewBtn, planTag, writerAnchor, enhBtn, refineBtn, button("✓ Done", () => hide(), "primary"));
+  const histBtn = historyButton(refineBtn, HL, async (text) => {
+    unmark(HL, text);
+    editor.value = text;
+    state.prompts[selected] = normPrompt(state.prompts[selected]);
+    state.prompts[selected].text = text;
+    if (isDirector()) { await host.setText(text); saveDir(); }
+    ctx.persist(); renderList(); updateCount();
+  });
+  footer.append(previewBtn, planTag, writerAnchor, histBtn, enhBtn, refineBtn, button("✓ Done", () => hide(), "primary"));
 
   ov.append(hdr, setsWrap, commonWrap, body, imgBand, footer, planOv);
 

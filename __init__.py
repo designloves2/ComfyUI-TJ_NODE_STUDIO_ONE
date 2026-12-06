@@ -19,6 +19,20 @@ try:
 except Exception:
     pass
 
+# Prompt history files (history/<node>.json) and their routes.
+try:
+    from . import prompt_history_backend  # noqa: F401
+except Exception as _e:
+    import logging
+    logging.warning("[TJ_STUDIO_ONE] prompt history routes not installed: %s", _e)
+
+# RefMod (ComfyUI-MiniMaxH3Mod) delete helper for the Asset tab.
+try:
+    from . import refmod_backend  # noqa: F401
+except Exception as _e:
+    import logging
+    logging.warning("[TJ_STUDIO_ONE] RefMod routes not installed: %s", _e)
+
 # A local LLM and a generation never share the GPU (llm_gpu_gate.py).
 try:
     from .llm_gpu_gate import install as _install_llm_gpu_gate

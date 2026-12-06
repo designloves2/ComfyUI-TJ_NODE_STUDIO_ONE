@@ -184,8 +184,11 @@ rem prompt.safetensors and flashdecoder.safetensors (kopper/ReCaVSR) into ComfyU
 rem (triton, opencv-python-headless) are installed with the pack. RelayVSR (the other new method) is ComfyUI core: its model
 rem (Comfy-Org/RelayVSR, diffusion_models + vae) needs no pack.
 set REPOS[30]=https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR
+rem MiniMaxH3Mod (RefMod) - saved image / video / audio references that ride the H3 reference path. The H3 node
+rem uses it as an ON/OFF layer in Reference mode, and the Asset tab (Mods) creates / deletes the mods.
+set REPOS[31]=https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod
 
-set COUNT=31
+set COUNT=32
 set /a LAST=COUNT-1
 
 :: ComfyUI Manager names a folder after the pack's pyproject "name", not the repo name.

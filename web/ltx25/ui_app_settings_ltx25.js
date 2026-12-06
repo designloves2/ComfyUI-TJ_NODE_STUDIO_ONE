@@ -9,6 +9,7 @@ import { translationSettingsPanel } from "../shared/translation_settings.js";
 import { mountColorsPanel } from "../shared/ui_theme_dialog.js";
 import { mountNativeLLMOptions } from "../shared/native_llm_opts.js";
 import { registerModelRefresh } from "../shared/model_refresh.js";
+import { historySettingsRow } from "../shared/prompt_history.js";
 
 function searchableSelect(options, value, onChange) {
   const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "2px" } });
@@ -503,6 +504,7 @@ export function createSettingsOverlay(state, ctx) {
 
   function outputTab() {
     const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });
+    wrap.append(historySettingsRow("ltx25", { text: C.text, muted: C.muted, bg: C.bg2, border: C.border }));   // prompt history
     const pathIn = el("input", { type: "text", placeholder: SUBFOLDER, style: {
       width: "100%", boxSizing: "border-box", background: C.bg2, color: C.text,
       border: `1px solid ${C.border}`, borderRadius: "6px", padding: "7px",

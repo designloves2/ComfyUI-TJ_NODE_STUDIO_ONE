@@ -16,6 +16,7 @@ import { ask } from "../shared/ui_ask.js";
 import { attachBilingual } from "../shared/bilingual_ui.js";
 import { fieldEdit, fieldSetBoth, fieldFill, ensureEnglish, koKey } from "../shared/bilingual.js";
 import { getUseKo } from "../shared/ko_setting.js";
+import { recordPrompt, markMachine, unmark, historyButton } from "../shared/prompt_history.js";
 import { orModelMessage } from "../shared/or_model_guard.js";
 import { translateLlm } from "../shared/translate_config.js";
 import { h3ProtectWords } from "./translate_minimax.js";
@@ -1684,6 +1685,7 @@ ${name}`, style: {
     const auto = opts?.auto === true;
     const stop = (msg) => { if (auto) throw new Error(msg); ctx.showPopup?.(msg, true); };
     if (busy) return false;
+    recordUserClip();
     writeKind = !auto && (opts?.kind === "longshot" || opts?.kind === "onetake") ? opts.kind : "single";
     // A long shot is made of separate clips (no chaining), each rendered from the references, so it only works in Reference mode.
     if (writeKind === "longshot" && state.generationMode !== "reference") {
@@ -1890,6 +1892,7 @@ ${name}`, style: {
 
     const current = (editor.value || "").trim();
     if (!current) { ctx.showPopup?.("Nothing to refine yet — write a prompt first.", true); return; }
+    recordPrompt(HV, current, state.generationMode || "");
 
     // Re-send the currently attached images with the request, for when the pictures were
     // swapped after the prompt was written. Lives in this dialog because Refine is reached
@@ -2215,6 +2218,15 @@ ${name}`, style: {
   // Write / Refine produce English. The Korean view of a field they wrote is cleared (it no longer matches) and
   // written again right after the apply, with the same translator the KO / EN button uses.
   const koTodo = [];
+  // Prompt history (video): the clip text the user typed is kept before Write / Refine replace it; applied results are marked
+  const HV = "minimax_h3_video";
+  const recordUserClip = () => recordPrompt(HV, editor.value, state.generationMode || "");
+  function loadHistoryText(text) {
+    unmark(HV, text);
+    state.prompts[selected] = normPrompt(state.prompts[selected]);
+    fieldSetBoth(state.prompts[selected], "text", text, "");
+    ctx.persist(); editorBil.refresh(); updateCount(); renderList();
+  }
   const putEn = (obj, key, en) => {
     fieldSetBoth(obj, key, en, "");
     if (String(en || "").trim()) koTodo.push([obj, key]);
@@ -2250,6 +2262,7 @@ ${name}`, style: {
     }
     snapshot(`enhance → ${reviewMode}`);
     const oldPrompts = (state.prompts || []).slice();
+    const oldTexts = new Set(oldPrompts.map(c => String(c?.text || "")));
 
     if (reviewMode === "one") {
       state.prompts[selected] = normPrompt(state.prompts[selected]);
@@ -2312,6 +2325,7 @@ ${name}`, style: {
       if (reviewTarget === "all") (state.prompts || []).forEach((_, i) => snapClipText(i));
       else snapClipText(selected);
     }
+    markMachine(HV, reviewText, ...(state.prompts || []).map(c => c?.text).filter(x => x && !oldTexts.has(String(x))));
     ctx.persist();
     reviewOv.style.display = "none";
     if (transientMode) { ov.style.display = "none"; transientMode = false; }
@@ -2650,7 +2664,8 @@ ${name}`, style: {
     editor.setAttribute("title", full);
   });
   // Prompt Write / Refine stay in view whether LOCAL ENHANCE is folded or not.
-  footer.append(splitBtn, mergeBtn, previewBtn, planTag, enhBtn, refineBtn, button("✓ Done", () => hide(), "primary"));
+  const histBtn = historyButton(refineBtn, HV, (text) => loadHistoryText(text));
+  footer.append(splitBtn, mergeBtn, previewBtn, planTag, histBtn, enhBtn, refineBtn, button("✓ Done", () => hide(), "primary"));
 
   ov.append(hdr, setsWrap, commonWrap, body, enhWrap, footer, splitOv, mergeOv, writeMenuOv, reviewOv);
 

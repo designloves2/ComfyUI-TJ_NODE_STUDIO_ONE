@@ -34,6 +34,7 @@ function buildRtxNode(g, ids, images, state, srcW, srcH) {
   return { images: [ids.rtx, 0], upscaleUsed };
 }
 import { matchPreset } from "./presets_minimax.js";
+import { refModActive, addRefModToGraph } from "./refmod.js";
 
 const N = {
   unet:   "MM:unet",
@@ -113,6 +114,9 @@ const N = {
   hrGuider:   "MM:hr_guider",
   hrSampler:  "MM:hr_sampler",
   hrCond:     "MM:hr_cond",
+  refModLoader: "MM:refmod_loader",
+  refModApply:  "MM:refmod_apply",
+  refModApplyHr:"MM:refmod_apply_hr",
   hrEnc:      "MM:hr_encode",
   hrAv0:      "MM:hr_av_source",
   hrAudSep:   "MM:hr_audio_sep",
@@ -1142,6 +1146,13 @@ export function buildClipGraph(state, avail, opts = {}) {
   // With 7+1 the trigger is the stage-2 copy, so both encodes finish before the clip goes.
   let condLink = [N.cond, 0];
   let hrCondLink = hrCond ? [N.hrCond, 0] : condLink;
+  // RefMod (ComfyUI-MiniMaxH3Mod): saved references added on top of the Reference conditioning (stage 2 gets the same ones)
+  if (refModActive(state, avail)) {
+    const rm = addRefModToGraph(g, state, { cond: condLink, hrCond: hrCond ? hrCondLink : null },
+      { loader: N.refModLoader, apply: N.refModApply, hrApply: N.refModApplyHr });
+    condLink = rm.cond;
+    hrCondLink = rm.hrCond || condLink;
+  }
   if (has(avail, "TJ_FreeTextEncoderVRAM")) {
     g[N.freeClipVram] = { class_type: "TJ_FreeTextEncoderVRAM", inputs: {
       clip: [N.clip, 0], trigger: hrCond ? hrCondLink : condLink,

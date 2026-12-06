@@ -6,6 +6,7 @@
 // model setting (the same one every node uses). The first child of `ov` is the header row.
 import { translationSettingsPanel } from "./translation_settings.js";
 import { mountColorsPanel } from "./ui_theme_dialog.js";
+import { historySettingsRow } from "./prompt_history.js";
 
 // extraBackend (optional, only Vertex Image passes it): an extra Translation backend entry for that node alone.
 export function tabSettings(ov, llmPanel, { brand, bg, border, nodeKey = "", openLlm = false, extraBackend = null }) {
@@ -19,6 +20,7 @@ export function tabSettings(ov, llmPanel, { brand, bg, border, nodeKey = "", ope
   const colorsBox = document.createElement("div");
   for (const box of [modelBox, llmBox, translationBox, colorsBox]) Object.assign(box.style, { display: "flex", flexDirection: "column", gap: "8px", flexShrink: "0" });
   [...ov.children].filter(c => c !== header && c !== llmTop).forEach(c => modelBox.appendChild(c));
+  if (nodeKey) modelBox.appendChild(historySettingsRow(nodeKey, { bg, border }));
   llmBox.appendChild(llmTop);
   translationBox.appendChild(translationSettingsPanel({ brand, bg, border }, nodeKey, extraBackend));
 

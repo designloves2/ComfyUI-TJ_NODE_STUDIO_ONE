@@ -20,9 +20,10 @@ const nativeNums = (backend) => { if (backend !== "comfy") return {}; const o = 
 import { openImageGalleryPicker } from "./ui_image_gallery_picker.js";
 import { customLLMControls } from "./custom_llm_controls.js";
 import { attachBilingual } from "./bilingual_ui.js";
-import { fieldSetBoth, fieldSetView, fieldFill, fieldText, translateText } from "./bilingual.js";
+import { fieldSetBoth, fieldSetView, fieldFill, fieldText, translateText, hasHangul, koKey, newestKey } from "./bilingual.js";
 import { translateLlm } from "./translate_config.js";
-import { useKoFor } from "./ko_setting.js";
+import { useKoFor, nodeKeyOf } from "./ko_setting.js";
+import { recordPrompt, markMachine, unmark, historyButton } from "./prompt_history.js";
 import { orModelMessage, orModelPopup } from "./or_model_guard.js";
 
 const LS_KEY = "tj_studio_one_llm_settings";
@@ -1047,7 +1048,21 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     const pta = getPromptTA?.(); if (pta) pta.value = text;
   }
   // A Write / Enhance / Refine result is English; its Korean view is written right after (not waited for).
+  // ── Prompt history: keep what the USER typed before a model replaces it; model results are marked so they never get kept ──
+  const hNode = () => nodeKeyOf(promptExpandEl);
+  const shownText = () => (bil ? fieldText(bilingual.target(), bilKey()) : getModePrompt(state.mode)) || "";
+  function recordUser() { return recordPrompt(hNode(), bil ? (existingTA.value || shownText()) : shownText(), state.mode); }
+  // a history entry goes into the prompt (English slot, or the Korean slot when it is Korean)
+  function loadPrompt(text) {
+    unmark(hNode(), text);
+    if (!bil) { setModePrompt(state.mode, text); const pta = getPromptTA?.(); if (pta) pta.value = text; existingTA.value = text; pxTA.value = text; persist?.(); updateCount?.(); syncButtons(); return; }
+    const o = bilingual.target(), k = bilKey();
+    if (hasHangul(text)) { o[k] = ""; o[koKey(k)] = text; o[newestKey(k)] = "ko"; fieldSetView(o, k, "ko"); }
+    else { fieldSetBoth(o, k, text, ""); fieldSetView(o, k, "en"); }
+    bil.refresh(); syncMain(text); persist?.(); updateCount?.(); syncButtons();
+  }
   function setResult(text, ko = "") {
+    markMachine(hNode(), text, ko);
     if (!bil) { existingTA.value = text; return; }
     const o = bilingual.target(), k = bilKey();
     fieldSetBoth(o, k, text, ko);
@@ -1091,6 +1106,9 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   useExistingLabel.append(useExistingChk, document.createTextNode(t("llm_chk_use_existing")));
   writeCol.append(btnWrite, useExistingLabel);
   actionRow.appendChild(writeCol); actionRow.appendChild(btnEnhance); actionRow.appendChild(btnRefine); actionRow.appendChild(applyBtn);
+  const btnHistory = historyButton(btnRefine, hNode, (text) => loadPrompt(text));
+  btnHistory.style.flex = "0 0 auto";
+  actionRow.appendChild(btnHistory);
 
   function syncButtons() {
     btnWrite.disabled = !_imageB64;
@@ -1178,6 +1196,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   //    plain append. ──────────────────────────────────────────────────────
   async function doWrite() {
     if (!_imageB64) return;
+    recordUser();
     applySeedControl();
     const llm = loadLLMSettings();
     const routed = route?.vision?.() || null;
@@ -1233,6 +1252,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     const sysPrompt = typeof systemPrompt === "function" ? systemPrompt() : systemPrompt;   // may depend on the current mode
     const prompt = existingTA.value.trim();
     if (!prompt) return;
+    recordUser();
     applySeedControl();
     const llm = loadLLMSettings();
     const routed = route?.text?.() || null;
@@ -1277,14 +1297,14 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   btnEnhance.addEventListener("click", doEnhance);
 
   // Refine inside Prompt Edit works on the popup's own text; the accepted result lands back in it.
-  btnRefine.addEventListener("click", () => runRefine({
+  btnRefine.addEventListener("click", () => { recordUser(); runRefine({
     getText: () => existingTA.value,
     onApply: (text, ko) => { setResult(text, ko); syncButtons(); },
     protect: () => bilingual?.protect?.() || [],
     withKo: () => useKoFor(promptExpandEl),
     route, camera,
     setBusy: (on) => { btnRefine.disabled = on; setBusy(on, t("llm_busy_refine")); if (!on) syncButtons(); },
-  }));
+  }); });
 
   // Same Refine for the main PROMPT box (no Prompt Edit needed): reads/writes the current mode's prompt.
   let mainBusyOv = null;
@@ -1301,6 +1321,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     pta.disabled = on;
   }
   function refineMain() {
+    recordUser();
     return runRefine({
       route, camera,
       setBusy: setMainBusy,
@@ -1309,6 +1330,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
       getText: () => (bil ? fieldText(bilingual.target(), bilKey()) : getModePrompt(state.mode)),   // what the box shows: Korean or English
       onApply: (text, ko) => {
         if (bil) { setResult(text, ko); syncButtons(); if (updateCount) updateCount(); return; }
+        markMachine(hNode(), text, ko);
         setModePrompt(state.mode, text);
         const pta = getPromptTA?.(); if (pta) pta.value = text;
         pxTA.value = text; existingTA.value = text;
@@ -1324,6 +1346,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     const text = (bil ? fieldText(bilingual.target(), bilKey()) : getModePrompt(state.mode)) || "";
     if (!text.trim()) { alert("Nothing to enhance yet — write a prompt first."); return; }
     existingTA.value = text;
+    recordPrompt(hNode(), text, state.mode);
     setMainBusy(true, "Prompt: Enhance…");
     try {
       await doEnhance();
@@ -1350,7 +1373,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   // only from inside the expand overlay's own UI. Piloted on Qwen Image 2.1 first, meant
   // to be reused by every other ONE STUDIO image tool afterwards — additive return value,
   // existing callers that ignore it are unaffected.
-  return { enhance: doEnhance, enhanceMain, refine: refineMain, syncFormat: () => applyDefaultFormat(true) };
+  return { enhance: doEnhance, enhanceMain, refine: refineMain, loadPrompt, recordUser, syncFormat: () => applyDefaultFormat(true) };
 }
 
 // Building blocks for a node's own Prompt Edit (H3 Image Generator: minimax/ui_image_prompt_edit_minimax.js).

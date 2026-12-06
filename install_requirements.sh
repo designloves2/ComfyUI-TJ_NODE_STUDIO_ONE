@@ -186,6 +186,9 @@ REPOS=(
     # (triton, opencv-python-headless) are installed with the pack. RelayVSR (the other new method) is ComfyUI core: its model
     # (Comfy-Org/RelayVSR, diffusion_models + vae) needs no pack.
     "https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR"
+    # MiniMaxH3Mod (RefMod) - saved image / video / audio references that ride the H3 reference path. The H3 node
+    # uses it as an ON/OFF layer in Reference mode, and the Asset tab (Mods) creates / deletes the mods.
+    "https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod"
 )
 
 # ComfyUI Manager names a folder after the pack's pyproject `name`, which is often not

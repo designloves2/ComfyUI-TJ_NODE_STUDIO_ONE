@@ -18,7 +18,8 @@ import { t } from "../shared/i18n.js";
 import { llmPanelParts, getLLMSummary } from "../shared/llm_panel.js";
 import { openImageGalleryPicker } from "../shared/ui_image_gallery_picker.js";
 import { attachBilingual } from "../shared/bilingual_ui.js";
-import { fieldSetBoth, fieldSetView, fieldFill, fieldText } from "../shared/bilingual.js";
+import { fieldSetBoth, fieldSetView, fieldFill, fieldText, hasHangul, koKey, newestKey } from "../shared/bilingual.js";
+import { recordPrompt, markMachine, unmark, historyButton } from "../shared/prompt_history.js";
 import { translateLlm } from "../shared/translate_config.js";
 import { useKoFor } from "../shared/ko_setting.js";
 import { orModelMessage, orModelPopup } from "../shared/or_model_guard.js";
@@ -426,6 +427,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     drawTokens();
   }
 
+  const HNODE = "minimax_h3";   // prompt history key
   // ── action row ───────────────────────────────────────────────────────────
   const writeBtn = btn("🖼 " + t("llm_btn_analyze_write"), () => doWrite());
   const enhanceBtn = btn(t("llm_btn_enhance"), () => doEnhance());
@@ -438,7 +440,9 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     el("label", { style: { display: "flex", alignItems: "center", gap: "5px", color: "#aaa", fontSize: "11px", cursor: "pointer" } },
       [useExisting, document.createTextNode(t("llm_chk_use_existing"))])]);
   for (const b of [writeBtn, enhanceBtn, refineBtn, applyBtn]) b.style.flex = "1";
-  const actions = el("div", { style: { display: "flex", gap: "10px", flexShrink: "0" } }, [writeCol, enhanceBtn, refineBtn, applyBtn]);
+  const historyBtn = historyButton(refineBtn, HNODE, (text) => loadPrompt(text));
+  historyBtn.style.flex = "0 0 auto";
+  const actions = el("div", { style: { display: "flex", gap: "10px", flexShrink: "0" } }, [writeCol, enhanceBtn, refineBtn, applyBtn, historyBtn]);
 
   // ── prompt box (KO / EN, @ list) ─────────────────────────────────────────
   const promptTA = el("textarea", { placeholder: "Describe the image…", style: { flex: "1", background: C.bg2, color: C.text,
@@ -468,7 +472,16 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     for (const b of [enhanceBtn, refineBtn]) { b.disabled = !has; b.style.opacity = has ? "1" : "0.45"; }
   }
   const syncMain = () => { try { getMainBil?.()?.refresh(); } catch {} };
+  // Prompt history: what the user typed is kept before a model replaces it; model results are marked and never kept
+  const recordUser = () => recordPrompt(HNODE, fieldText(state, "imgPrompt") || promptTA.value, state.imageGenMode || "t2i");
+  function loadPrompt(text) {
+    unmark(HNODE, text);
+    if (hasHangul(text)) { state.imgPrompt = ""; state[koKey("imgPrompt")] = text; state[newestKey("imgPrompt")] = "ko"; fieldSetView(state, "imgPrompt", "ko"); }
+    else { fieldSetBoth(state, "imgPrompt", text, ""); fieldSetView(state, "imgPrompt", "en"); }
+    bil.refresh(); syncMain(); persist(); syncButtons();
+  }
   function setResult(text, ko = "") {
+    markMachine(HNODE, text, ko);
     fieldSetBoth(state, "imgPrompt", text, ko);
     fieldSetView(state, "imgPrompt", "en");
     bil.refresh(); syncMain(); persist();
@@ -543,8 +556,9 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     finally { setBusy(false); }
   }
   async function doWrite() {
-    if (subModeOf(state) === "ref2i") return doWriteR2I();
+    if (subModeOf(state) === "ref2i") { recordUser(); return doWriteR2I(); }
     if (!imageB64) return;
+    recordUser();
     nextSeed();
     const llm = loadLLMSettings();
     const backend = llm.backend_vision || llm.backend || DEFAULT_BACKEND;
@@ -577,6 +591,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
   async function doEnhance(text) {
     let prompt = String(text ?? promptTA.value).trim();
     if (!prompt) return;
+    recordPrompt(HNODE, prompt, state.imageGenMode || "t2i");
     nextSeed();
     const llm = loadLLMSettings();
     const backend = llm.backend_text || llm.backend || DEFAULT_BACKEND;
@@ -612,6 +627,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
   // Refine keeps the reference names: the protect list carries <Picture N> / @tokens through translation,
   // and the instruction box gets the reference block as a hint.
   function doRefine({ main = false } = {}) {
+    recordUser();
     return runRefine({
       getText: () => main ? fieldText(state, "imgPrompt") : promptTA.value,
       onApply: (text, ko) => setResult(text, ko),
@@ -640,5 +656,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     syncFormat: () => { if (root.style.display !== "none") { renderModes(); renderRefs(); } },
     refreshRefs: () => { if (root.style.display !== "none") renderRefs(); },
     setText: () => bil.refresh(),
+    loadPrompt,
+    recordUser,
   };
 }

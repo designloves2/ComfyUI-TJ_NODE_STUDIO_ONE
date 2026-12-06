@@ -24,6 +24,7 @@ import { attachSensitiveToggle, mediaKey } from "./shared/ui_sensitive_media.js"
 import { openGalleryTools } from "./shared/gallery_tools.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 import { registerModelRefresh } from "./shared/model_refresh.js";
+import { recordPrompt, markMachine, unmark, historyButton, historySettingsRow } from "./shared/prompt_history.js";
 
 // The same outer node size as every ONE STUDIO node (node_size.js); the UI fills what is left after the node body's
 // margin and the one slot row.
@@ -896,7 +897,12 @@ app.registerExtension({
         return t;
       }
 
-      async function runLLM(role, input, context, apply, busyWrap, busyLabel, throwOnFail) {
+      // Prompt history: lyrics and style each have their own list; what the user typed is kept before the LLM replaces it, results are marked
+      const histKey = (role) => (role === "lyrics_enhance" || role === "lyrics_from_theme" ? "music_lyrics" : /^caption/.test(role) ? "music_style" : "");
+      async function runLLM(role, input, context, apply0, busyWrap, busyLabel, throwOnFail) {
+        const hk = histKey(role);
+        if (hk) recordPrompt(hk, String(input || ""), state.engine || "");
+        const apply = hk ? (t) => { markMachine(hk, t); apply0(t); } : apply0;
         statusEl.textContent = `LLM · ${role} …`;
         const done = llmBusy(busyWrap, busyLabel);
         try {
@@ -1131,7 +1137,12 @@ app.registerExtension({
             runLLM(CAPTION_ROLE(), brief, { lyrics: state.lyrics, chips: (state.styleChips || []).join(", "), ...vocalHints() }, (txt) => { state.caption = txt; persist(); renderCompose(); }, styleWrap, "Writing prompt…");
           }
         }});
-        return [resetBtn, presetBtn, varBtn, expandBtn, spark].filter(Boolean);
+        const histBtn = historyButton(presetBtn, isLyr ? "music_lyrics" : "music_style", (text) => {
+          if (isLyr) { unmark("music_lyrics", text); state.lyricsInput = text; state.lyrics = text; }
+          else { unmark("music_style", text); state.captionBrief = text; state.caption = ""; }
+          persist(); renderCompose();
+        });
+        return [histBtn, resetBtn, presetBtn, varBtn, expandBtn, spark].filter(Boolean);
       }
 
       function renderCompose() {
@@ -2017,6 +2028,10 @@ app.registerExtension({
         settingsEl.appendChild(el("div", { text: "Where tracks are saved and where the playlist reads from. Blank = " + SUBFOLDER + ". Covers go in <folder>/covers.",
           style: { fontSize: "10px", color: C.muted, lineHeight: "1.5", marginBottom: "4px" }}));
 
+        const hOpt = { text: C.text, muted: C.muted };
+        const histWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px", margin: "6px 0" } });
+        histWrap.append(historySettingsRow("music_lyrics", hOpt), historySettingsRow("music_style", hOpt));
+        settingsEl.appendChild(histWrap);
         const bodyEl = el("div", { className: "mmm-ov-body" });
         settingsEl.appendChild(bodyEl);
         settingsEl._body = bodyEl;

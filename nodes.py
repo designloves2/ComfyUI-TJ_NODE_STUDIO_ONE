@@ -4267,6 +4267,8 @@ MMH3_OPTIONAL_NODES = [
     # optional — true face-shaped paste masks instead of a rectangle (needs Impact
     # Pack's SAMLoader for a SAM_MODEL; everything else in Face Refine works without it)
     "H3FaceMaskSAM", "SAMLoader",
+    # ComfyUI-MiniMaxH3Mod (RefMod): reusable saved references injected into the conditioning
+    "MiniMaxH3RefModsLoader", "MiniMaxH3RefModApply",
 ]
 MMH3_CORE_NODES = [
     "MiniMaxH3ImageToVideo",

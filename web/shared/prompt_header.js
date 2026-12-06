@@ -1,6 +1,8 @@
 // prompt_header.js — two buttons of the main PROMPT header of the image nodes:
 // "✨ Prompt Enhance" (left of Refine) and "⌨️ Save Prompt" (right of Prompt Edit, saves into Prompt Preset).
 import { getTemplates, saveTemplates } from "./api_templates.js";
+import { historyButton } from "./prompt_history.js";
+import { nodeKeyOf } from "./ko_setting.js";
 
 const BRAND = "#7612DA";
 
@@ -83,6 +85,9 @@ export function mountPromptButtons(header, { llm, pool, bilingual, getPrompt }) 
   });
   refine.before(enhance);
   edit.after(save);
+  // 🕘 History: the prompts the user typed before (the node key is read when the button is pressed: the root is marked later)
+  const history = historyButton(save, () => nodeKeyOf(header), (text) => llm().loadPrompt(text));
+  enhance.before(history);   // leftmost: right before ✨ Prompt Enhance
   header.style.whiteSpace = "nowrap";
-  return { enhance, save };
+  return { enhance, save, history };
 }

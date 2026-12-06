@@ -56,6 +56,8 @@ export const MMH3_OPTIONAL_NODES = [
   "TJ_NODE_RTXVSR",
   // ships with TJ_NODE — "Skin Retouch (TJ)", used by Postprocess's item G
   "TJ_SkinRetouch",
+  // ComfyUI-MiniMaxH3Mod (RefMod): reusable saved references injected into the conditioning
+  "MiniMaxH3RefModsLoader", "MiniMaxH3RefModApply",
   // Image Generator (T2I/Ref2I) — 2nd-pass latent upscale (preview-res -> final-res)
   "MinimaxH3LatentUpscaler3D",
   "BlockSparseAttention",

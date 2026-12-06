@@ -62,6 +62,7 @@ import { createTemplateOverlay } from "./klein/ui_prompt_templates.js";
 import { createCameraControl } from "./shared/camera_control.js";
 import { reflib } from "./shared/reflib_api.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
+import { normalizeRefMod, refModAvailable, refModNames, listRefMods, tokensOf, REFMOD_MAX_SLOTS, REFMOD_REPO } from "./minimax/refmod.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
@@ -1258,7 +1259,7 @@ app.registerExtension({
         pool: "minimax_h3",
         getPrompt: () => state.imgPrompt || "",
         bilingual: () => ({ ensure: () => ensureEnglishPrompts("image") }),
-        llm: () => ({ enhanceMain: async () => {
+        llm: () => ({ loadPrompt: (text) => imgLlmApi.loadPrompt(text), enhanceMain: async () => {
           await ensureEnglishPrompts("image");
           if (!(state.imgPrompt || "").trim()) { alert("Nothing to enhance yet — write a prompt first."); return; }
           ctx.setPromptBusy(true, "✨ Prompt: Enhance…");
@@ -2201,7 +2202,15 @@ app.registerExtension({
       root.appendChild(mainRow);
 
       // Asset tab: the reference asset library, same height as the generation screen.
-      const assetBrowser = mountAssetBrowser({ height: RIGHT_H });
+      const assetBrowser = mountAssetBrowser({ height: RIGHT_H, mods: { getState: () => state, onUse: (m) => {
+        // "Use in RefMod": the mod goes into the first empty slot (or a new one), and the layer is switched on
+        const rm = state.refMod = normalizeRefMod(state.refMod);
+        if (!rm.slots.some(s => s.name === m.name)) {
+          const free = rm.slots.find(s => !s.name);
+          if (free) free.name = m.name; else if (rm.slots.length < REFMOD_MAX_SLOTS) rm.slots.push({ name: m.name, strength: 1, copies: 1 });
+        }
+        rm.on = true; persist(); renderLeft();
+      } } });
       const assetRow = el("div", { style: { display: "none" } }, [assetBrowser.el]);
       root.appendChild(assetRow);
       function setAssetView(on) {
@@ -4846,6 +4855,7 @@ app.registerExtension({
             const av = await getNodeAvailability();
             ctx.availability = av.available || {}; ctx.availabilityInfo = av;
           }
+          imgLlmApi.recordUser?.();   // prompt history: what the user typed, before Auto Enhance / translation change it
           if (state.imgAutoEnhance && (state.imgPrompt || "").trim()) {
             busyBtn.textContent = "⏳ Enhancing…";
             await imgLlmApi.enhance();
@@ -5310,6 +5320,46 @@ app.registerExtension({
         leftPanel.appendChild(accordion("images", "Images",
           state.generationMode === "t2v" ? "Text only" : (libOn ? "Asset Library" : imgCount ? `${imgCount} set` : "None"),
           () => [imgPanel.el]));
+
+        // RefMod (ComfyUI-MiniMaxH3Mod): saved reference latents as an ON / OFF layer on top of the Reference images.
+        if (state.generationMode === "reference") {
+          const rm = state.refMod = normalizeRefMod(state.refMod);
+          const haveRm = refModAvailable(ctx.availability);
+          const rmCount = refModNames(rm).length;
+          leftPanel.appendChild(accordion("refmod", "RefMod",
+            !haveRm ? "Not installed" : rm.on ? (rmCount ? `ON · ${rmCount} mod${rmCount > 1 ? "s" : ""}` : "ON · none picked") : "OFF",
+            () => {
+              if (!haveRm) return [el("div", {
+                html: `⚠ <code>ComfyUI-MiniMaxH3Mod</code> is not installed — RefMod unavailable. Run <b>install_requirements.bat</b>, or clone <a href="${REFMOD_REPO}" target="_blank" style="color:${BRAND}">the repo</a> into custom_nodes and restart.`,
+                style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } })];
+              const rows = [checkboxRow("Use RefMod (saved references)", rm.on, v => { rm.on = v; persist(); renderLeft(); },
+                { title: "Adds saved reference latents (Asset tab > Mods) on top of the Reference images, through the model's own reference path." })];
+              if (!rm.on) return rows;
+              const list = ctx.refModList;
+              if (!list) listRefMods().then(d => { ctx.refModList = d; renderLeft(); });
+              const mods = list?.mods || [];
+              const opts = [{ value: "", label: "(none)" }, ...mods.map(m => ({ value: m.name, label: `${m.name}  ·  ${m.kind}${m.tokens ? " · " + m.tokens + " tok" : ""}` }))];
+              rm.slots.forEach((sl, i) => {
+                if (sl.name && !mods.some(m => m.name === sl.name) && list) opts.push({ value: sl.name, label: `${sl.name}  ·  (missing)` });
+                rows.push(row([
+                  col([label(`Mod ${i + 1}`), select(opts, sl.name, v => { sl.name = v; persist(); renderLeft(); })]),
+                  col([label("Strength"), numberField(sl.strength, v => { sl.strength = Math.min(1, Math.max(0, v)); persist(); }, 0.05)]),
+                  col([label("Copies"), numberField(sl.copies, v => { sl.copies = Math.min(10, Math.max(1, Math.round(v) || 1)); persist(); }, 1)]),
+                  ...(rm.slots.length > 1 ? [iconBtn("✕", "Remove this mod", () => { rm.slots.splice(i, 1); persist(); renderLeft(); })] : []),
+                ]));
+              });
+              rows.push(row([
+                ...(rm.slots.length < REFMOD_MAX_SLOTS ? [button("+ Add RefMod", () => { rm.slots.push({ name: "", strength: 1, copies: 1 }); persist(); renderLeft(); })] : []),
+                button("↻ Refresh", async () => { ctx.refModList = await listRefMods(true); renderLeft(); }),
+              ]));
+              rows.push(col([label("Retention"), numberField(rm.retention, v => { rm.retention = Math.min(1, Math.max(0, v)); persist(); }, 0.05)]));
+              const tok = tokensOf(mods, rm);
+              rows.push(el("div", { text: `Reference tokens added: ${tok}${tok > 6000 ? "  (a lot - slower and heavier)" : ""}. Create / delete mods in the Asset tab > Mods.`,
+                style: { fontSize: "10px", color: tok > 6000 ? C.warn : C.muted, lineHeight: "1.5" } }));
+              return rows;
+            },
+            "A RefMod must be registered in the Asset tab first: Asset > Mods > \"＋ Register mod\" (make one from library images / videos / audio) or \"⇪ Import mod file\" (a mod file made elsewhere). Only registered mods appear in the list here. Saved references (RefMods) from ComfyUI-MiniMaxH3Mod. They are added to the Reference conditioning, so use them in Reference mode. Strength = how strongly the mod is kept; Copies = repeat it (stronger, but costs its tokens each time)."));
+        }
 
         const loraOn = (state.loras || []).filter(l => l && l.enabled !== false && l.name && l.name !== "none").length;
         leftPanel.appendChild(accordion("lora", "LoRA", loraOn ? `${loraOn} active` : "None",

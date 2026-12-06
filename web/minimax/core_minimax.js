@@ -1,5 +1,6 @@
 // core_minimax.js — MiniMax H3 ONE STUDIO (TJ) constants, state, helpers
 import { bilingualSlots } from "../shared/bilingual.js";
+import { normalizeRefMod } from "./refmod.js";
 export const BRAND = "#7612DA";   // pack-wide TJ purple, same as every other ONE STUDIO node
 export const C = {
   lime: BRAND, bg0: "#0b0b0b", bg1: "#111111", bg2: "#181818",
@@ -1246,6 +1247,7 @@ export function defaultState(saved) {
     galleryPageSize: saved.galleryPageSize ?? 50,   // rows per "Load more" in the H3 galleries and the video picker
 
     // Audio Lock — pin the soundtrack instead of letting the model regenerate it
+    refMod:            normalizeRefMod(saved.refMod),   // RefMod layer of Reference mode (ComfyUI-MiniMaxH3Mod)
     audioLock:         saved.audioLock         ?? false,
     lockAudioFile:     saved.lockAudioFile     || "",
     audioLockMode:     saved.audioLockMode     || "lock",

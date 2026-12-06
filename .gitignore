@@ -229,3 +229,6 @@ studio_llm_settings.json
 graphify-out/
 
 config_vertex.json
+
+# Prompt history (user data)
+history/
