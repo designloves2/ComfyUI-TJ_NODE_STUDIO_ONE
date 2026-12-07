@@ -4,18 +4,50 @@
 import { C, FPS } from "./core_minimax.js";
 import { el, btn, fieldStyle } from "../shared/reflib_dom.js";
 import { reflib } from "../shared/reflib_api.js";
+import { openGalleryImport } from "../shared/reflib_gallery_import.js";
 import { uploadMedia, queuePrompt } from "./api_minimax.js";
 import { listRefMods, savePreviews } from "./refmod.js";
 
 const MAX = { image: 16, video: 8, audio: 1 };
 const CONCEPTS = ["generic", "identity", "pose_motion", "clothing", "background", "style"];
 
-async function stage(asset) {
-  const r = await fetch(`/tj_node/reflib/file/${asset.id}`);
-  if (!r.ok) throw new Error(`could not read asset #${asset.id}`);
-  const ext = (asset.rel_path.match(/\.[^.\\/]+$/) || [""])[0];
-  const file = new File([await r.blob()], `refmod_asset_${asset.id}${ext}`);
-  return uploadMedia(file);
+// A picked source is a library asset, or an item { id: "g:…" | "f:…", kind, name, url? | file?, ext, settings }
+// from a gallery / the local disk - those go straight into the mod, they are never added to the library.
+const extOf = (n) => (String(n || "").match(/\.[^.\\/]+$/) || [""])[0].toLowerCase();
+const kindOfFile = (f) => f.type.startsWith("image/") ? "image" : f.type.startsWith("video/") ? "video" : f.type.startsWith("audio/") ? "audio" : "";
+
+async function blobOf(item) {
+  if (item.file) return item.file;
+  const r = await fetch(item.url || `/tj_node/reflib/file/${item.id}`);
+  if (!r.ok) throw new Error(`could not read ${item.name}`);
+  return r.blob();
+}
+
+async function stage(item) {
+  const ext = item.ext || extOf(item.rel_path);
+  const safe = String(item.id).replace(/[^A-Za-z0-9_-]+/g, "_").slice(-60);
+  return uploadMedia(new File([await blobOf(item)], `refmod_src_${safe}${ext}`));
+}
+
+/** A small jpg of an image, or of a video's first moment (gallery / local sources have no library thumbnail). */
+function thumbBlob(src, kind) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(src);
+    const done = (b) => { URL.revokeObjectURL(url); resolve(b); };
+    const draw = (m, w, h) => {
+      const k = Math.min(1, 512 / Math.max(w, h)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      c.getContext("2d").drawImage(m, 0, 0, c.width, c.height);
+      c.toBlob(done, "image/jpeg", 0.85);
+    };
+    if (kind === "image") { const i = new Image(); i.onload = () => draw(i, i.naturalWidth, i.naturalHeight); i.onerror = () => done(null); i.src = url; }
+    else {
+      const v = document.createElement("video"); v.muted = true; v.preload = "auto";
+      v.onloadeddata = () => { v.currentTime = Math.min(0.2, v.duration || 0); };
+      v.onseeked = () => draw(v, v.videoWidth, v.videoHeight);
+      v.onerror = () => done(null); setTimeout(() => done(null), 15000); v.src = url;
+    }
+  });
 }
 
 /** Thumbnails (image / video: the library's own thumbnail) and the audio clip, kept with the mod. */
@@ -24,9 +56,10 @@ async function collectPreviews(assets) {
   for (const a of assets) {
     try {
       if (a.kind === "audio") {
-        const r = await fetch(`/tj_node/reflib/file/${a.id}`); if (!r.ok) continue;
-        const ext = (a.rel_path.match(/\.([^.\/]+)$/) || [, "wav"])[1];
-        out.push({ kind: "audio", label: a.name, ext, blob: await r.blob() });
+        out.push({ kind: "audio", label: a.name, ext: (a.ext || extOf(a.rel_path)).slice(1) || "wav", blob: await blobOf(a) });
+      } else if (a.url || a.file) {
+        const blob = await thumbBlob(await blobOf(a), a.kind); if (!blob) continue;
+        out.push({ kind: a.kind, label: a.name, ext: "jpg", blob });
       } else {
         const r = await fetch(`/tj_node/reflib/thumb/${a.id}`); if (!r.ok) continue;
         const blob = await r.blob();
@@ -91,7 +124,7 @@ export async function buildCreateGraph(state, picks, o) {
 export async function openRegisterDialog({ getState, onDone }) {
   const state = getState();
   const ov = el("div", { style: { position: "fixed", inset: "0", zIndex: "100000", background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Segoe UI',sans-serif" } });
-  const box = el("div", { style: { width: "820px", maxWidth: "95vw", maxHeight: "88vh", background: C.bg1, border: `1px solid ${C.border}`, borderRadius: "10px", padding: "14px", display: "flex", flexDirection: "column", gap: "8px", color: C.text } });
+  const box = el("div", { style: { width: "820px", maxWidth: "95vw", maxHeight: "92vh", overflowY: "auto", background: C.bg1, border: `1px solid ${C.border}`, borderRadius: "10px", padding: "14px", display: "flex", flexDirection: "column", gap: "8px", color: C.text } });
   let working = false;
   const close = () => { if (!working) ov.remove(); };   // not while a mod is being made
   const input = (props = {}) => el("input", { type: "text", style: { ...fieldStyle }, ...props });
@@ -106,7 +139,7 @@ export async function openRegisterDialog({ getState, onDone }) {
   const maxIn = input({ type: "number", value: "5120" });
   const search = input({ placeholder: "Search the library" });
   const kindSel = sel([{ value: "", label: "All types" }, { value: "image", label: "Images" }, { value: "video", label: "Videos" }, { value: "audio", label: "Audio" }], "");
-  const list = el("div", { style: { flex: "1", minHeight: "180px", overflowY: "auto", border: `1px solid ${C.border}`, borderRadius: "6px", padding: "6px", display: "flex", flexDirection: "column", gap: "3px" } });
+  const list = el("div", { style: { flex: "1", minHeight: "110px", overflowY: "auto", border: `1px solid ${C.border}`, borderRadius: "6px", padding: "6px", display: "flex", flexDirection: "column", gap: "3px" } });
   const note = el("div", { style: { minHeight: "16px", fontSize: "11px", color: C.warn } });
   const busy = el("div", { style: { display: "none", padding: "8px 10px", borderRadius: "6px", background: "rgba(124,58,237,0.18)", border: `1px solid ${C.lime}`, fontSize: "12px", lineHeight: "1.5" } });
   const busyText = el("div"), busyStage = el("div", { style: { marginTop: "6px", fontWeight: "700" } });
@@ -127,7 +160,43 @@ export async function openRegisterDialog({ getState, onDone }) {
   let assets = [];
 
   const counts = () => ({ image: [...picked.values()].filter(a => a.kind === "image").length, video: [...picked.values()].filter(a => a.kind === "video").length, audio: [...picked.values()].filter(a => a.kind === "audio").length });
-  function paintSum() { const c = counts(); sum.textContent = `Selected: ${c.image} image(s) · ${c.video} video(s) · ${c.audio} audio  (max ${MAX.image} / ${MAX.video} / ${MAX.audio})`; }
+  function paintSum() { paintChosen(); const c = counts(); sum.textContent = `Selected: ${c.image} image(s) · ${c.video} video(s) · ${c.audio} audio  (max ${MAX.image} / ${MAX.video} / ${MAX.audio})`; }
+  // everything picked so far (any source), with in / out seconds for video and audio
+  const chosen = el("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px", maxHeight: "96px", overflowY: "auto", flexShrink: "0" } });
+  function paintChosen() {
+    chosen.replaceChildren(...[...picked.values()].map(a => {
+      const num = (key) => {
+        const i = el("input", { type: "number", min: "0", step: "0.1", value: String(a.settings?.[key] || ""), placeholder: key === "start" ? "in s" : "out s", style: { ...fieldStyle, width: "58px", padding: "1px 4px" } });
+        i.addEventListener("change", () => { a.settings = { ...(a.settings || {}), [key]: Number(i.value) || 0 }; });
+        return i;
+      };
+      const x = el("span", { text: "✕", style: { cursor: "pointer", padding: "0 3px" } });
+      x.addEventListener("click", () => { if (working) return; picked.delete(a.id); paintSum(); paint(); });
+      return el("div", { style: { display: "flex", gap: "4px", alignItems: "center", padding: "3px 6px", borderRadius: "5px", background: C.bg2, border: `1px solid ${C.border}`, fontSize: "11px" } },
+        el("span", { text: `${a.kind === "image" ? "🖼" : a.kind === "video" ? "🎞" : "🔊"} ${a.name}`, title: a.name, style: { maxWidth: "170px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }),
+        ...(a.kind === "image" ? [] : [num("start"), num("end")]), x);
+    }));
+  }
+  function addSources(items) {
+    let skipped = 0;
+    for (const it of items) {
+      if (!MAX[it.kind] || (!picked.has(it.id) && counts()[it.kind] >= MAX[it.kind])) { skipped++; continue; }
+      picked.set(it.id, it);
+    }
+    note.textContent = skipped ? `${skipped} file(s) skipped (unsupported type, or over ${MAX.image} images / ${MAX.video} videos / ${MAX.audio} audio).` : "";
+    paintSum();
+  }
+  const fileIn = el("input", { type: "file", accept: "image/*,video/*,audio/*", multiple: true, style: { display: "none" } });
+  fileIn.addEventListener("change", () => {
+    addSources([...fileIn.files].map(f => ({ id: `f:${f.name}:${f.size}`, kind: kindOfFile(f), name: f.name.replace(/\.[^.]+$/, ""), ext: extOf(f.name), file: f })));
+    fileIn.value = "";
+  });
+  const sources = el("div", { style: { display: "flex", gap: "8px", alignItems: "center" } }, fileIn,
+    btn("🖼 From gallery / playlist", () => openGalleryImport(null, { pick: (rows) => addSources(rows.map(r => ({
+      id: `g:${r.type}/${r.subfolder || ""}/${r.filename}`, kind: r.kind, name: (r.title || r.filename).replace(/\.[^.]+$/, ""), ext: extOf(r.filename), url: r.url }))) })),
+    btn("📁 Upload from disk", () => fileIn.click()),
+    el("span", { text: "or tick library assets below", style: { fontSize: "11px", color: C.muted } }));
+
   function paint() {
     list.replaceChildren();
     const q = search.value.toLowerCase(), k = kindSel.value;
@@ -146,14 +215,14 @@ export async function openRegisterDialog({ getState, onDone }) {
         cb, a.kind === "audio" ? el("span", { text: "🔊", style: { width: "34px", textAlign: "center", fontSize: "18px" } }) : el("img", { src: `/tj_node/reflib/thumb/${a.id}`, loading: "lazy", style: { width: "34px", height: "34px", objectFit: "cover", borderRadius: "4px" } }), el("span", { text: `#${a.id}`, style: { width: "42px", color: C.muted } }), el("span", { text: a.name, style: { flex: "1", wordBreak: "break-all" } }),
         el("span", { text: `${a.kind}${detail ? " · " + detail : ""} · ${a.category}`, style: { color: C.muted, fontSize: "10px" } })));
     }
-    if (!list.children.length) list.append(el("div", { text: "No assets. Add files in the Assets tab first (+ Add).", style: { padding: "12px", color: C.muted } }));
+    if (!list.children.length) list.append(el("div", { text: "No library assets match. Use the gallery or upload buttons above.", style: { padding: "12px", color: C.muted } }));
   }
   search.addEventListener("input", paint); kindSel.addEventListener("change", paint);
 
   const run = btn("Create mod", async () => {
     const name = nameIn.value.trim().replace(/[\\/:*?"<>|]/g, "_");
     if (!name) { note.textContent = "Enter a name."; return; }
-    if (!picked.size) { note.textContent = "Pick at least one asset."; return; }
+    if (!picked.size) { note.textContent = "Pick at least one image, video or audio."; return; }
     const exists = (await listRefMods(true)).mods.some(m => [name, `${name}_visual`, `${name}_audio`].includes(m.name));
     if (exists && run.dataset.confirm !== name) { run.dataset.confirm = name; note.textContent = "A mod with this name exists and will be replaced. Press again to confirm."; run.textContent = "Replace"; return; }
     run.disabled = true; working = true; cancel.disabled = true; note.style.color = C.muted; note.textContent = "";
@@ -188,13 +257,14 @@ export async function openRegisterDialog({ getState, onDone }) {
 
   box.append(
     el("div", { text: "＋ Register RefMod", style: { fontSize: "14px", fontWeight: "700" } }),
-    el("div", { text: "Pick library assets (images / videos / one audio) and save them as a reusable reference. Videos and audio use the in / out trim set in the Assets tab.", style: { fontSize: "11px", color: C.muted } }),
+    el("div", { text: "Take images / videos / one audio from a gallery, from disk or from the asset library and save them as a reusable reference (gallery and disk files are not added to the library). In / out seconds trim videos and audio; empty = the whole file.", style: { fontSize: "11px", color: C.muted } }),
     el("div", { style: { display: "flex", gap: "8px" } }, field("Name", nameIn), field("Mode", modeSel), field("Type", conceptSel), field("Max tokens", maxIn)),
     el("div", { style: { display: "flex", gap: "8px", alignItems: "flex-end" } }, field("Description", descIn),
       el("label", { style: { display: "flex", gap: "5px", alignItems: "center", fontSize: "11px", paddingBottom: "6px", whiteSpace: "nowrap" }, title: "Keep every image as its own reference instead of one stacked reference" }, sepChk, "Images separate")),
-    el("div", { style: { display: "flex", gap: "8px" } }, search, kindSel), list, sum, busy, note,
+    sources, chosen, el("div", { style: { display: "flex", gap: "8px" } }, search, kindSel), list, sum, busy, note,
     el("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px" } }, cancel, run));
   ov.append(box); document.body.append(ov);
+  paintSum();
   paintSum();
   const r = await reflib.list();
   assets = (r?.assets || []).filter(a => MAX[a.kind]);

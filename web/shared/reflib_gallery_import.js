@@ -77,9 +77,11 @@ function clock(sec) {
  *   maxImages        at most this many images can be selected; with it, 2..maxImages images can also be
  *                    registered as one set ("Register as set")
  *   singleVideoAudio video / audio tabs select one file at a time, and image vs video/audio picks never mix
+ *   pick(rows)       pick only: hand the selected files back (nothing is added to the library);
+ *                    each row has kind / filename / title / url
  */
 export function openGalleryImport(onDone, options = {}) {
-  const { maxImages = 0, singleVideoAudio = false } = options;
+  const { maxImages = 0, singleVideoAudio = false, pick = null } = options;
   let tab = TABS[0];
   let folder = "";
   let offset = 0, total = 0, loading = false, busy = false;
@@ -105,7 +107,7 @@ export function openGalleryImport(onDone, options = {}) {
   const revealBtn = btn("", () => {}, { fontSize: "12px", padding: "5px 10px" });
   wireRevealButton(revealBtn);
   const top = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } },
-    el("div", { text: "🖼 Register from a gallery", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }), cacheBtn, revealBtn, closeBtn);
+    el("div", { text: pick ? "🖼 Pick from a gallery" : "🖼 Register from a gallery", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }), cacheBtn, revealBtn, closeBtn);
 
   const tabBar = el("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap", flexShrink: "0" } });
   function drawTabs() {
@@ -147,12 +149,12 @@ export function openGalleryImport(onDone, options = {}) {
   });
   const sub = el("input", { type: "text", placeholder: "sub-category (optional)", style: { ...fieldStyle, width: "190px" } });
   const countLabel = el("span", { style: { color: C.muted } });
-  const goBtn = btn("Register selected", () => register(), { background: BRAND, color: "#fff", border: "none", fontWeight: "700" });
+  const goBtn = btn(pick ? "Use selected" : "Register selected", () => (pick ? handBack() : register()), { background: BRAND, color: "#fff", border: "none", fontWeight: "700" });
   const setBtn = btn("Register as set", () => registerSet(), { background: C.bg2, color: C.text, border: `1px solid ${BRAND}`, fontWeight: "700", display: "none" });
   const clearBtn = btn("Clear", () => { picked.clear(); grid.querySelectorAll("[data-sel]").forEach(c => mark(c, false)); updateBar(); });
   const bar = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0",
     paddingTop: "8px", borderTop: `1px solid ${C.border}` } },
-    el("span", { text: "Category", style: { color: C.muted } }), cat, sub, countLabel, el("span", { style: { flex: "1" } }), clearBtn, setBtn, goBtn);
+    ...(pick ? [] : [el("span", { text: "Category", style: { color: C.muted } }), cat, sub]), countLabel, el("span", { style: { flex: "1" } }), clearBtn, setBtn, goBtn);
 
   box.append(top, tabBar, folderSel, grid, status, moreBtn, bar);
   ov.append(box);
@@ -287,6 +289,13 @@ export function openGalleryImport(onDone, options = {}) {
     status.textContent = d.rows.length || total ? `${offset} / ${total}` : "Nothing in this tab yet.";
     moreBtn.style.display = offset < total ? "block" : "none";
     loading = false;
+  }
+
+  function handBack() {
+    if (!picked.size) return;
+    const rows = [...picked.values()].map(r => ({ ...r, url: viewUrl(r) }));
+    close();
+    pick(rows);
   }
 
   async function register() {

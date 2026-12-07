@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.72.0 — Register a RefMod from a gallery or from disk
+
+- **Register a RefMod from a gallery or from disk.** "＋ Register mod" now takes sources from the galleries / music playlist, from local files and from the asset library (mixable), without adding the first two to the library; in / out seconds can be set per video / audio. Browser reload only.
+
 ## v1.71.0 — Prompt history and H3 RefMod
 
 - **RefMod for H3 (ComfyUI-MiniMaxH3Mod).** Reference to Video gets a RefMod ON/OFF section (up to 8 saved mods, Strength/Copies, Retention, token estimate); the graph adds Load H3 RefMods -> Apply H3 RefMod before the guider only when on (also stage 2 of 7+1). The Asset screen gets a Mods tab: list/filter/details, Use in RefMod, ＋ Register mod (library images/videos/audio -> bundle .safetensors), Delete (moves to user/tj_refmod_trash). The pack is added to install_requirements and the dependency check. Image Generator is not affected. Server restart required (new route `/tj_studio_one/refmods/delete`). Registered mods keep previews (thumbnails for images/videos, an audio player) shown in the list and details; "⇪ Import mod file" adds a mod file made elsewhere to models/refmods. Not tested: a real render with a mod applied, mods made from video/audio.
