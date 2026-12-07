@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## v1.73.0 — RunningHub backend for H3 video, the image nodes and MusicMaker
+
+- **Setup guide and graphs.** `workflows/runninghub/` has the setup steps (import a workflow, copy its ID) and API-format graphs. The two Prompt history rows in the H3 settings are labelled.
+- **RunningHub for MusicMaker (test).** The same switch for the three engines; the cover art is made on RunningHub too. Restart the server once.
+- **RunningHub for the image nodes (test).** Z-Image, Klein, Qwen 2.1, Qwen 2511, Krea2, SDXL, Anima and Moss get the same backend switch above Generate (kept per node, off by default). A model file RunningHub does not have is asked for by name and remembered. When the account's concurrent-task limit is reached the run waits for a free slot. Restart the server once.
+
+- **H3 video on RunningHub (test).** Settings > Output can send a clip to RunningHub instead of the local GPU (API key stored server-side, results saved to the local gallery, no live preview; independent clips run up to 5 at once, chained clips one at a time; multi-clip runs are stitched in prompt order; the node shows which backend Generate uses). Needs a server restart.
+
 ## v1.72.0 — Register a RefMod from a gallery or from disk
 
 - **Register a RefMod from a gallery or from disk.** "＋ Register mod" now takes sources from the galleries / music playlist, from local files and from the asset library (mixable), without adding the first two to the library; in / out seconds can be set per video / audio. Browser reload only.

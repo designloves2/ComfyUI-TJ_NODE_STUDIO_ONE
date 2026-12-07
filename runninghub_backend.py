@@ -1,0 +1,253 @@
+"""Run an H3 clip graph on RunningHub instead of the local GPU (test feature).
+
+The browser builds the same graph as for a local run; this file adapts it, uploads the input files,
+creates the task and downloads the results into the local output folder.
+The API key stays in config_runninghub.json (git-ignored) and is never sent back to the browser."""
+import io
+import json
+import os
+import re
+
+import aiohttp
+import folder_paths
+from aiohttp import web
+from server import PromptServer
+
+HOST = "https://www.runninghub.ai"
+CONFIG = os.path.join(os.path.dirname(os.path.realpath(__file__)), "config_runninghub.json")
+MODEL_EXT = (".safetensors", ".pth", ".pt", ".gguf", ".ckpt")
+FILE_INPUTS = {"LoadImage": "image", "LoadAudio": "audio", "VHS_LoadVideo": "video"}
+# helper nodes that can be taken out of the graph: class -> the input that passes straight through
+PASS_THROUGH = {"TJ_FreeTextEncoderVRAM": "trigger", "ModelPreviewOverrideKJ": "model"}
+UPLOAD_LIMIT = 30 * 1024 * 1024
+IMAGE_SHRINK_OVER = 8 * 1024 * 1024
+
+
+def _load():
+    try:
+        with open(CONFIG, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save(cfg):
+    tmp = CONFIG + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, CONFIG)
+
+
+def _public(cfg):
+    return {"enabled": bool(cfg.get("enabled")), "hasKey": bool(cfg.get("apiKey")),
+            "workflowId": cfg.get("workflowId", ""), "instanceType": cfg.get("instanceType", ""),
+            "autoStitch": cfg.get("autoStitch", True)}
+
+
+def adapt_graph(graph):
+    """Returns (graph with numeric ids, {numeric id: our node id}). Raises ValueError for local-only nodes."""
+    g = json.loads(json.dumps(graph))
+    for nid, node in list(g.items()):
+        through = PASS_THROUGH.get(node.get("class_type"))
+        if not through:
+            continue
+        source = node["inputs"].get(through)
+        del g[nid]
+        for other in g.values():
+            for k, v in other["inputs"].items():
+                if isinstance(v, list) and len(v) == 2 and v[0] == nid:
+                    other["inputs"][k] = source
+    local = sorted({n["class_type"] for n in g.values()
+                    if n["class_type"].startswith(("TJ_", "MiniMaxH3RefMod"))})
+    if local:
+        raise ValueError("RunningHub cannot run these local nodes: %s (turn off Asset Library references, "
+                         "RefMod, Audio Lock, One-Take and Deblur)" % ", ".join(local))
+    ids = {old: str(i + 1) for i, old in enumerate(g)}
+    out = {}
+    for old, node in g.items():
+        inputs = {}
+        for k, v in node["inputs"].items():
+            if isinstance(v, list) and len(v) == 2 and v[0] in ids:
+                v = [ids[v[0]], v[1]]
+            elif isinstance(v, str) and v.lower().endswith(MODEL_EXT) and not v.startswith(("bbox/", "segm/")):
+                v = v.replace("\\", "/").split("/")[-1]   # RunningHub keeps models in one flat list
+            inputs[k] = v
+        if node["class_type"] == "VHS_VideoCombine" and "nvenc" in str(inputs.get("format")):
+            # NVENC can run out of GPU memory on a shared cloud card after sampling; encode on the CPU instead
+            inputs.update(format="video/h264-mp4", pix_fmt="yuv420p", crf=19, save_metadata=False, trim_to_audio=False)
+        out[ids[old]] = {"class_type": node["class_type"], "inputs": inputs}
+    return out, {new: old for old, new in ids.items()}
+
+
+async def _post(session, path, **kw):
+    async with session.post(HOST + path, **kw) as r:
+        try:
+            return await r.json(content_type=None)
+        except Exception:
+            raise RuntimeError("RunningHub %s answered HTTP %s" % (path, r.status))
+
+
+def _session(key, timeout=300):
+    return aiohttp.ClientSession(headers={"Authorization": "Bearer " + key},
+                                 timeout=aiohttp.ClientTimeout(total=timeout))
+
+
+def _shrink_image(path):
+    """A big reference picture is sent as a JPEG of at most 2048 px (the model scales it down anyway)."""
+    from PIL import Image
+    with Image.open(path) as im:
+        im = im.convert("RGB")
+        im.thumbnail((2048, 2048), Image.LANCZOS)
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=95)
+    return out.getvalue()
+
+
+async def _upload_inputs(session, key, graph):
+    done = {}
+    for node in graph.values():
+        field = FILE_INPUTS.get(node["class_type"])
+        name = node["inputs"].get(field) if field else None
+        if not name:
+            continue
+        if name not in done:
+            path = folder_paths.get_annotated_filepath(name)
+            root = os.path.realpath(folder_paths.get_input_directory())
+            if not os.path.isfile(path) or os.path.commonpath([os.path.realpath(path), root]) != root:
+                raise ValueError("input file not found: %s" % name)
+            filename = os.path.basename(path)
+            if field == "image" and os.path.getsize(path) > IMAGE_SHRINK_OVER:
+                blob = _shrink_image(path)
+                filename = os.path.splitext(filename)[0] + ".jpg"
+            else:
+                if os.path.getsize(path) > UPLOAD_LIMIT:
+                    raise ValueError("%s is over RunningHub's 30 MB upload limit" % name)
+                with open(path, "rb") as f:
+                    blob = f.read()
+            form = aiohttp.FormData()
+            form.add_field("apiKey", key)
+            form.add_field("fileType", "input")
+            form.add_field("file", blob, filename=filename)
+            res = await _post(session, "/task/openapi/upload", data=form)
+            if res.get("code") != 0:
+                raise RuntimeError("upload failed: %s" % res.get("msg"))
+            done[name] = res["data"]["fileName"]
+        node["inputs"][field] = done[name]
+
+
+def _next_path(prefix, ext):
+    """output/<folder of prefix>/<stem>_00001.<ext>, never overwriting."""
+    root = os.path.realpath(folder_paths.get_output_directory())
+    prefix = str(prefix or "runninghub/RH").replace("\\", "/")
+    subfolder, stem = os.path.split(prefix)
+    folder = os.path.realpath(os.path.join(root, subfolder))
+    if os.path.commonpath([folder, root]) != root:
+        raise ValueError("bad output folder")
+    os.makedirs(folder, exist_ok=True)
+    used = [int(m.group(1)) for n in os.listdir(folder)
+            for m in [re.match(re.escape(stem) + r"_(\d+)", n)] if m]
+    name = "%s_%05d.%s" % (stem, max(used, default=0) + 1, ext)
+    return os.path.join(folder, name), name, subfolder
+
+
+@PromptServer.instance.routes.get("/tj_studio_one/runninghub/config")
+async def rh_config_get(request):
+    return web.json_response(_public(_load()))
+
+
+@PromptServer.instance.routes.post("/tj_studio_one/runninghub/config")
+async def rh_config_set(request):
+    body = await request.json()
+    cfg = _load()
+    for k in ("enabled", "autoStitch", "workflowId", "instanceType"):
+        if k in body:
+            cfg[k] = bool(body[k]) if k in ("enabled", "autoStitch") else str(body[k]).strip()
+    if str(body.get("apiKey") or "").strip():
+        cfg["apiKey"] = str(body["apiKey"]).strip()
+    if body.get("clearKey"):
+        cfg.pop("apiKey", None)
+    _save(cfg)
+    return web.json_response(_public(cfg))
+
+
+@PromptServer.instance.routes.post("/tj_studio_one/runninghub/submit")
+async def rh_submit(request):
+    body = await request.json()
+    cfg = _load()
+    key = cfg.get("apiKey")
+    if not key or not cfg.get("workflowId"):
+        return web.json_response({"ok": False, "error": "Set the RunningHub API key and workflow ID in the H3 settings."})
+    try:
+        graph, ids = adapt_graph(body.get("graph") or {})
+        prefixes = {ids[n]: node["inputs"]["filename_prefix"] for n, node in graph.items()
+                    if node["class_type"] in ("VHS_VideoCombine", "SaveVideo", "SaveImage",
+                                              "SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced")}
+        async with _session(key) as s:
+            await _upload_inputs(s, key, graph)
+            payload = {"apiKey": key, "workflowId": cfg["workflowId"], "workflow": json.dumps(graph)}
+            if cfg.get("instanceType"):
+                payload["instanceType"] = cfg["instanceType"]
+            res = await _post(s, "/task/openapi/create", json=payload)
+        if res.get("code") != 0:
+            return web.json_response({"ok": False, "error": "RunningHub: %s %s" % (res.get("code"), res.get("msg"))})
+        data = res.get("data") or {}
+        return web.json_response({"ok": True, "taskId": str(data.get("taskId")), "ids": ids,
+                                  "prefixes": prefixes, "tips": str(data.get("promptTips") or "")[:2000]})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
+
+
+@PromptServer.instance.routes.post("/tj_studio_one/runninghub/poll")
+async def rh_poll(request):
+    body = await request.json()
+    key = _load().get("apiKey")
+    if not key:
+        return web.json_response({"ok": False, "error": "no API key"})
+    task = {"apiKey": key, "taskId": str(body.get("taskId"))}
+    ids, prefixes = body.get("ids") or {}, body.get("prefixes") or {}
+    try:
+        async with _session(key, 900) as s:
+            status = await _post(s, "/task/openapi/status", json=task)
+            state = status.get("data")
+            if status.get("code") != 0 or state not in ("SUCCESS", "FAILED"):
+                return web.json_response({"ok": True, "state": state if status.get("code") == 0 else "WAIT"})
+            res = await _post(s, "/task/openapi/outputs", json=task)
+            if res.get("code") != 0:
+                reason = ((res.get("data") or {}) if isinstance(res.get("data"), dict) else {}).get("failedReason") or {}
+                return web.json_response({"ok": True, "state": "FAILED", "error": "%s %s" % (
+                    reason.get("node_name", ""), reason.get("exception_message") or res.get("msg"))})
+            by_node, cost = {}, {}
+            for item in res.get("data") or []:
+                node = ids.get(str(item.get("nodeId")))
+                prefix = prefixes.get(node)
+                url = str(item.get("fileUrl") or "")
+                ext = re.sub(r"[^a-z0-9]", "", str(item.get("fileType") or "").lower()) or "bin"
+                cost = {k: item.get(k) for k in ("taskCostTime", "consumeCoins", "chargedPoint") if item.get(k)} or cost
+                if not prefix or not url.startswith("https://") or ext not in ("mp4", "png", "jpg", "jpeg", "webp", "flac", "mp3", "opus", "wav"):
+                    continue
+                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=900)) as dl:   # no API key to the file host
+                    async with dl.get(url) as r:
+                        r.raise_for_status()
+                        data = await r.read()
+                path, name, subfolder = _next_path(prefix, ext)
+                with open(path, "wb") as f:
+                    f.write(data)
+                by_node.setdefault(node, {}).setdefault("gifs" if ext == "mp4" else "audio" if ext in ("flac", "mp3", "opus", "wav") else "images", []).append(
+                    {"filename": name, "subfolder": subfolder, "type": "output"})
+        return web.json_response({"ok": True, "state": "SUCCESS", "byNode": by_node, "cost": cost})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
+
+
+@PromptServer.instance.routes.post("/tj_studio_one/runninghub/cancel")
+async def rh_cancel(request):
+    body = await request.json()
+    key = _load().get("apiKey")
+    if not key:
+        return web.json_response({"ok": False})
+    try:
+        async with _session(key, 60) as s:
+            res = await _post(s, "/task/openapi/cancel", json={"apiKey": key, "taskId": str(body.get("taskId"))})
+        return web.json_response({"ok": res.get("code") == 0, "error": res.get("msg")})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})

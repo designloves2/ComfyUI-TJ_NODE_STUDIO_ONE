@@ -176,6 +176,12 @@
 
 ---
 
+## ☁ RunningHub backend (test)
+
+Generate on [RunningHub](https://www.runninghub.ai) instead of your own GPU: H3 video, the eight image nodes and MusicMaker.
+Enter your API key and a workflow ID once, then click the **backend** line above Generate.
+Setup guide (upload a workflow, find its ID): [workflows/runninghub/README.md](workflows/runninghub/README.md). RunningHub charges points per run.
+
 ## ⚠️ 설치 후 필수 단계 — 의존성 노드 설치
 ## ⚠️ Required step after install — install the dependency nodes
 

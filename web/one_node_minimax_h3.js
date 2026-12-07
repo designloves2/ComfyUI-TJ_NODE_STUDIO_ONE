@@ -64,6 +64,7 @@ import { reflib } from "./shared/reflib_api.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
 import { normalizeRefMod, refModAvailable, refModNames, listRefMods, tokensOf, REFMOD_MAX_SLOTS, REFMOD_REPO } from "./minimax/refmod.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
+import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled } from "./minimax/runninghub.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
 import { resolvePipeOverrides, applyOverridesTemp } from "./shared/promptdb_pipe.js";
@@ -489,7 +490,15 @@ app.registerExtension({
           showPopup("Added as a reference image in Reference to Image.", false);
         } catch (e) { showPopup(e?.message || String(e), true); }
       });
-      previewBox.append(placeholder, frDetectBanner, fvsrBanner, hiresBanner, busyBackdrop, busyBanner, previewImg, previewVid, resultVid, badge, fsBtn, compareBtn, sendR2iBtn);
+      // RunningHub renders send no live frames, so the whole preview says what is going on.
+      const rhBanner = el("div", { style: {
+        display: "none", position: "absolute", inset: "0", zIndex: "5", pointerEvents: "none",
+        alignItems: "center", justifyContent: "center", textAlign: "center", whiteSpace: "pre-line",
+        background: "rgba(0,0,0,0.82)", color: "#fff", padding: "0 16px",
+        fontSize: "26px", fontWeight: "700", lineHeight: "1.6",
+      }});
+      const showRh = (text) => { rhBanner.textContent = text || ""; rhBanner.style.display = text ? "flex" : "none"; };
+      previewBox.append(placeholder, frDetectBanner, fvsrBanner, hiresBanner, busyBackdrop, busyBanner, previewImg, previewVid, resultVid, rhBanner, badge, fsBtn, compareBtn, sendR2iBtn);
       // wheel = zoom · left-drag = pan · double-click = fit (shared/pan_zoom.js) — on still images (Image Generator results / live preview)
       attachPanZoom(previewBox, () => [previewImg], { enabled: () => previewImg.style.display === "block" });
 
@@ -6348,6 +6357,7 @@ app.registerExtension({
           if (!proceed) return;
         }
         stopRequested = true;
+        await rhCancel();
         await interrupt();
         setStatus("Stopping after the current clip…");
       });
@@ -6416,6 +6426,32 @@ app.registerExtension({
       }});
       imgPreviewBtn.addEventListener("click", () => runImageGen({ final: false }));
       seedGenWrap.appendChild(imgPreviewBtn);
+      // Where Generate runs, always visible above the button (only the video modes can use RunningHub).
+      const backendLine = el("div", { style: { fontSize: "11px", fontWeight: "700", textAlign: "center",
+        padding: "4px 6px", borderRadius: "6px", border: `1px solid ${C.border}`, flexShrink: "0" } });
+      const showBackend = async () => {
+        const c = await rhConfig();
+        const rh = c.enabled && ["t2v", "firstlast", "reference"].includes(state.generationMode);
+        const canToggle = ["t2v", "firstlast", "reference"].includes(state.generationMode);
+        backendLine.textContent = (rh ? "☁ 백엔드: RunningHub (포인트 차감)" : "🖥 백엔드: 로컬 GPU") + (canToggle ? "  ⇄" : "");
+        backendLine.style.cursor = canToggle ? "pointer" : "default";
+        backendLine.title = canToggle ? "클릭하면 로컬 GPU ↔ RunningHub 전환" : "이 모드는 로컬 GPU에서만 실행됩니다";
+        backendLine.style.background = rh ? "#c96a00" : "transparent";
+        backendLine.style.color = rh ? "#fff" : C.muted;
+      };
+      backendLine.addEventListener("click", async () => {
+        if (!["t2v", "firstlast", "reference"].includes(state.generationMode)) return;
+        const c = await rhConfig();
+        if (!c.enabled && (!c.hasKey || !c.workflowId)) {
+          showPopup("⚙ 설정 → Output 탭에서 RunningHub API Key와 Workflow ID를 먼저 입력하세요.", true);
+          return;
+        }
+        await rhSetEnabled(!c.enabled);
+      });
+      window.addEventListener("tj-rh-changed", showBackend);
+      root.addEventListener("click", () => setTimeout(showBackend, 50));
+      showBackend();
+      seedGenWrap.appendChild(backendLine);
       seedGenWrap.appendChild(row([genBtn, stopBtn, nextGenBtn, queueListBtn]));
 
       // ── Queued-runs popup ──────────────────────────────────────────────────
@@ -7166,6 +7202,7 @@ app.registerExtension({
             : (rs.generationMode === "reference" ? null : (rs.firstFrameImage || null));
           let prevCheckpointName = resume ? resume.prevCheckpointName : null;   // One-Take: previous clip's saved latent, loaded fresh each queue submission
           const clipTimes = [];
+          let stitchedName = "";
           const startPos = resume ? resume.pos : 0;
 
           // Snapshot enough to continue this exact run from `pos` after a reload. Cleared
@@ -7181,38 +7218,14 @@ app.registerExtension({
           }
           if (!resume) saveRelay(0);
 
-          for (let pos = startPos; pos < active.length; pos++) {
-            if (stopRequested) { setStatus(`Stopped after ${pos - startPos} clip(s).`); break; }
-            const i = active[pos].i;   // original prompt index — drives seed, filenames, audio-lock offset
-            curClip = pos + 1;
-            const clipStart = Date.now();
-            setStatus(`Clip ${curClip}/${totClip} (prompt ${i + 1}) · building graph…`);
-            badge.style.display = "block";
-            badge.textContent = `● CLIP ${curClip}/${totClip}`;
-
-            // Continuity decides what a clip after the first inherits. The first *active*
-            // clip is always rendered by whatever mode the run is in — "first" here means
-            // first in the on/off filtered sequence, not prompt index 0, so resuming a run
-            // from clip 11 renders clip 11 in the run's base mode rather than FL2VA.
-            //
-            //   Last Frame Chain — the previous clip's ending becomes this clip's first
-            //     frame. Only FL2VA takes a first frame (Ref2VA has none, and measuring a
-            //     run showed that passing the frame as a reference image does nothing),
-            //     so a chained clip is rendered by FL2VA whatever the run started as.
-            //   Reference — offered in Reference mode only, since a text-only run has
-            //     nothing to reference. The mode carries on unchanged, every clip
-            //     re-using the same reference images.
-            //   None — nothing is handed between clips: no frame, and each clip is made
-            //     from its prompt on the run's own model.
-            //
-            // Across all three the shared part of the prompt still reaches every clip,
-            // which is what keeps a run looking like one piece.
+          // What one clip renders with. `chain` is the previous clip's last frame (Last Frame Chain only).
+          function clipSetup(pos, i, chain) {
             const isRef = rs.generationMode === "reference";
             const libFrames = flLibrarySource(rs);   // First/Last from the Asset Library: file frames stay out
             let firstFrame = (isRef || libFrames) ? null : (rs.firstFrameImage || null);
             let refImages  = rs.refImages || [];
-            const continued = pos > 0 && rs.continuityMode === "lastframe" && !!chainFrame;
-            if (pos > 0) firstFrame = continued ? chainFrame : null;
+            const continued = pos > 0 && rs.continuityMode === "lastframe" && !!chain;
+            if (pos > 0) firstFrame = continued ? chain : null;
             if (continued) refImages = [];   // FL2VA takes no reference images
 
             // Per-prompt first-image override (A3) beats the continuity default outright.
@@ -7250,6 +7263,77 @@ app.registerExtension({
               clipState.refVideos      = assets.refVideos;
               clipState.refAudios      = assets.refAudios;
             }
+            return { libFrames, firstFrame, refImages, continued, overridden, modeForClip, clipState };
+          }
+
+          // RunningHub runs up to 5 tasks at once. Clips that take nothing from the previous one are all sent
+          // up front; Last Frame Chain / One-Take need the previous result, so those stay one at a time.
+          const rhOn = (await rhConfig()).enabled;
+          let rhJobs = null;
+          if (rhOn && !resume && active.length > 1 && !["lastframe", "onetake"].includes(rs.continuityMode)) {
+            let busy = 0, done = 0;
+            const waiting = [], t0 = Date.now();
+            const slot = async () => { while (busy >= 5) await new Promise(r => waiting.push(r)); busy++; };
+            const free = () => { busy--; waiting.shift()?.(); };
+            const report = () => {
+              const s = Math.round((Date.now() - t0) / 1000);
+              const lines = [`${active.length}개 클립 동시 생성 중입니다`,
+                `완료 ${done}/${active.length} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`];
+              showRh(["RunningHub", ...lines].join("\n")); setStatus(`RunningHub · ${lines.join(" · ")}`);
+            };
+            rhReset();
+            rhJobs = active.map(({ i }, pos) => {
+              const c = clipSetup(pos, i, null);
+              const restoreOv = pipeOv ? applyOverridesTemp(c.clipState, pipeOv.overrides) : null;
+              let graph;
+              try {
+                graph = buildClipGraph(c.clipState, ctx.availability, {
+                  nodeId: self.id, promptText: promptForClip(i, rs), seed: seedForClip(i, rs),
+                  firstFrame: c.firstFrame, lastFrame: (pos === active.length - 1 && !c.libFrames) ? (rs.lastFrameImage || null) : null,
+                  refImages: c.refImages, clipIndex: i, saveLastFrame: true, saveTailPreviews: false,
+                }).graph;
+              } finally { restoreOv?.(); }
+              const job = (async () => {
+                await slot();
+                try {
+                  if (stopRequested) throw new Error("cancelled");
+                  const r = await rhRun(graph, { onStatus: report });
+                  done++; report();
+                  return r;
+                } finally { free(); }
+              })();
+              job.catch(() => {});   // awaited in order below; a later failure must not go unhandled
+              return job;
+            });
+          }
+
+          for (let pos = startPos; pos < active.length; pos++) {
+            if (stopRequested) { setStatus(`Stopped after ${pos - startPos} clip(s).`); break; }
+            const i = active[pos].i;   // original prompt index — drives seed, filenames, audio-lock offset
+            curClip = pos + 1;
+            const clipStart = Date.now();
+            setStatus(`Clip ${curClip}/${totClip} (prompt ${i + 1}) · building graph…`);
+            badge.style.display = "block";
+            badge.textContent = `● CLIP ${curClip}/${totClip}`;
+
+            // Continuity decides what a clip after the first inherits. The first *active*
+            // clip is always rendered by whatever mode the run is in — "first" here means
+            // first in the on/off filtered sequence, not prompt index 0, so resuming a run
+            // from clip 11 renders clip 11 in the run's base mode rather than FL2VA.
+            //
+            //   Last Frame Chain — the previous clip's ending becomes this clip's first
+            //     frame. Only FL2VA takes a first frame (Ref2VA has none, and measuring a
+            //     run showed that passing the frame as a reference image does nothing),
+            //     so a chained clip is rendered by FL2VA whatever the run started as.
+            //   Reference — offered in Reference mode only, since a text-only run has
+            //     nothing to reference. The mode carries on unchanged, every clip
+            //     re-using the same reference images.
+            //   None — nothing is handed between clips: no frame, and each clip is made
+            //     from its prompt on the run's own model.
+            //
+            // Across all three the shared part of the prompt still reaches every clip,
+            // which is what keeps a run looking like one piece.
+            const { libFrames, firstFrame, refImages, continued, overridden, modeForClip, clipState } = clipSetup(pos, i, chainFrame);
             const restore = pipeOv ? applyOverridesTemp(clipState, pipeOv.overrides) : null;
             // One-Take: a checkpoint name unique to this node instance + prompt index, so
             // two MiniMax H3 nodes on the same canvas (or a re-run over old prompt indices)
@@ -7317,11 +7401,18 @@ app.registerExtension({
               // recorded while it happens and saved with the clip.
               mem = watchMemory();
               try {
-                res = await queuePrompt(built.graph, {
+                if (rhJobs) res = await rhJobs[pos].catch(async (e) => { await rhCancel(); throw e; });
+                else if (rhOn) {
+                  rhReset();
+                  res = await rhRun(built.graph, { onStatus: (t) => {
+                    setStatus(`Clip ${curClip}/${totClip} · ${t}`);
+                    showRh([`Clip ${curClip}/${totClip}`, "RunningHub", t.replace("RunningHub · ", "")].join("\n"));
+                  } });
+                } else res = await queuePrompt(built.graph, {
                   onProgress: onClipProgress,
                   samplerNode: progressNodes,
                 });
-              } finally { mem.stop(); }
+              } finally { mem.stop(); if (!rhJobs || pos === active.length - 1) showRh(""); }
             }
             fvsrBanner.style.display = "none"; hiresBanner.style.display = "none";
             if (isOneTake) prevCheckpointName = checkpointName;
@@ -7446,6 +7537,26 @@ app.registerExtension({
           // a plain concat would visibly repeat that stretch. Auto-stitch with that overlap
           // trimmed on a completed run — a stopped run still leaves the per-clip files and
           // checkpoints alone so resuming from A3's override still works.
+          // RunningHub runs are joined too: clipRecords is filled in prompt order whatever order the tasks finished in.
+          if (rhOn && (await rhConfig()).autoStitch && rs.continuityMode !== "onetake" && !stopRequested
+              && clipRecords.length > 1 && clipRecords.length === active.length) {
+            setStatus(`Stitching ${clipRecords.length} clips in prompt order…`);
+            try {
+              const folder = (rs.saveSubfolder || SUBFOLDER).replace(/\\/g, "/");
+              // a chained clip starts on the previous clip's last frame, so that one frame is dropped at each join
+              const overlap = rs.continuityMode === "lastframe" ? 1 / FPS : null;
+              const out = await stitchClips(clipRecords, `${folder}/${rs.filenamePrefix || "MMH3"}_full`, null, overlap, null);
+              const total = active.reduce((sum, { i }) => sum + clipSecondsFor(rs, i), 0) - (overlap || 0) * (clipRecords.length - 1);
+              const meta = metaForVideo(active.map(({ i }) => promptForClip(i, rs)).join("\n\n"),
+                { clips: clipRecords.length, stitched: true, frames: null, durationSeconds: total,
+                  prompts: active.map(({ i }) => promptText(rs.prompts?.[i])) }, rs);
+              await reconcileGeometry(meta, { filename: out.filename, subfolder: out.subfolder || "" });
+              saveMeta(out.filename, out.subfolder || "", meta);
+              showResultVideo(`/view?filename=${encodeURIComponent(out.filename)}&subfolder=${encodeURIComponent(out.subfolder || "")}&type=output&t=${Date.now()}`, { final: true });
+              stitchedName = out.filename;
+            } catch (e) { showPopup(`Stitch failed: ${e?.message || e}`, true); }
+          }
+
           if (rs.continuityMode === "onetake" && rs.oneTakeAutoStitch !== false
               && !stopRequested && clipRecords.length > 1) {
             const overlapSec = framesToSeconds(alignFrameCount(ONE_TAKE_OVERLAP_FRAMES));
@@ -7517,7 +7628,7 @@ app.registerExtension({
             }
           } else if (clipRecords.length) {
             setStatus(stopRequested ? `Stopped — ${clipRecords.length} clip(s) saved.`
-                                    : `Done — ${clipRecords.length} clip(s) saved.`);
+                                    : `Done — ${clipRecords.length} clip(s) saved.${stitchedName ? ` Stitched → ${stitchedName}` : ""}`);
           }
 
           // Nothing left to resume — a fresh Generate click should never think it's

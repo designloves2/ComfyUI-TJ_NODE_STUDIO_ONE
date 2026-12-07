@@ -1,0 +1,190 @@
+{
+  "MM:unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "MinimaxH3\\minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "MM:sigma_shift": {
+    "class_type": "MiniMaxH3SigmaShift",
+    "inputs": {
+      "model": [
+        "MM:unet",
+        0
+      ],
+      "shift_video": 12,
+      "shift_audio": 3
+    }
+  },
+  "MM:pdd_acc": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "MM:sigma_shift",
+        0
+      ],
+      "lora_name": "MinimaxH3\\Turbo_LoRA\\MiniMax-H3-Ref2VA-Acc-8Step_pruned_comfy.safetensors",
+      "strength_model": 1
+    }
+  },
+  "MM:clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "MinimaxH3\\qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+      "type": "minimax",
+      "device": "default"
+    }
+  },
+  "MM:vae_video": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+    }
+  },
+  "MM:vae_audio": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    }
+  },
+  "MM:ref_0": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "133531887.jpeg"
+    }
+  },
+  "MM:cond": {
+    "class_type": "MiniMaxH3ReferenceToVideo",
+    "inputs": {
+      "clip": [
+        "MM:clip",
+        0
+      ],
+      "vae": [
+        "MM:vae_video",
+        0
+      ],
+      "audio_vae": [
+        "MM:vae_audio",
+        0
+      ],
+      "prompt": "A woman from <Picture 1> walks through a neon lit street at night, slow tracking shot.",
+      "width": 544,
+      "height": 928,
+      "length": 124,
+      "ref_image_size": "match",
+      "ref_images.ref_image_0": [
+        "MM:ref_0",
+        0
+      ]
+    }
+  },
+  "MM:noise": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 12345
+    }
+  },
+  "MM:sampler_sel": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "MM:scheduler": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "MM:pdd_acc",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 8,
+      "denoise": 1
+    }
+  },
+  "MM:guider": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "MM:pdd_acc",
+        0
+      ],
+      "conditioning": [
+        "MM:cond",
+        0
+      ]
+    }
+  },
+  "MM:sampler": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "MM:noise",
+        0
+      ],
+      "guider": [
+        "MM:guider",
+        0
+      ],
+      "sampler": [
+        "MM:sampler_sel",
+        0
+      ],
+      "sigmas": [
+        "MM:scheduler",
+        0
+      ],
+      "latent_image": [
+        "MM:cond",
+        1
+      ]
+    }
+  },
+  "MM:decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "MM:sampler",
+        0
+      ],
+      "vae": [
+        "MM:vae_video",
+        0
+      ]
+    }
+  },
+  "MM:decode_audio": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": [
+        "MM:sampler",
+        0
+      ],
+      "vae": [
+        "MM:vae_audio",
+        0
+      ]
+    }
+  },
+  "MM:save_video": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": [
+        "MM:decode",
+        0
+      ],
+      "audio": [
+        "MM:decode_audio",
+        0
+      ],
+      "frame_rate": 24,
+      "loop_count": 0,
+      "filename_prefix": "rh_test/RH_TEST_clip001",
+      "format": "video/nvenc_h264-mp4",
+      "pingpong": false,
+      "save_output": true
+    }
+  }
+}

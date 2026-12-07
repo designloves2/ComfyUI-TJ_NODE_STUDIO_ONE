@@ -1,0 +1,45 @@
+{
+  "1": {
+    "class_type": "VOSR2ModelLoader",
+    "inputs": {
+      "model": "VOSR2",
+      "dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "input_image.png"
+    }
+  },
+  "3": {
+    "class_type": "VOSR2Upscale",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "image": [
+        "2",
+        0
+      ],
+      "upscale": 4,
+      "seed": 12345,
+      "color_alignment": "wavelet",
+      "tile_size": 512,
+      "tile_overlap": 32,
+      "vae_tile_size": 1024,
+      "vae_tile_overlap": 32
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "one_anima/Anima_up"
+    }
+  }
+}

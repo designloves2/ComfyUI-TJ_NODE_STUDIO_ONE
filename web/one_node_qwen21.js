@@ -48,6 +48,7 @@ import { registerModelRefresh } from "./shared/model_refresh.js";
 import { mountFolderSequence } from "./shared/folder_sequence.js";
 import { mountPreviewBg } from "./shared/preview_bg.js";
 import { fullscreenOverlay } from "./shared/fullscreen_overlay.js";
+import { createRhImage } from "./shared/runninghub_image.js";
 
 // ── Layout (same constants pattern as 2511) ────────────────────────────────────
 const TOPBAR_H    = 40;
@@ -454,6 +455,7 @@ app.registerExtension({
       const genBtn = button("▶ Generate", null, "primary"); genBtn.style.cssText += "width:100%;padding:11px;font-size:13px;";
       const stopBtn = button("■ Stop", async () => { running=false; await interrupt(); genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); });
       seedGenWrap.appendChild(row([genBtn, stopBtn]));
+      const rh = createRhImage("qwen21", { previewBox, genBtn, stopBtn, popup: showPopup });
 
       // ── Mode mounts ──────────────────────────────────────────────────────
       function mountT2I(container){
@@ -1107,13 +1109,14 @@ app.registerExtension({
           const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try { prompt = await modeHandle.getGraph(); } finally { _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
-          await addLivePreview(prompt, self.id);
+          if (!rh.isOn()) await addLivePreview(prompt, self.id);
         }
         catch (err) { report(`Build error: ${err.message}`); modeHandle?.afterGenerate?.(); running=false; genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); return; }
 
         try {
           genBtn.textContent = "⏳ Running…";
-          const result = await queuePrompt(prompt);
+          genBtn.textContent = "Generating…";
+          const result = rh.isOn() ? await rh.run(prompt) : await queuePrompt(prompt);
           const im = result?.output?.images?.[0];
           if (im) { showResult(im); if (state.outputMode !== "preview") await saveMeta(im.filename, im.subfolder||"", {...state, mode: state.mode, ...(cameraMeta || {}) }); }
         } catch (err) {

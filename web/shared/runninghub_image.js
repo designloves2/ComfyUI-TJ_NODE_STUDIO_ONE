@@ -1,0 +1,111 @@
+// Image nodes: run Generate on RunningHub instead of the local GPU. On/off is kept per node;
+// the API key and workflow ID are the shared ones (entered in the H3 settings, Output tab).
+import { rhConfig, rhRun } from "../minimax/runninghub.js";
+
+// Local file name -> the name the same model has on RunningHub, typed by the user when a run is refused.
+const ALIAS = "tj_rh_model_names";
+const aliases = () => { try { return JSON.parse(localStorage.getItem(ALIAS) || "{}"); } catch { return {}; } };
+const baseName = (v) => v.replaceAll("\\", "/").split("/").pop();
+
+function askName(previewBox, missing) {
+  return new Promise((resolve) => {
+    const box = document.createElement("div");
+    box.style.cssText = "position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center;" +
+      "justify-content:center;padding:20px;background:rgba(0,0,0,0.92);color:#fff;font-size:13px;text-align:center;white-space:pre-line;";
+    const text = document.createElement("div");
+    text.textContent = ["RunningHub에 이 파일이 없습니다:", missing, "",
+      "RunningHub에 있는 같은 모델의 파일 이름을 적어 주세요 (기억해 둡니다)."].join("\n");
+    const input = document.createElement("input");
+    input.style.cssText = "width:90%;padding:6px;background:#222;color:#fff;border:1px solid #666;border-radius:4px;";
+    input.addEventListener("keydown", (e) => e.stopPropagation());
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;";
+    const done = (v) => { box.remove(); resolve(v); };
+    for (const [label, fn] of [["저장하고 다시 실행", () => done(input.value.trim())], ["취소", () => done("")]]) {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.style.cssText = "padding:6px 14px;cursor:pointer;";
+      b.onclick = fn;
+      row.appendChild(b);
+    }
+    box.append(text, input, row);
+    previewBox.appendChild(box);
+  });
+}
+
+/** rhRun with the user's file names; asks for a name when RunningHub does not have a file. `box` shows the question. */
+export async function rhRunNamed(graph, box, opts) {
+  const g = JSON.parse(JSON.stringify(graph));
+  const named = aliases();
+  for (const n of Object.values(g))
+    for (const [k, v] of Object.entries(n.inputs))
+      if (typeof v === "string" && named[baseName(v)]) n.inputs[k] = named[baseName(v)];
+  try {
+    return await rhRun(g, opts);
+  } catch (e) {
+    // three wordings: refused at submit (list / checkpoint) or failed while loading
+    const missing = String(e.message).match(
+      /_name\d?: '([^']+\.(?:safetensors|ckpt|gguf|pt|pth))' not in|Model not found in [^:]+: ([^"\\]+?\.(?:safetensors|ckpt|gguf|pt|pth))|with filename '([^']+)' not found/
+    )?.slice(1).find(Boolean);
+    if (!missing || opts?.job?.cancelled) throw e;
+    const name = await askName(box, missing);
+    if (!name) throw new Error("cancelled");
+    localStorage.setItem(ALIAS, JSON.stringify({ ...aliases(), [baseName(missing)]: name }));
+    return rhRunNamed(graph, box, opts);
+  }
+}
+
+/** The "backend: local / RunningHub" line, on/off kept per node. */
+export function rhSwitch(nodeKey, popup) {
+  const store = "tj_rh_" + nodeKey;
+  const isOn = () => localStorage.getItem(store) === "1";
+  const line = document.createElement("div");
+  line.style.cssText = "cursor:pointer;font-size:11px;text-align:center;padding:2px;user-select:none;";
+  const paint = () => {
+    line.textContent = isOn() ? "☁ 백엔드: RunningHub (포인트 차감) ⇄" : "🖥 백엔드: 로컬 GPU ⇄";
+    line.style.color = isOn() ? "#ffb347" : "#9aa0a6";
+  };
+  line.onclick = async () => {
+    if (!isOn()) {
+      const c = await rhConfig();
+      if (!c.hasKey || !c.workflowId) { popup("RunningHub API Key와 Workflow ID를 먼저 입력하세요 (H3 ONE STUDIO 설정 → Output 탭)."); return; }
+    }
+    localStorage.setItem(store, isOn() ? "0" : "1");
+    paint();
+  };
+  paint();
+  return { line, isOn };
+}
+
+export function createRhImage(nodeKey, { previewBox, genBtn, stopBtn, popup }) {
+  const { line, isOn } = rhSwitch(nodeKey, popup);
+  let job = null;
+  queueMicrotask(() => genBtn.parentElement?.before(line));   // after the node has placed its buttons
+  stopBtn?.addEventListener("click", () => job?.cancel());
+
+  const banner = document.createElement("div");
+  banner.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;" +
+    "padding:16px;background:rgba(0,0,0,0.82);color:#fff;font-size:26px;font-weight:700;z-index:20;white-space:pre-line;";
+
+  /** Same result shape as the node's queuePrompt(): { output: { images } }. */
+  async function run(graph) {
+    const g = JSON.parse(JSON.stringify(graph));
+    // "preview only" output has no file prefix, so it is saved to its own folder to be able to fetch it
+    const local = Object.values(g).map((n) => n.class_type).filter((t) => t.startsWith("TJ_") && t !== "TJ_FreeTextEncoderVRAM");
+    if (local.length) throw new Error(`RunningHub에 없는 이 PC 전용 노드입니다: ${[...new Set(local)].join(", ")} (Enhance 옵션을 끄거나 GGUF 대신 safetensors 모델을 고르세요)`);
+    const saves = Object.values(g).some((n) => n.class_type === "SaveImage");
+    for (const n of Object.values(g))
+      if (!saves && n.class_type === "PreviewImage") { n.class_type = "SaveImage"; n.inputs.filename_prefix = "runninghub_preview/RH"; }
+    job = { cancelled: false, taskId: null, cancel: null };
+    const mine = job;
+    mine.cancel = () => { mine.cancelled = true; };
+    try {
+      const { byNode } = await rhRunNamed(g, previewBox, { job: mine, onStatus: (text) => {
+        banner.textContent = text.replace(" · ", "\n");
+        if (banner.parentNode !== previewBox) previewBox.appendChild(banner);
+      } });
+      return { output: { images: Object.values(byNode).flatMap((o) => o.images || []) } };
+    } finally { banner.remove(); if (job === mine) job = null; }
+  }
+  return { isOn, run };
+}

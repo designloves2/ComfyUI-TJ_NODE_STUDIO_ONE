@@ -141,9 +141,9 @@ export function historyButton(like, node, onPick) {
 }
 
 /** Settings row: how many prompts to keep + clear everything. */
-export function historySettingsRow(node, { text = "#dedede", muted = "#8a8a8a", bg = "#0f0f0f", border = "#333" } = {}) {
+export function historySettingsRow(node, { text = "#dedede", muted = "#8a8a8a", bg = "#0f0f0f", border = "#333", name = "" } = {}) {
   const wrap = el("div", `display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:${text};font-size:12px;`);
-  const label = el("span", "", "Prompt history — keep the last");
+  const label = el("span", "", name ? `Prompt history (${name}) — keep the last` : "Prompt history — keep the last");
   const num = el("input", `width:64px;background:${bg};color:${text};border:1px solid ${border};border-radius:6px;padding:4px 6px;font-size:12px;font-family:inherit;`);
   num.type = "number"; num.min = "1"; num.max = "1000"; num.value = String(getMax(node));
   num.addEventListener("change", () => { num.value = String(setMax(node, num.value)); trimHistory(node).catch(() => {}); });

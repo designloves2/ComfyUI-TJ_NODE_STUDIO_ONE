@@ -30,6 +30,7 @@ import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { attachPanZoom, createCompareView } from "../shared/pan_zoom.js";
 import { createImagePromptBilingual } from "../shared/bilingual_image.js";
 import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
+import { createRhImage } from "../shared/runninghub_image.js";
 
 // ── Layout ────────────────────────────────────────────────────────────────
 const TOPBAR_H   = 40;
@@ -562,6 +563,7 @@ app.registerExtension({
       const genRow=el("div",{style:{display:"flex",flexDirection:"column",gap:"4px"}});
       genRow.appendChild(row([genBtn,stopBtn]));
       seedRow.appendChild(genRow);
+      const rh=createRhImage("zimage",{previewBox,genBtn,stopBtn,popup:showPopup});
 
       // live sampling frames (ModelPreviewOverrideKJ) paint over the box until the final image replaces them
       const stopLive = listenLivePreview(self, (url, step, total) => {
@@ -648,8 +650,9 @@ app.registerExtension({
           const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try{ graph=modeHandle.getGraph(); } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(graph, state);
-          await addLivePreview(graph, self.id);
-          const result=await queuePrompt(graph,{onProgress:()=>{}});
+          if(!rh.isOn()) await addLivePreview(graph, self.id);
+          genBtn.textContent="Generating…";
+          const result=rh.isOn() ? await rh.run(graph) : await queuePrompt(graph,{onProgress:()=>{}});
           const imgs=result?.output?.images;
           if(!imgs?.length) throw new Error("No output images returned.");
           ctx.showResult(imgs[0],originalURL);

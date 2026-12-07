@@ -33,6 +33,13 @@ except Exception as _e:
     import logging
     logging.warning("[TJ_STUDIO_ONE] RefMod routes not installed: %s", _e)
 
+# Run H3 clips on RunningHub (optional, test).
+try:
+    from . import runninghub_backend  # noqa: F401
+except Exception as _e:
+    import logging
+    logging.warning("[TJ_STUDIO_ONE] RunningHub routes not installed: %s", _e)
+
 # A local LLM and a generation never share the GPU (llm_gpu_gate.py).
 try:
     from .llm_gpu_gate import install as _install_llm_gpu_gate

@@ -25,6 +25,7 @@ import { openGalleryTools } from "./shared/gallery_tools.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 import { registerModelRefresh } from "./shared/model_refresh.js";
 import { recordPrompt, markMachine, unmark, historyButton, historySettingsRow } from "./shared/prompt_history.js";
+import { rhSwitch, rhRunNamed } from "./shared/runninghub_image.js";
 
 // The same outer node size as every ONE STUDIO node (node_size.js); the UI fills what is left after the node body's
 // margin and the one slot row.
@@ -813,6 +814,7 @@ app.registerExtension({
 
       // ── compose panel ──────────────────────────────────────────────────────
       const genBtn = el("button", { className: "mmm-go", text: "▶ Generate", onclick: () => enqueueGen() });
+      const rhMusic = rhSwitch("music", (msg) => alert(msg));
       const stopBtn = el("button", { className: "mmm-stop", text: "■ Stop", title: "Stop the current run and clear the queue", onclick: () => stopQueue() });
       const statusEl = el("div", { className: "mmm-status" });
       let lyricsTA, styleTA, lyricsWrap, styleWrap;
@@ -1443,6 +1445,7 @@ app.registerExtension({
         composeFixed.appendChild(seedRow);
         const genRow = el("div", { style: { display: "flex", gap: "6px" }});
         genRow.append(genBtn, stopBtn);
+        composeFixed.appendChild(rhMusic.line);
         composeFixed.appendChild(genRow);
         const agentBtn = el("button", {
           text: "⬇ job.json",
@@ -1597,6 +1600,41 @@ app.registerExtension({
 
         // 3) submit the music graph
         job.stage = "Queued…"; job.pct = 0; paintJob(job);
+        const finish = async (outputs) => {
+          let audio = null;
+          for (const nid of Object.keys(outputs)) { const a = outputs[nid].audio || outputs[nid].audios; if (Array.isArray(a) && a.length) { audio = a[0]; break; } }
+          if (!audio) throw new Error("No audio output");
+
+          job.stage = "Finishing…"; job.pct = 100; paintJob(job);
+          if (!st.titleTouched || !meta.title) {
+            meta.title = "";
+            // the audio already exists — a title-LLM failure must not fail the job
+            let tt = "";
+            try { tt = await llmOnce("title", st.caption || st.captionBrief || "", { lyrics: st.lyrics || "" }); } catch {}
+            const c = cleanTitle(tt);
+            meta.title = (c && c !== "Untitled") ? c : (cleanTitle(st.lyrics || st.caption || "") || "Untitled");
+          }
+          meta.seed = seedUsed;
+          await jpost("/save_meta", { filename: audio.filename, subfolder: audio.subfolder || SUB(), meta });
+          await jpost("/set_last_audio", { unique_id: String(self.id), audio });
+          job.done = true;
+          genQueue = genQueue.filter(j => j !== job);
+          const stillPending = genQueue.filter(j => !j.done && !j.err).length;
+          statusEl.textContent = stillPending ? stillPending + " in queue" : "Done ✓";
+          const wasIdle = audioEl.paused || !audioEl.src;
+          await loadPlaylist();
+          if (wasIdle && !stillPending) playIndex(0);
+        };
+        if (rhMusic.isOn()) {
+          try {
+            const { byNode } = await rhRunNamed(graph, composeFixed.parentElement, {
+              job: { get cancelled() { return !genQueue.includes(job); } },   // Stop empties the queue
+              onStatus: (text) => { job.stage = text; paintJob(job); },
+            });
+            await finish(byNode);
+          } catch (e) { if (e.message !== "cancelled") throw e; }
+          return;
+        }
         const res = await submitPrompt(graph, `MusicMaker · ${job.title}`);
         if (res.error || (res.node_errors && Object.keys(res.node_errors).length)) {
           throw new Error(res.error?.message || JSON.stringify(res.node_errors || res.error));
@@ -1638,29 +1676,7 @@ app.registerExtension({
             if (s.completed || s.status_str === "success") outputs = e.outputs;
           }
           if (!outputs) throw new Error("Timed out");
-          let audio = null;
-          for (const nid of Object.keys(outputs)) { const a = outputs[nid].audio || outputs[nid].audios; if (Array.isArray(a) && a.length) { audio = a[0]; break; } }
-          if (!audio) throw new Error("No audio output");
-
-          job.stage = "Finishing…"; job.pct = 100; paintJob(job);
-          if (!st.titleTouched || !meta.title) {
-            meta.title = "";
-            // the audio already exists — a title-LLM failure must not fail the job
-            let tt = "";
-            try { tt = await llmOnce("title", st.caption || st.captionBrief || "", { lyrics: st.lyrics || "" }); } catch {}
-            const c = cleanTitle(tt);
-            meta.title = (c && c !== "Untitled") ? c : (cleanTitle(st.lyrics || st.caption || "") || "Untitled");
-          }
-          meta.seed = seedUsed;
-          await jpost("/save_meta", { filename: audio.filename, subfolder: audio.subfolder || SUB(), meta });
-          await jpost("/set_last_audio", { unique_id: String(self.id), audio });
-          job.done = true;
-          genQueue = genQueue.filter(j => j !== job);
-          const stillPending = genQueue.filter(j => !j.done && !j.err).length;
-          statusEl.textContent = stillPending ? stillPending + " in queue" : "Done ✓";
-          const wasIdle = audioEl.paused || !audioEl.src;
-          await loadPlaylist();
-          if (wasIdle && !stillPending) playIndex(0);
+          await finish(outputs);
         } finally {
           api.removeEventListener("progress", onProg);
           api.removeEventListener("executing", onExec);
@@ -1943,6 +1959,10 @@ app.registerExtension({
         };
         const g = kb.buildT2IGraph ? kb.buildT2IGraph(kstate) : (kb.default ? kb.default(kstate) : null);
         if (!g) return null;
+        if (rhMusic.isOn()) {
+          const { byNode } = await rhRunNamed(g.graph || g, composeFixed.parentElement, { job: { cancelled: false } });
+          return Object.values(byNode).flatMap(o => o.images || [])[0]?.filename || null;
+        }
         const r = await submitPrompt(g.graph || g, "MusicMaker · cover art");
         const pid = r.prompt_id;
         console.info(`[MusicMaker] queued cover prompt ${pid}`);

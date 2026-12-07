@@ -25,6 +25,7 @@ import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { attachPanZoom, createCompareView } from "../shared/pan_zoom.js";
 import { createImagePromptBilingual } from "../shared/bilingual_image.js";
 import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
+import { createRhImage } from "../shared/runninghub_image.js";
 
 // ── Layout ─────────────────────────────────────────────────────────────────────
 const TOPBAR_H    = 40;
@@ -513,6 +514,7 @@ app.registerExtension({
       });
       stopBtn.style.flexShrink = "0";
       seedGenWrap.appendChild(row([genBtn, stopBtn]));
+      const rh = createRhImage("sdxl", { previewBox, genBtn, stopBtn, popup: showPopup });
 
       // ── Mode rendering ────────────────────────────────────────────────────────
       function renderMode() {
@@ -607,7 +609,7 @@ app.registerExtension({
           try { prompt = modeHandle.getGraph(); if (prompt instanceof Promise) prompt = await prompt; }
           finally { _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
-          await addLivePreview(prompt, self.id);
+          if (!rh.isOn()) await addLivePreview(prompt, self.id);
         } catch(err) {
           showPopup(`Build error: ${err.message}`);
           running = false; genBtn.disabled = false; genBtn.textContent = "▶ Generate";
@@ -618,7 +620,8 @@ app.registerExtension({
 
         try {
           genBtn.textContent = "⏳ Running…";
-          const result = await queuePrompt(prompt);
+          genBtn.textContent = "Generating…";
+          const result = rh.isOn() ? await rh.run(prompt) : await queuePrompt(prompt);
           const im = result?.output?.images?.[0];
           if (im) {
             ctx.showResult(im);
