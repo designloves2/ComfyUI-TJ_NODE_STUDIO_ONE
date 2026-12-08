@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.76.5
+
+- **The Acc 8Step LoRA files are ordinary LoRAs again.** RunningHub mode no longer greys them out, refuses to send them or runs the job locally because of them. (Server restart needed.)
+
 ## v1.76.4
 
 - **RunningHub mode: generation options it cannot do are disabled** instead of moving the job to the local GPU (RefMod, One-Take, the Tiled upscaler, ReCaVSR during generation, FirstBlockCache, H3 Sparse). A run leaves them out and says so; saved values stay. Post-processing that runs entirely on this PC keeps the green dot.

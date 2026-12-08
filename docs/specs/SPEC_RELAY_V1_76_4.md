@@ -22,9 +22,7 @@
 - `BlockSparseAttention`(Model Sparse Attention, Split Sigma 마지막 스텝)은 RunningHub에서 된다. 막지 않는다.
 
 ## Acc 8Step LoRA
-- 전용 기능이 아니라 일반 LoRA 파일. `MiniMax-H3-(FL2VA|Ref2VA)-Acc-8Step` 파일은 RunningHub에서 실패하고 과금된다.
-- 점·로컬 전환 없음. LoRA 목록에서 흐리게 + ` — RunningHub에서 실패` (`web/shared/rh_models.js`).
-- 선택된 채 생성하면 서버가 전송 전에 거절한다(`check`는 `local: ""`, `submit`이 이유를 돌려줌).
+- 일반 LoRA 파일이다. 특별 취급(흐림, 점, 로컬 전환, 전송 거절)을 하지 않는다(v1.76.5, 사용자 결정).
 
 ## 점 + 로컬 실행 유지 (영상 후처리)
 Skin Retouch, Film Grain, 후처리 ReCaVSR, Latent Upscale (Use H3)와 그 Tiled, Resize의 Ratio 방식.
