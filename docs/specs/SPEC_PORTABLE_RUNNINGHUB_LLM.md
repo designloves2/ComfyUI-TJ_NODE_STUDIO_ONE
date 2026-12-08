@@ -85,6 +85,20 @@ with filename '([^']+)' not found
 - `POST …/poll {taskId, ids, prefixes}` → `{ok, state, byNode, cost, error}`
 - `POST …/cancel {taskId}` / `GET …/models[?refresh=1]` → `{ok, checked, missing}`
 
+### B-9. 그래프 파일 (`workflows/runninghub/`, 전부 API 형식이며 B-4 변환이 적용된 상태)
+| 파일 | 내용 | RunningHub 확인 |
+|---|---|---|
+| `image/*_api.json` (48개) | 이미지 8종 모드별. 목록·모델은 `image/INDEX.md` | 실행함(이상 6건은 SPEC_RUNNINGHUB.md 8절) |
+| `music/*_api.json` (3개) | MiniMax Music3, ACE-Step 1.5, YuE2 | 실행함 |
+| `h3_ref_basic_api.json`, `h3_ref_current_api.json` | H3 Reference 영상 | 실행함. Ref2VA Acc LoRA는 B-7 참고 |
+| `h3_t2v_api.json` | H3 텍스트 → 영상 | 접수 검증 통과, 이 파일로 끝까지 실행은 안 함 |
+| `h3_firstlast_api.json` | H3 첫/끝 프레임 → 영상 | 검증에서 자리표시 이미지 외 오류 없음, 실행 안 함 |
+| `h3_image_t2i_api.json` | H3 Image 생성 | 접수 검증 통과, 실행 안 함 |
+| `h3_image_ref2i_api.json` | H3 Image 참조 편집 | 검증에서 자리표시 이미지 외 오류 없음, 실행 안 함 |
+
+바꿔 넣을 값: `PROMPT`(프롬프트), 시드, 크기·길이, `LoadImage.image`(`input_image.png`, `last_frame.png` 등 자리표시자 → upload로 받은 이름), `filename_prefix`.
+H3 영상 길이는 `length`(프레임, 24fps. 124 = 약 5초). 모드·옵션을 바꾼 그래프가 필요하면 만드는 코드: `web/minimax/graph_builder_minimax.js`(`buildClipGraph`, `buildOfficialImageGraph`), 이미지 노드는 각 `graph_builder_*.js`.
+
 ---
 
 ## C. LLM
