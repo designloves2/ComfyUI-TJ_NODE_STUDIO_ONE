@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **웹 v0.38.1 · Canvers v2.49.0 (2026-12-08, 각 세션 보고)**: 생성 버튼 위 화면/카드별 [로컬 ⇄ RunningHub] 스위치. 원노드 방식 채택(사용자가 위임, 에이전트 판단): ComfyUI가 있으면 모델·설정·갤러리·에셋은 로컬 하나, 스위치는 생성 위치만. 미확인: 영상·음악의 RunningHub 실행(두 앱), 설치 파일·자동 업데이트. 웹은 여러 클립을 하나씩 전송, 키 저장 위치가 두 곳(ComfyUI 유무). Canvers·웹은 RunningHub 생성 중 새로고침하면 결과를 못 가져올 수 있음(Canvers 보고).
 - **v1.76.2 (2026-12-08 릴리즈)**: H3 Postprocess에 빠져 있던 백엔드 토글 추가. 실제 시험: RunningHub 켠 상태에서 Film Grain 후처리 Preview → 로컬 실행 성공(소리 없는 영상은 후처리 그래프가 VHS 오디오 추출에서 실패함, 이번 변경과 무관·미수정). 웹 v0.38.0 릴리즈 완료(웹 세션 보고).
 - **v1.76.1 (2026-12-08 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: `/tj_studio_one/runninghub/expand`(웹 요청, 에셋 → 파일 변환만) 추가.
 - **v1.76.0 (2026-12-08 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: RunningHub에서 에셋 참조 가능(`runninghub_backend.py` `expand_assets`, 실제 생성 확인). 로컬 전용 기능은 이 PC에 있으면 "로컬" 표시 후 그 작업만 로컬 실행(`/tj_studio_one/runninghub/check`, `RH_LOCAL`), 없으면 비활성. **사용자 결정: 백엔드는 생성 버튼 위 노드별 토글 하나(로컬 ⇄ RunningHub), 병행 모드 따로 만들지 않음, 설정값(키·워크플로 ID)은 모든 노드 공통.** 표시는 **글자 원래 색 + 납작한 연두색 점만**(`#9be15d`, 툴팁 `Local Backend`; 글자·이모지 표시 거절됨). 로컬로 넘어가는 실제 생성 클릭 시험은 안 함. 웹·Canvers에 `docs/specs/SPEC_RELAY_V1_76_0.md` 전달(사용자 지시).
