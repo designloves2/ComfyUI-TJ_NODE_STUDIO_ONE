@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+## v1.76.3
+
+- **Fix: Generate failed with "useRh is not defined" in Krea2, Klein, Qwen 2.1, Qwen 2511, SDXL, Anima and Moss** (v1.76.0 to v1.76.2, local and RunningHub).
+- **RunningHub GPU choice in H3.** A 24GB / 48GB list appears beside the backend line in H3 while RunningHub is on. Every other node always runs on 24GB, and the GPU item in the settings is gone. A 15 s 2.0MP clip ran out of memory on 24GB and finished on 48GB. (Server restart needed.)
+- **RunningHub: a stopped job is really cancelled.** Stop sends the cancel at once, gallery post-processing has its own Stop, a refused cancel is shown on screen, giving up after failed status checks also cancels, a job cancelled on the RunningHub site no longer waits forever, and after a reload the page offers to fetch or cancel the job that was left running.
+- **RunningHub: Z-Image no longer asks for the VAE name.** `z-Image-Vae.safetensors` is sent as `ae.safetensors`, the same file there.
+- **Fix: the MusicMaker ACE sampler list was broken on ComfyUI versions that report lists in the new COMBO format.**
+- **Fix: Deblur showed "None" while RunningHub was selected** although the saved strength was still applied.
+- **Fix: Stop on a RunningHub job no longer interrupts the local GPU** (H3 and the eight image nodes).
+- **Fix: H3 multi-clip runs with local-only parts run one at a time**, so progress shows and Stop works (they were all queued locally at once).
+- **FirstBlockCache and H3 Sparse Attention run locally with RunningHub selected** (RunningHub does not have these two nodes). Server restart needed.
+- **H3 says when a job runs locally**, and the green dot is on every local-only choice (Tiled upscaler, Acc 8Step LoRA, Skin Retouch, Add Grain, Resize Ratio, FirstBlockCache, Sparse).
+
 ## v1.76.2 — Backend toggle in H3 Postprocess
 
 - **Add the missing backend toggle to H3 Postprocess.** The local / RunningHub line now sits above Generate there too. Browser refresh only.

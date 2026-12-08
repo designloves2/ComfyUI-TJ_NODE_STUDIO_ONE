@@ -216,7 +216,7 @@ def adapt_graph(graph):
                          "(minimax_h3_fl2v_turbo_8step_v1.0_768p / ..._ref2v_...). / The Acc 8Step LoRA fails on RunningHub.")
     local = sorted({n["class_type"] for n in g.values()
                     if n["class_type"].startswith(("TJ_", "MiniMaxH3RefMod", "ReCaVSR", "LTXDirector", "LTXChunk"))
-                    or n["class_type"] == "TJLatentUpscaleTiledMP"})
+                    or n["class_type"] in ("TJLatentUpscaleTiledMP", "ApplyMiniMaxH3FirstBlockCache", "H3SparseAttention")})
     if local:
         raise ValueError("RunningHub cannot run these local nodes: %s" % ", ".join(local))
     ids = {old: str(i + 1) for i, old in enumerate(g)}
@@ -367,8 +367,8 @@ async def rh_submit(request):
         async with _session(key) as s:
             await _upload_inputs(s, key, graph)
             payload = {"apiKey": key, "workflowId": cfg["workflowId"], "workflow": json.dumps(graph)}
-            if cfg.get("instanceType"):
-                payload["instanceType"] = cfg["instanceType"]
+            if body.get("instanceType") == "plus":   # only H3 asks for 48GB; everything else always runs on 24GB
+                payload["instanceType"] = "plus"
             res = await _post(s, "/task/openapi/create", json=payload)
         if res.get("code") != 0:
             return web.json_response({"ok": False, "error": "RunningHub: %s %s" % (res.get("code"), res.get("msg"))})
@@ -392,7 +392,9 @@ async def rh_poll(request):
             status = await _post(s, "/task/openapi/status", json=task)
             state = status.get("data")
             if status.get("code") != 0 or state not in ("SUCCESS", "FAILED"):
-                return web.json_response({"ok": True, "state": state if status.get("code") == 0 else "WAIT"})
+                if status.get("code") == 0:
+                    return web.json_response({"ok": True, "state": state})
+                return web.json_response({"ok": True, "state": "WAIT", "code": status.get("code"), "msg": status.get("msg")})
             res = await _post(s, "/task/openapi/outputs", json=task)
             if res.get("code") != 0:
                 reason = ((res.get("data") or {}) if isinstance(res.get("data"), dict) else {}).get("failedReason") or {}

@@ -1,13 +1,14 @@
 // Image nodes: run Generate on RunningHub instead of the local GPU. On/off is kept per node;
 // the API key and workflow ID are the shared ones (entered in any node's settings).
 import { rhConfig, rhRun, rhLocalReason } from "../minimax/runninghub.js";
+import { KNOWN_NAMES } from "./rh_models.js";
 
 // Local file name -> the name the same model has on RunningHub, typed by the user when a run is refused.
 const ALIAS = "tj_rh_model_names";
-const aliases = () => { try { return JSON.parse(localStorage.getItem(ALIAS) || "{}"); } catch { return {}; } };
+const aliases = () => { try { return { ...KNOWN_NAMES, ...JSON.parse(localStorage.getItem(ALIAS) || "{}") }; } catch { return { ...KNOWN_NAMES }; } };
 const baseName = (v) => v.replaceAll("\\", "/").split("/").pop();
 
-function askName(previewBox, missing) {
+function askName(previewBox, missing, job) {
   return new Promise((resolve) => {
     const box = document.createElement("div");
     box.style.cssText = "position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center;" +
@@ -20,7 +21,8 @@ function askName(previewBox, missing) {
     input.addEventListener("keydown", (e) => e.stopPropagation());
     const row = document.createElement("div");
     row.style.cssText = "display:flex;gap:8px;";
-    const done = (v) => { box.remove(); resolve(v); };
+    const done = (v) => { clearInterval(stopped); box.remove(); resolve(v); };
+    const stopped = setInterval(() => { if (job?.cancelled) done(""); }, 300);   // the node's Stop closes the question too
     for (const [label, fn] of [["저장하고 다시 실행", () => done(input.value.trim())], ["취소", () => done("")]]) {
       const b = document.createElement("button");
       b.textContent = label;
@@ -48,7 +50,7 @@ export async function rhRunNamed(graph, box, opts) {
       /_name\d?: '([^']+\.(?:safetensors|ckpt|gguf|pt|pth))' not in|Model not found in [^:]+: ([^"\\]+?\.(?:safetensors|ckpt|gguf|pt|pth))|with filename '([^']+)' not found/
     )?.slice(1).find(Boolean);
     if (!missing || opts?.job?.cancelled) throw e;
-    const name = await askName(box, missing);
+    const name = await askName(box, missing, opts?.job);
     if (!name) throw new Error("cancelled");
     localStorage.setItem(ALIAS, JSON.stringify({ ...aliases(), [baseName(missing)]: name }));
     return rhRunNamed(graph, box, opts);
@@ -75,14 +77,17 @@ export function rhSwitch(nodeKey, popup) {
     window.dispatchEvent(new Event("tj-rh-changed"));
   };
   paint();
-  return { line, isOn };
+  return { line, isOn, paint };
 }
 
 export function createRhImage(nodeKey, { previewBox, genBtn, stopBtn, popup }) {
-  const { line, isOn } = rhSwitch(nodeKey, popup);
+  const { line, isOn, paint } = rhSwitch(nodeKey, popup);
   let job = null;
   queueMicrotask(() => genBtn.parentElement?.before(line));   // after the node has placed its buttons
-  stopBtn?.addEventListener("click", () => job?.cancel());
+  // capture: while the job is on RunningHub, the node's own Stop (which interrupts the local GPU) must not run
+  stopBtn?.addEventListener("click", (e) => { if (job) { job.cancel(); e.stopImmediatePropagation(); } }, true);
+  // the "this job runs locally" note ends with the job
+  new MutationObserver(() => { if (!genBtn.disabled) { paint(); line.title = ""; } }).observe(genBtn, { attributes: true, attributeFilter: ["disabled"] });
 
   const banner = document.createElement("div");
   banner.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;" +
@@ -97,7 +102,7 @@ export function createRhImage(nodeKey, { previewBox, genBtn, stopBtn, popup }) {
       if (!saves && n.class_type === "PreviewImage") { n.class_type = "SaveImage"; n.inputs.filename_prefix = "runninghub_preview/RH"; }
     job = { cancelled: false, taskId: null, cancel: null };
     const mine = job;
-    mine.cancel = () => { mine.cancelled = true; };
+    mine.cancel = () => { mine.cancelled = true; mine.send?.(); };
     try {
       const { byNode } = await rhRunNamed(g, previewBox, { job: mine, onStatus: (text) => {
         banner.textContent = text.replace(" · ", "\n");

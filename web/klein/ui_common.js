@@ -104,7 +104,7 @@ export function modeBar(modes, activeKey, onSelect) {
   return wrap;
 }
 
-export function loraSelect(options, value, onChange) {
+export function loraSelect(options, value, onChange, titleOf) {
   const wrap = el("div", { style: { position: "relative", width: "100%" } });
 
   const filterIn = el("input", { type: "text", placeholder: t("lora_search"), style: {
@@ -129,7 +129,7 @@ export function loraSelect(options, value, onChange) {
       .filter(o => !q || o.toLowerCase().includes(q))
       // A long folder path is cut off by the field's width, so carry the whole name in
       // the tooltip — on the closed select and on each entry in the open list.
-      .map(o => el("option", { value: o, text: o, title: o, ...(o === currentValue ? { selected: "selected" } : {}) }))
+      .map(o => el("option", { value: o, text: o, title: titleOf?.(o) || o, ...(o === currentValue ? { selected: "selected" } : {}) }))
     );
     // currentValue가 전체 목록에 있으면 복원, 없으면 표시만 options[0]으로 (currentValue는 변경하지 않음)
     if (options.includes(currentValue)) s.value = currentValue;

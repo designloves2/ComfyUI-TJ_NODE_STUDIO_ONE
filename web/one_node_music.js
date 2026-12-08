@@ -2087,7 +2087,7 @@ app.registerExtension({
           b.appendChild(setSelectRow("CLIP 2 (qwen 4b)", "ace_clip2", m.text_encoders, cfg.ace_clip2));
           b.appendChild(setSelectRow("VAE (ace_1.5)", "ace_vae", m.vaes, cfg.ace_vae));
           let names = ["jkass_quality"];
-          try { const so = await api.fetchApi("/object_info/KSamplerSelect").then(r => r.json()); names = so.KSamplerSelect?.input?.required?.sampler_name?.[0] || names; } catch {}
+          try { const so = await api.fetchApi("/object_info/KSamplerSelect").then(r => r.json()); const spec = so.KSamplerSelect?.input?.required?.sampler_name; names = (Array.isArray(spec?.[0]) ? spec[0] : spec?.[1]?.options) || names; } catch {}
           const samplerSel = sel(names, pending.ace_sampler_name ?? cfg.ace_sampler_name, (v) => { pending.ace_sampler_name = v; });
           if (rhMusic.isOn()) Array.from(samplerSel.options).forEach(o => {
             if (o.value.startsWith("jkass")) { o.disabled = true; o.text += " — RunningHub에서는 사용할 수 없습니다"; }

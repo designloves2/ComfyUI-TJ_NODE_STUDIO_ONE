@@ -599,7 +599,7 @@ app.registerExtension({
           return;
         }
 
-        let prompt, cameraMeta = null;
+        let prompt, cameraMeta = null; let useRh = false;
         try {
           const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
           let cam = null;
@@ -609,7 +609,7 @@ app.registerExtension({
           try { prompt = modeHandle.getGraph(); if (prompt instanceof Promise) prompt = await prompt; }
           finally { _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
-          const useRh = await rh.use(prompt);
+          useRh = await rh.use(prompt);
           if (!useRh) await addLivePreview(prompt, self.id);
         } catch(err) {
           showPopup(`Build error: ${err.message}`);

@@ -3,7 +3,7 @@
 // The node's results are videos, so the shared PNG gallery doesn't apply: this lists the
 // mp4s written into the output subfolder and plays them full screen with the keyboard
 // shortcuts you'd expect from a review pass.
-import { rhConfig, rhRun, rhReset, rhLocalReason } from "./runninghub.js";
+import { rhConfig, rhRun, rhLocalReason, rhGpu } from "./runninghub.js";
 import { composeStitchedPrompt, C, BRAND, el, clear, SUBFOLDER, framesToSeconds, ONE_TAKE_OVERLAP_FRAMES,
          UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, FPS, computeRtxTarget } from "./core_minimax.js";
 import { button, select, numberField } from "../klein/ui_common.js";
@@ -931,7 +931,13 @@ export function createGalleryOverlay(state, ctx) {
   postProgOv.appendChild(postProgBox);
   document.body.appendChild(postProgOv);
 
+  let rhPost = null;   // own job: this Stop must not cancel a generation the node is running
+  const rhStopBtn = el("button", { type: "button", text: "■ RunningHub 정지", style: { display: "none", cursor: "pointer",
+    fontFamily: "inherit", fontSize: "12px", padding: "6px 12px", borderRadius: "6px", border: "none", background: "#c0392b", color: "#fff" } });
+  rhStopBtn.addEventListener("click", () => { if (rhPost) { rhPost.cancelled = true; rhPost.send?.(); } });
   function openPostModal(label) {
+    rhPost = null;
+    rhStopBtn.style.display = "none";
     postProgTitle.textContent = label;
     postProgMsg.textContent = "In progress — please wait.";
     postProgMsg.style.color = C.muted;
@@ -946,6 +952,7 @@ export function createGalleryOverlay(state, ctx) {
     postProgPct.textContent = text || "";
   }
   function finishPostModal(ok, text) {
+    rhStopBtn.style.display = "none";
     postProgMsg.textContent = ok ? "Done." : "Failed.";
     postProgMsg.style.color = ok ? C.muted : C.err;
     postProgPct.textContent = text || "";
@@ -999,9 +1006,12 @@ export function createGalleryOverlay(state, ctx) {
   // namespace of fresh, unprocessed renders.
   // gallery post-process follows the node's backend switch (local GPU or RunningHub)
   async function runPostGraph(graph, prog, opts) {
+    if (rhPost?.cancelled) throw new Error("cancelled");   // Stop also ends the remaining chunks
     if (!(await rhConfig()).enabled || await rhLocalReason(graph)) return queuePrompt(graph, opts);
-    rhReset();
-    return rhRun(graph, { onStatus: (t) => prog.busy(t) });
+    rhPost = rhPost || { cancelled: false };
+    postProgOkBtn.before(rhStopBtn);
+    rhStopBtn.style.display = "inline-block";
+    return rhRun(graph, { job: rhPost, gpu: rhGpu(), onStatus: (t) => prog.busy(t) });
   }
 
   async function runPost(prog, label, buildFn, finalSuffix, chunkPlan, postInfo = {}) {

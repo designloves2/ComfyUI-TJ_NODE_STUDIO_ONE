@@ -2,6 +2,9 @@
 // (the server only checks files it has not checked before). A file with a typed RunningHub name stays usable.
 import { api } from "../../../scripts/api.js";
 
+// same files under another name on RunningHub (the user's own renames); a name typed in the node wins
+export const KNOWN_NAMES = { "z-Image-Vae.safetensors": "ae.safetensors" };
+
 const MARK = " — RunningHub에 없음";
 const FILE = /\.(safetensors|pth|pt|ckpt)$/i;
 const base = (v) => String(v).replaceAll("\\", "/").split("/").pop();
@@ -21,8 +24,8 @@ async function load() {
 }
 
 function mark() {
-  let aliases = {};
-  try { aliases = JSON.parse(localStorage.getItem("tj_rh_model_names") || "{}"); } catch {}
+  let aliases = { ...KNOWN_NAMES };
+  try { Object.assign(aliases, JSON.parse(localStorage.getItem("tj_rh_model_names") || "{}")); } catch {}
   for (const select of document.querySelectorAll("[data-tj-node] select, [data-tj-theme] select")) {
     const on = rhOnFor(select);
     if (on && !missing) load();

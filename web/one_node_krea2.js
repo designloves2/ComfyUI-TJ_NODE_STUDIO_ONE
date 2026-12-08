@@ -475,7 +475,7 @@ app.registerExtension({
         try{await imgBil.ensure();}catch(err){alert(err.message);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
         try{await modeHandle.beforeGenerate?.();}catch(err){alert(err.message);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
 
-        let prompt, sentCamera=null;
+        let prompt, sentCamera=null; let useRh = false;
         try{
           const pipeRestore=pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
           let cam=null;
@@ -486,7 +486,7 @@ app.registerExtension({
             prompt=await modeHandle.getGraph();
           } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
-          const useRh = await rh.use(prompt);
+          useRh = await rh.use(prompt);
           if (!useRh) await addLivePreview(prompt, self.id);
         }catch(err){alert(`Build error: ${err.message}`);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
 

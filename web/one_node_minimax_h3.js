@@ -64,7 +64,7 @@ import { reflib } from "./shared/reflib_api.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
 import { normalizeRefMod, refModAvailable, refModNames, listRefMods, tokensOf, REFMOD_MAX_SLOTS, REFMOD_REPO } from "./minimax/refmod.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
-import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, RH_LOCAL } from "./minimax/runninghub.js";
+import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, rhBusy, RH_LOCAL, rhGpu, rhSetGpu } from "./minimax/runninghub.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
 import { resolvePipeOverrides, applyOverridesTemp } from "./shared/promptdb_pipe.js";
@@ -2467,7 +2467,7 @@ app.registerExtension({
             textTransform: "uppercase", color: C.muted, flexShrink: "0" } }),
           ...(help ? [helpDot(help)] : []),
           summaryEl,
-          ...(ctx.rhNow && (key === "audiolock" || key === "refmod") ? [el("span", { title: "Local Backend", style: {
+          ...(ctx.rhNow && ["audiolock", "refmod", "ppGrain", "ppSkinRetouch"].includes(key) ? [el("span", { title: "Local Backend", style: {
             flexShrink: "0", width: "8px", height: "8px", borderRadius: "50%", background: "#9be15d" } })] : []),
         );
         head.addEventListener("click", () => {
@@ -2481,6 +2481,21 @@ app.registerExtension({
 
       // Install detection: why this PC cannot run an option, or "". Only a definite "missing" blocks
       // (not yet checked = allowed). On RunningHub only the nodes it does not have (RH_LOCAL) count.
+      // RunningHub is selected: can it run this graph? If not, the line above Generate says this job runs locally.
+      function localDot(node) {
+        if (ctx.rhNow) {
+          node.title = "Local Backend";
+          node.appendChild(el("span", { style: { display: "inline-block", width: "8px", height: "8px", marginLeft: "6px", borderRadius: "50%", background: "#9be15d" } }));
+        }
+        return node;
+      }
+
+      async function onRh(graph) {
+        ctx.rhWhy = await rhLocalReason(graph);
+        ctx.paintBackend?.();
+        return !ctx.rhWhy;
+      }
+
       function needNodes(...names) {
         if (ctx.rhNow) names = names.filter(n => RH_LOCAL.test(n || ""));
         const miss = names.filter(n => n && ctx.availability?.[n] === false);
@@ -3942,7 +3957,7 @@ app.registerExtension({
             if (!state.ppResizeOn) return kids;
             const RESIZE_MODES = ["Long side", "Short side", "Ratio", "Mega Pixel", "Width x Height"];
             const mode = state.resizeMode || "Long side";
-            kids.push(row([col([label("Mode"), select(RESIZE_MODES.map(m => ({ value: m, label: m })),
+            kids.push(row([col([label("Mode"), select(RESIZE_MODES.map(m => ({ value: m, label: m, title: ctx.rhNow && m === "Ratio" ? "Local Backend" : "" })),
               mode, v => { state.resizeMode = v; persist(); renderLeft(); })])]));
             if (mode === "Long side" || mode === "Short side") {
               kids.push(row([col([label("Target px"), numberField(state.resizeTargetPx ?? 1920, v => { state.resizeTargetPx = Math.max(8, Math.round(v)); persist(); }, 8)])]));
@@ -3993,8 +4008,9 @@ app.registerExtension({
       ppGenBtn.addEventListener("click", () => runPostprocess({ full: true }));
       const ppStopBtn = button("■ Stop", async () => {
         ppStopRequested = true;
+        const onCloud = rhBusy();
         await rhCancel();
-        await interrupt();
+        if (!onCloud) await interrupt();
         setStatus("Stopping…");
       });
       ppStopBtn.style.flexShrink = "0";
@@ -4415,7 +4431,7 @@ app.registerExtension({
             return;
           }
           // RunningHub runs the filter chain (VSR, deblur, RIFE, resize); the LTX / H3 latent upscalers stay local
-          if ((await rhConfig()).enabled && !(state.ppUpscaleOn && (ppMethod === "ltx" || ppMethod === "h3lat")) && !(await rhLocalReason(built.graph))) {
+          if ((await rhConfig()).enabled && !(state.ppUpscaleOn && (ppMethod === "ltx" || ppMethod === "h3lat")) && await onRh(built.graph)) {
             rhReset();
             await ppFinish(await rhRun(built.graph, { onStatus: (t) => setStatus(`Postprocess · ${t}`) }), info);
             return;
@@ -4936,7 +4952,7 @@ app.registerExtension({
             latentMode: state.imgLatentMode,
           });
           let res;
-          if ((await rhConfig()).enabled && !(await rhLocalReason(built.graph))) {
+          if ((await rhConfig()).enabled && await onRh(built.graph)) {
             // an unsaved preview has no file to download, so it is saved to its own folder
             const pv = built.graph[built.saveNode];
             if (pv.class_type === "PreviewImage")
@@ -5440,9 +5456,11 @@ app.registerExtension({
         const gatedSelect = (opts, value, reasonFor, onChange) => select(
           opts.map(o => {
             const why = needNodes(o.node) || reasonFor(o.key);
-            return { value: o.key, disabled: !!why, label: why ? `${o.label} — ${why}` : o.label };
+            return { value: o.key, disabled: !!why, label: why ? `${o.label} — ${why}` : o.label,
+              title: ctx.rhNow && RH_LOCAL.test(o.node || "") ? "Local Backend" : "" };
           }), value, onChange);
         const loraOpts = ["none", ...((ctx.availableModels?.loras) || []).filter(x => x !== "none")];
+        const accTitle = o => ctx.rhNow && /MiniMax-H3-(FL2VA|Ref2VA)-Acc-8Step/.test(o) ? "Local Backend" : "";
         // Basic and larryvrh would both shorten to "Turbo LoRA", so Basic keeps its suffix.
         const shortLabel = (s) => /\(Basic\)/.test(s) ? String(s) : String(s || "").replace(/ \(.*\)/, "");
 
@@ -5513,7 +5531,7 @@ app.registerExtension({
                   return col([label("Upscaler"),
                     el("div", { style: { display: "flex", border: `1px solid ${C.border}`, borderRadius: "6px", overflow: "hidden" } },
                       [half("H3 Latent Upscaler", !tiled, "A : 기존 방식 : H3 Latent Up Scaler", "h3"),
-                       half("H3 Latent Upscale Tiled (TJ)", tiled, "B : 신규 추가 : H3 Latent Upscale Tiled (TJ)", "tiled")]),
+                       localDot(half("H3 Latent Upscale Tiled (TJ)", tiled, "B : 신규 추가 : H3 Latent Upscale Tiled (TJ)", "tiled"))]),
                     ...(tiled ? [warn("TJLatentUpscaleTiledMP"),
                       hint("The Tiled node runs the upscale and the last step in one node (Sol-Attn is not used). Final MP must be 1.0 – 8.5.")] : []),
                   ]);
@@ -5596,10 +5614,10 @@ app.registerExtension({
               rows.push(
                 col([labelHelp(`Turbo LoRA (First-Last / Text)${isRef ? "" : " ●"}`, pddHelp),
                   loraSelect(pddOpts, state.pddFile || "none",
-                    v => { state.pddFile = v; rememberLora({ pdd_file: v }); }).el]),
+                    v => { state.pddFile = v; rememberLora({ pdd_file: v }); }, accTitle).el]),
                 col([label(`Turbo LoRA (Reference)${isRef ? " ●" : ""}`),
                   loraSelect(pddOpts, state.pddFileReference || "none",
-                    v => { state.pddFileReference = v; rememberLora({ pdd_file_reference: v }); }).el]),
+                    v => { state.pddFileReference = v; rememberLora({ pdd_file_reference: v }); }, accTitle).el]),
                 row([
                   col([label("steps"), (() => {
                     const f = numberField(Number(state.pddNfe) || 8,
@@ -5867,7 +5885,7 @@ app.registerExtension({
         // Deblur and Upscale share one accordion because they run back to back on the same
         // frames, but they are independent settings: either can be None. Deblur is listed
         // first because that is the order they execute in.
-        const deblurNow = ctx.rhNow ? "none" : state.deblurStrength || "none";
+        const deblurNow = state.deblurStrength || "none";
         const upNow = (UPSCALE_MODES.find(m => m.key === state.upscaleMode) || {}).label || "None";
         leftPanel.appendChild(accordion("upscale", "Upscale",
           deblurNow === "none" ? upNow : `Deblur ${deblurNow} → ${upNow}`,
@@ -6377,7 +6395,7 @@ app.registerExtension({
         if (seedGenWrap.parentNode && seedGenWrap !== wrap) seedGenWrap.parentNode.removeChild(seedGenWrap);
         if (ppPreviewWrap.parentNode && ppPreviewWrap !== wrap) ppPreviewWrap.parentNode.removeChild(ppPreviewWrap);
         leftOuter.appendChild(wrap);
-        wrap.insertBefore(backendLine, wrap.lastElementChild);   // the one backend toggle sits above whichever Generate shows
+        wrap.insertBefore(backendBox, wrap.lastElementChild);   // the one backend toggle sits above whichever Generate shows
         // Default hidden every time — only Image Generator's own render (t2i/ref2i) turns
         // it back on, right after calling this. Without this reset it stayed visible after
         // switching away from Image Generator into any other mode (video modes included).
@@ -6403,6 +6421,7 @@ app.registerExtension({
         } catch { return true; }   // couldn't check — don't block the user over that
       }
       const stopBtn = button("■ Stop", async () => {
+        if (rhBusy()) { stopRequested = true; await rhCancel(); setStatus("Stopping…"); return; }
         if (!(await isOurClipCurrentlyRunning())) {
           const proceed = window.confirm(
             "What's currently running on the ComfyUI server doesn't look like this node's own clip "
@@ -6487,17 +6506,26 @@ app.registerExtension({
         || (state.generationMode === "postprocess" && !(state.ppUpscaleOn && ["ltx", "h3lat"].includes(state.upscaleMode)));
       const backendLine = el("div", { style: { fontSize: "11px", fontWeight: "700", textAlign: "center",
         padding: "4px 6px", borderRadius: "6px", border: `1px solid ${C.border}`, flexShrink: "0" } });
+      const gpuSelect = el("select", { title: "RunningHub GPU (H3 전용). 15초 2.0MP는 48GB가 필요합니다. 48GB는 포인트가 더 듭니다.",
+        style: { display: "none", fontSize: "11px", background: C.bg2, color: C.text, border: `1px solid ${C.border}`, borderRadius: "6px", flexShrink: "0" } },
+        [["", "GPU 24GB"], ["plus", "GPU 48GB"]].map(([value, text]) => el("option", { value, text })));
+      gpuSelect.addEventListener("change", () => rhSetGpu(gpuSelect.value));
+      backendLine.style.flex = "1";
+      const backendBox = el("div", { style: { display: "flex", gap: "6px", flexShrink: "0" } }, [backendLine, gpuSelect]);
       const showBackend = async () => {
         const c = await rhConfig();
         const rh = c.enabled && rhCapable();
         root.dataset.tjRh = rh ? "1" : "";
         if (!!ctx.rhNow !== !!rh) { ctx.rhNow = !!rh; renderLeft(); }
         const canToggle = rhCapable();
-        backendLine.textContent = (rh ? "☁ 백엔드: RunningHub (포인트 차감)" : "🖥 백엔드: 로컬 GPU") + (canToggle ? "  ⇄" : "");
+        const here = rh && ctx.rhWhy;
+        backendLine.textContent = (here ? "🖥 이번 생성은 로컬 GPU (RunningHub 불가 항목 포함)" : rh ? "☁ 백엔드: RunningHub (포인트 차감)" : "🖥 백엔드: 로컬 GPU") + (canToggle ? "  ⇄" : "");
         backendLine.style.cursor = canToggle ? "pointer" : "default";
-        backendLine.title = canToggle ? "클릭하면 로컬 GPU ↔ RunningHub 전환" : "이 모드는 로컬 GPU에서만 실행됩니다";
+        backendLine.title = here ? ctx.rhWhy : canToggle ? "클릭하면 로컬 GPU ↔ RunningHub 전환" : "이 모드는 로컬 GPU에서만 실행됩니다";
         backendLine.style.background = rh ? "#c96a00" : "transparent";
         backendLine.style.color = rh ? "#fff" : C.muted;
+        gpuSelect.style.display = rh && !here ? "" : "none";
+        gpuSelect.value = rhGpu();
       };
       backendLine.addEventListener("click", async () => {
         if (!rhCapable()) return;
@@ -6509,9 +6537,14 @@ app.registerExtension({
         await rhSetEnabled(!c.enabled);
       });
       window.addEventListener("tj-rh-changed", showBackend);
+      ctx.paintBackend = showBackend;
+      // the "this job runs locally" note ends with the job
+      queueMicrotask(() => [genBtn, ppGenBtn].forEach(b => new MutationObserver(() => {
+        if (!b.disabled && ctx.rhWhy) { ctx.rhWhy = ""; showBackend(); }
+      }).observe(b, { attributes: true, attributeFilter: ["disabled"] })));
       root.addEventListener("click", () => setTimeout(showBackend, 50));
       showBackend();
-      seedGenWrap.appendChild(backendLine);
+      seedGenWrap.appendChild(backendBox);
       seedGenWrap.appendChild(row([genBtn, stopBtn, nextGenBtn, queueListBtn]));
 
       // ── Queued-runs popup ──────────────────────────────────────────────────
@@ -7342,7 +7375,7 @@ app.registerExtension({
               showRh(["RunningHub", ...lines].join("\n")); setStatus(`RunningHub · ${lines.join(" · ")}`);
             };
             rhReset();
-            rhJobs = active.map(({ i }, pos) => {
+            const graphs = active.map(({ i }, pos) => {
               const c = clipSetup(pos, i, null);
               const restoreOv = pipeOv ? applyOverridesTemp(c.clipState, pipeOv.overrides) : null;
               let graph;
@@ -7353,11 +7386,16 @@ app.registerExtension({
                   refImages: c.refImages, clipIndex: i, saveLastFrame: true, saveTailPreviews: false,
                 }).graph;
               } finally { restoreOv?.(); }
+              return graph;
+            });
+            // local-only parts: the normal one-at-a-time path below runs them, with progress and a working Stop
+            const reasons = await Promise.all(graphs.map(rhLocalReason));
+            if (!reasons.some(Boolean)) rhJobs = graphs.map(graph => {
               const job = (async () => {
                 await slot();
                 try {
                   if (stopRequested) throw new Error("cancelled");
-                  const r = (await rhLocalReason(graph)) ? await queuePrompt(graph, {}) : await rhRun(graph, { onStatus: report });
+                  const r = await rhRun(graph, { onStatus: report });
                   done++; report();
                   return r;
                 } finally { free(); }
@@ -7462,7 +7500,7 @@ app.registerExtension({
               mem = watchMemory();
               try {
                 if (rhJobs) res = await rhJobs[pos].catch(async (e) => { await rhCancel(); throw e; });
-                else if (rhOn && !(await rhLocalReason(built.graph))) {
+                else if (rhOn && await onRh(built.graph)) {
                   rhReset();
                   res = await rhRun(built.graph, { onStatus: (t) => {
                     setStatus(`Clip ${curClip}/${totClip} · ${t}`);
