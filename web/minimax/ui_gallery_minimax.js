@@ -3,7 +3,7 @@
 // The node's results are videos, so the shared PNG gallery doesn't apply: this lists the
 // mp4s written into the output subfolder and plays them full screen with the keyboard
 // shortcuts you'd expect from a review pass.
-import { rhConfig, rhRun, rhReset } from "./runninghub.js";
+import { rhConfig, rhRun, rhReset, rhLocalReason } from "./runninghub.js";
 import { composeStitchedPrompt, C, BRAND, el, clear, SUBFOLDER, framesToSeconds, ONE_TAKE_OVERLAP_FRAMES,
          UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, FPS, computeRtxTarget } from "./core_minimax.js";
 import { button, select, numberField } from "../klein/ui_common.js";
@@ -999,7 +999,7 @@ export function createGalleryOverlay(state, ctx) {
   // namespace of fresh, unprocessed renders.
   // gallery post-process follows the node's backend switch (local GPU or RunningHub)
   async function runPostGraph(graph, prog, opts) {
-    if (!(await rhConfig()).enabled) return queuePrompt(graph, opts);
+    if (!(await rhConfig()).enabled || await rhLocalReason(graph)) return queuePrompt(graph, opts);
     rhReset();
     return rhRun(graph, { onStatus: (t) => prog.busy(t) });
   }

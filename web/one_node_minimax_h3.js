@@ -64,7 +64,7 @@ import { reflib } from "./shared/reflib_api.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
 import { normalizeRefMod, refModAvailable, refModNames, listRefMods, tokensOf, REFMOD_MAX_SLOTS, REFMOD_REPO } from "./minimax/refmod.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
-import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, RH_NA } from "./minimax/runninghub.js";
+import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, RH_LOCAL } from "./minimax/runninghub.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
 import { resolvePipeOverrides, applyOverridesTemp } from "./shared/promptdb_pipe.js";
@@ -2450,9 +2450,8 @@ app.registerExtension({
        * `body` is a thunk — a collapsed section never builds its contents at all.
        */
       function accordion(key, title, summary, body, help = "") {
-        const na = ctx.rhNow && (key === "audiolock" || key === "refmod");   // needs nodes RunningHub does not have
-        if (na) summary = "OFF";
-        const open = !na && !!state.accordion?.[key];
+        const open = !!state.accordion?.[key];
+        // only this PC has these nodes: with them on, the job runs locally even when RunningHub is selected
         const head = el("div", { style: {
           display: "flex", alignItems: "center", gap: "6px", cursor: "pointer",
           userSelect: "none", padding: "1px 0",
@@ -2468,22 +2467,22 @@ app.registerExtension({
             textTransform: "uppercase", color: C.muted, flexShrink: "0" } }),
           ...(help ? [helpDot(help)] : []),
           summaryEl,
+          ...(ctx.rhNow && (key === "audiolock" || key === "refmod") ? [el("span", { title: "Local Backend", style: {
+            flexShrink: "0", width: "8px", height: "8px", borderRadius: "50%", background: "#9be15d" } })] : []),
         );
         head.addEventListener("click", () => {
-          if (na) return;
           state.accordion = { ...(state.accordion || {}), [key]: !open };
           persist(); renderLeft();
         });
         const acc = panel([head, ...(open ? body().filter(Boolean) : [])]);
         acc._summary = summaryEl;   // refreshPlan() keeps the Canvas / Clip length summaries current
-        if (na) { acc.style.opacity = "0.4"; acc.title = RH_NA; head.style.cursor = "not-allowed"; summaryEl.textContent = RH_NA; }
         return acc;
       }
 
       // Install detection: why this PC cannot run an option, or "". Only a definite "missing" blocks
-      // (not yet checked = allowed), and nothing is blocked on RunningHub, which has its own installs.
+      // (not yet checked = allowed). On RunningHub only the nodes it does not have (RH_LOCAL) count.
       function needNodes(...names) {
-        if (ctx.rhNow) return "";
+        if (ctx.rhNow) names = names.filter(n => RH_LOCAL.test(n || ""));
         const miss = names.filter(n => n && ctx.availability?.[n] === false);
         return miss.length ? `설치 필요: ${miss.join(", ")}` : "";
       }
@@ -2502,11 +2501,6 @@ app.registerExtension({
         if (key === "relayvsr") return needNodes("RelayVSRConditioning", "VSRDecode")
           || needFile(state.relayvsrUnet, m.diffusion_models) || needFile(state.relayvsrVae, m.vaes);
         return "";
-      }
-
-      function lockRh(control) {
-        if (ctx.rhNow) { control.disabled = true; control.title = RH_NA; control.style.opacity = "0.4"; }
-        return control;
       }
 
       // A small circled "?" that carries the long explanation as a native title tooltip —
@@ -4421,7 +4415,7 @@ app.registerExtension({
             return;
           }
           // RunningHub runs the filter chain (VSR, deblur, RIFE, resize); the LTX / H3 latent upscalers stay local
-          if ((await rhConfig()).enabled && !(state.ppUpscaleOn && (ppMethod === "ltx" || ppMethod === "h3lat"))) {
+          if ((await rhConfig()).enabled && !(state.ppUpscaleOn && (ppMethod === "ltx" || ppMethod === "h3lat")) && !(await rhLocalReason(built.graph))) {
             rhReset();
             await ppFinish(await rhRun(built.graph, { onStatus: (t) => setStatus(`Postprocess · ${t}`) }), info);
             return;
@@ -4942,7 +4936,7 @@ app.registerExtension({
             latentMode: state.imgLatentMode,
           });
           let res;
-          if ((await rhConfig()).enabled) {
+          if ((await rhConfig()).enabled && !(await rhLocalReason(built.graph))) {
             // an unsaved preview has no file to download, so it is saved to its own folder
             const pv = built.graph[built.saveNode];
             if (pv.class_type === "PreviewImage")
@@ -5880,10 +5874,10 @@ app.registerExtension({
           () => [
             col([labelHelp("Deblur (before upscale)", "Sharpens soft or motion-blurred frames at "
               + "the clip's own resolution — it never changes the size. Runs before whichever "
-              + "upscale is set below, and works with Upscale set to None."), lockRh(select(
+              + "upscale is set below, and works with Upscale set to None."), select(
               [{ value: "none", label: "None" }, ...["Low", "Medium", "High", "Ultra"].map(t =>
                 ({ value: t.toUpperCase(), label: t, disabled: !!needNodes("TJ_RTXDeblur") }))],
-              deblurNow, v => { state.deblurStrength = v; persist(); renderLeft(); }))]),
+              deblurNow, v => { state.deblurStrength = v; persist(); renderLeft(); })]),
             // a saved strength stays selectable so it can be set back to None
             needNodes("TJ_RTXDeblur") && deblurNow === "none"
               ? el("div", { text: needNodes("TJ_RTXDeblur"), style: { fontSize: "10px", color: C.warn } }) : null,
@@ -5893,7 +5887,7 @@ app.registerExtension({
               : null,
             col([label("Upscale"), select(UPSCALE_MODES.map(m => {
                 const why = upscaleNeed(m.key);
-                return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label };
+                return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label, title: ctx.rhNow && m.key === "recavsr" ? "Local Backend" : "" };
               }), state.upscaleMode, v => { state.upscaleMode = v; persist(); renderLeft(); })]),
             state.upscaleMode === "rtx" ? col([
               col([label("Quality"), select(["LOW","MEDIUM","HIGH","ULTRA"].map(q => ({ value: q, label: q })),
@@ -6006,17 +6000,13 @@ app.registerExtension({
                   [contHint, "One prompt renders one clip. To make a longer piece that holds together, split the brief into shots — each shot becomes a clip and continuity carries the look forward."]
                     .filter(Boolean).join("\n\n")),
                 select(
-                contModes.map(m => ctx.rhNow && m.key === "onetake"
-                  ? { value: m.key, disabled: true, label: `${m.label} — ${RH_NA}` }
-                  : (() => {
+                contModes.map(m => {
                     const why = (m.disabled && m.reason) || (m.key === "onetake" ? needNodes("TJ_H3_LatentContinuation") : "");
-                    return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label };
-                  })()),
+                    return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label, title: ctx.rhNow && m.key === "onetake" ? "Local Backend" : "" };
+                  }),
                 state.continuityMode, v => { state.continuityMode = v; persist(); renderLeft(); })]),
             ];
-            if (ctx.rhNow && state.continuityMode === "onetake") rows.push(el("div", {
-              text: `One-Take: ${RH_NA}. 클립을 따로 생성합니다.`, style: { fontSize: "10px", color: C.warn, lineHeight: "1.5" } }));
-            else if (state.continuityMode === "onetake") {
+            if (state.continuityMode === "onetake") {
               if (!ctx.availability?.TJ_H3_LatentContinuation) rows.push(el("div", {
                 html: "⚠ <code>TJ_H3_LatentContinuation</code> not installed — update the TJ_NODE pack, or switch Continuity to something else.",
                 style: { fontSize: "10px", color: C.warn, lineHeight: "1.5", marginTop: "4px" } }));
@@ -7338,16 +7328,6 @@ app.registerExtension({
           // RunningHub runs up to 5 tasks at once. Clips that take nothing from the previous one are all sent
           // up front; Last Frame Chain / One-Take need the previous result, so those stay one at a time.
           const rhOn = (await rhConfig()).enabled;
-          if (rhOn) {
-            // greyed out in the panel, so they are left out of this run only (the saved settings stay)
-            rs.audioLock = false;
-            rs.deblurStrength = "none";
-            if (rs.refMod) rs.refMod = { ...rs.refMod, on: false };
-            if (rs.continuityMode === "onetake") rs.continuityMode = "none";
-            // references cannot just be dropped: the clip would not look like what was asked for
-            if (active.some(({ i }) => assetRefActive(clipAssets(rs, i).assetRef, rs.generationMode)))
-              throw new Error(`Asset Library 참조는 ${RH_NA}. Source를 Files / Gallery로 바꿔 주세요.`);
-          }
           let rhJobs = null;
           if (rhOn && !resume && active.length > 1 && !["lastframe", "onetake"].includes(rs.continuityMode)) {
             let busy = 0, done = 0;
@@ -7376,7 +7356,7 @@ app.registerExtension({
                 await slot();
                 try {
                   if (stopRequested) throw new Error("cancelled");
-                  const r = await rhRun(graph, { onStatus: report });
+                  const r = (await rhLocalReason(graph)) ? await queuePrompt(graph, {}) : await rhRun(graph, { onStatus: report });
                   done++; report();
                   return r;
                 } finally { free(); }
@@ -7481,13 +7461,13 @@ app.registerExtension({
               mem = watchMemory();
               try {
                 if (rhJobs) res = await rhJobs[pos].catch(async (e) => { await rhCancel(); throw e; });
-                else if (rhOn) {
+                else if (rhOn && !(await rhLocalReason(built.graph))) {
                   rhReset();
                   res = await rhRun(built.graph, { onStatus: (t) => {
                     setStatus(`Clip ${curClip}/${totClip} · ${t}`);
                     showRh([`Clip ${curClip}/${totClip}`, "RunningHub", t.replace("RunningHub · ", "")].join("\n"));
                   } });
-                } else res = await queuePrompt(built.graph, {
+                } else res = await queuePrompt(built.graph, {   // local GPU (also a RunningHub-selected job with local-only parts)
                   onProgress: onClipProgress,
                   samplerNode: progressNodes,
                 });

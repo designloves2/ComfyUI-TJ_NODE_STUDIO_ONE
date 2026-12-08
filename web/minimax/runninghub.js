@@ -4,6 +4,8 @@ import { el, C } from "./core_minimax.js";
 
 const base = "/tj_studio_one/runninghub/";
 export const RH_NA = "RunningHub에서는 사용할 수 없습니다";
+// node classes only this PC can run: selectable on RunningHub when installed here, and that job runs locally
+export const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|ReCaVSR|MiniMaxH3RefMod)/;
 const call = async (path, body) => {
   const r = await api.fetchApi(base + path, body
     ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
@@ -15,6 +17,9 @@ export const rhSetEnabled = async (enabled) => {
   window.dispatchEvent(new Event("tj-rh-changed"));
   return c;
 };
+
+/** "" = RunningHub can run this graph; otherwise the reason, and the caller runs it on the local GPU. */
+export const rhLocalReason = (graph) => call("check", { graph }).then((r) => r.local || "").catch(() => "");
 
 const running = new Set();   // task ids of this page, for Stop
 let cancelled = false;
@@ -61,8 +66,9 @@ export async function rhRun(graph, { onStatus, job: own } = {}) {
   } finally { running.delete(job.taskId); }
 }
 
-/** Settings block. The key is write-only: the server only says whether one is stored. */
-export function rhSettingsRow() {
+/** Settings block. The key is write-only: the server only says whether one is stored. The values are shared by every
+ *  node; `shared` leaves out the H3-only switches (the other nodes have their own toggle above Generate). */
+export function rhSettingsRow({ shared = false } = {}) {
   const box = el("div", { style: { display: "flex", flexDirection: "column", gap: "6px", padding: "10px",
     border: `1px solid ${C.border}`, borderRadius: "6px", fontSize: "11px", color: C.text } });
   const input = (type, placeholder) => el("input", { type, placeholder, autocomplete: "off", style: {
@@ -85,7 +91,10 @@ export function rhSettingsRow() {
   key.addEventListener("change", () => save({ apiKey: key.value }));
   wf.addEventListener("change", () => save({ workflowId: wf.value }));
   type.addEventListener("change", () => save({ instanceType: type.value }));
-  box.append(
+  if (shared) {
+    box.append(el("div", { text: "RunningHub 설정 (모든 노드 공통)", style: { fontWeight: "700" } }), key, wf, type,
+      el("div", { text: "로컬 ⇄ RunningHub 전환은 생성 버튼 위 줄을 누르세요.", style: { opacity: "0.8" } }));
+  } else box.append(
     el("label", { style: { display: "flex", gap: "6px", alignItems: "center", fontWeight: "700" } }, [on, el("span", { text: "RunningHub API 사용 (테스트)" })]),
     key, wf, type,
     el("label", { style: { display: "flex", gap: "6px", alignItems: "center" } }, [stitch, el("span", { text: "여러 클립은 끝나면 프롬프트 순서대로 자동 스티치" })]),

@@ -3,14 +3,18 @@
 The browser builds the same graph as for a local run; this file adapts it, uploads the input files,
 creates the task and downloads the results into the local output folder.
 The API key stays in config_runninghub.json (git-ignored) and is never sent back to the browser."""
+import asyncio
+import hashlib
 import io
 import json
 import os
 import re
+import sys
 import time
 
 import aiohttp
 import folder_paths
+import nodes as comfy_nodes
 from aiohttp import web
 from server import PromptServer
 
@@ -101,6 +105,83 @@ def _post_nodes(g):
             raise ValueError("RunningHub에는 Skin Retouch 노드가 없습니다. 끄거나 로컬 GPU로 실행하세요.")
 
 
+def _input_file(data, ext):
+    """Saves bytes as input/rh_asset_<hash>.<ext> and returns the name."""
+    name = "rh_asset_%s.%s" % (hashlib.sha1(data).hexdigest()[:16], ext)
+    path = os.path.join(folder_paths.get_input_directory(), name)
+    if not os.path.isfile(path):
+        with open(path, "wb") as f:
+            f.write(data)
+    return name
+
+
+def _png_bytes(image):
+    from PIL import Image
+    out = io.BytesIO()
+    Image.fromarray((image[0].numpy() * 255).round().astype("uint8")).save(out, "PNG")
+    return out.getvalue()
+
+
+def _mp4_bytes(frames):
+    """24 fps, near lossless; h264 needs even sides."""
+    import av
+    arr = (frames.numpy() * 255).round().astype("uint8")
+    arr = arr[:, :arr.shape[1] // 2 * 2, :arr.shape[2] // 2 * 2]
+    out = io.BytesIO()
+    with av.open(out, "w", format="mp4") as c:
+        stream = c.add_stream("libx264", rate=24, options={"crf": "12"})
+        stream.height, stream.width, stream.pix_fmt = arr.shape[1], arr.shape[2], "yuv420p"
+        for frame in arr:
+            c.mux(stream.encode(av.VideoFrame.from_ndarray(frame.copy(), format="rgb24")))
+        c.mux(stream.encode())
+    return out.getvalue()
+
+
+def expand_assets(graph):
+    """Asset Library references -> plain files + the core reference node, so RunningHub needs no TJ node.
+    The library's own resolver and loader are used, so order, @tokens, trims and sizes match a local run."""
+    g = json.loads(json.dumps(graph))
+    for nid, node in list(g.items()):
+        if node.get("class_type") != "TJ_H3Reference":
+            continue
+        cls = comfy_nodes.NODE_CLASS_MAPPINGS.get("TJ_H3Reference")
+        if cls is None:
+            raise ValueError("ComfyUI-TJ_NODE is not loaded; Asset Library references need it")
+        lib_nodes = sys.modules[cls.__module__]
+        i = node["inputs"]
+        report, entries = lib_nodes.resolve(i["mode"], i.get("project", ""), cls._slots(i), i["prompt"],
+                                            i.get("overrides", ""), verify_hash=True)
+        fatal = [e for e in report["errors"] if e["code"] in lib_nodes.ALWAYS_FATAL]
+        if fatal:
+            raise ValueError("%s: %s" % (fatal[0]["code"], fatal[0]["message"]))
+        images, videos, video_audios, audios = lib_nodes._load_references(entries, i["length"])
+        inputs = {k: i[k] for k in ("clip", "vae", "audio_vae", "width", "height", "length", "ref_image_size") if k in i}
+        inputs["prompt"] = report["resolved_prompt"]
+
+        def add(key, kind, **fields):
+            g[key] = {"class_type": kind, "inputs": fields}
+            return key
+
+        for n, image in enumerate((images or {}).values()):
+            inputs["ref_images.ref_image_%d" % n] = [add("%s_img%d" % (nid, n), "LoadImage",
+                                                         image=_input_file(_png_bytes(image), "png")), 0]
+        for key, frames in (videos or {}).items():
+            n = int(key.rsplit("_", 1)[1]) - 1
+            vid = add("%s_vid%d" % (nid, n), "VHS_LoadVideo", video=_input_file(_mp4_bytes(frames), "mp4"),
+                      force_rate=24, custom_width=0, custom_height=0, frame_load_cap=0,
+                      skip_first_frames=0, select_every_nth=1)
+            inputs["ref_videos.ref_video_%d" % n] = [vid, 0]
+            sound = (video_audios or {}).get("ref_video_audio_%d" % (n + 1))
+            if sound:
+                aud = add("%s_vaud%d" % (nid, n), "LoadAudio", audio=_input_file(lib_nodes._audio_bytes(sound), "flac"))
+                inputs["ref_video_audios.ref_video_audio_%d" % n] = [aud, 0]
+        for n, sound in enumerate((audios or {}).values()):
+            inputs["ref_audios.ref_audio_%d" % n] = [add("%s_aud%d" % (nid, n), "LoadAudio",
+                                                         audio=_input_file(lib_nodes._audio_bytes(sound), "flac")), 0]
+        g[nid] = {"class_type": "MiniMaxH3ReferenceToVideo", "inputs": inputs}
+    return g
+
+
 def adapt_graph(graph):
     """Returns (graph with numeric ids, {numeric id: our node id}). Raises ValueError for local-only nodes."""
     g = json.loads(json.dumps(graph))
@@ -134,10 +215,10 @@ def adapt_graph(graph):
         raise ValueError("RunningHub에서는 Acc 8Step LoRA가 실패합니다. Turbo 8step LoRA를 고르세요 "
                          "(minimax_h3_fl2v_turbo_8step_v1.0_768p / ..._ref2v_...). / The Acc 8Step LoRA fails on RunningHub.")
     local = sorted({n["class_type"] for n in g.values()
-                    if n["class_type"].startswith(("TJ_", "MiniMaxH3RefMod"))})
+                    if n["class_type"].startswith(("TJ_", "MiniMaxH3RefMod", "ReCaVSR", "LTXDirector", "LTXChunk"))
+                    or n["class_type"] == "TJLatentUpscaleTiledMP"})
     if local:
-        raise ValueError("RunningHub cannot run these local nodes: %s (turn off Asset Library references, "
-                         "RefMod, Audio Lock and One-Take)" % ", ".join(local))
+        raise ValueError("RunningHub cannot run these local nodes: %s" % ", ".join(local))
     ids = {old: str(i + 1) for i, old in enumerate(g)}
     out = {}
     for old, node in g.items():
@@ -247,15 +328,29 @@ async def rh_config_set(request):
     return web.json_response(_public(cfg))
 
 
+@PromptServer.instance.routes.post("/tj_studio_one/runninghub/check")
+async def rh_check(request):
+    """Why RunningHub cannot run this graph ("" = it can). The page then runs that job on the local GPU."""
+    graph = (await request.json()).get("graph") or {}
+    for node in graph.values():
+        if node.get("class_type") == "TJ_H3Reference":   # turned into plain files at submit
+            node["class_type"] = "MiniMaxH3ReferenceToVideo"
+    try:
+        adapt_graph(graph)
+    except ValueError as e:
+        return web.json_response({"local": str(e)})
+    return web.json_response({"local": ""})
+
+
 @PromptServer.instance.routes.post("/tj_studio_one/runninghub/submit")
 async def rh_submit(request):
     body = await request.json()
     cfg = _load()
     key = cfg.get("apiKey")
     if not key or not cfg.get("workflowId"):
-        return web.json_response({"ok": False, "error": "Set the RunningHub API key and workflow ID in the H3 settings."})
+        return web.json_response({"ok": False, "error": "Set the RunningHub API key and workflow ID in the node settings."})
     try:
-        graph, ids = adapt_graph(body.get("graph") or {})
+        graph, ids = adapt_graph(await asyncio.to_thread(expand_assets, body.get("graph") or {}))
         prefixes = {ids[n]: node["inputs"]["filename_prefix"] for n, node in graph.items()
                     if node["class_type"] in ("VHS_VideoCombine", "SaveVideo", "SaveImage",
                                               "SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced")}

@@ -650,9 +650,10 @@ app.registerExtension({
           const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try{ graph=modeHandle.getGraph(); } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(graph, state);
-          if(!rh.isOn()) await addLivePreview(graph, self.id);
+          const useRh = await rh.use(graph);
+          if (!useRh) await addLivePreview(graph, self.id);
           genBtn.textContent="Generating…";
-          const result=rh.isOn() ? await rh.run(graph) : await queuePrompt(graph,{onProgress:()=>{}});
+          const result=useRh ? await rh.run(graph) : await queuePrompt(graph,{onProgress:()=>{}});
           const imgs=result?.output?.images;
           if(!imgs?.length) throw new Error("No output images returned.");
           ctx.showResult(imgs[0],originalURL);

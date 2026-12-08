@@ -495,13 +495,14 @@ app.registerExtension({
           const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try{ prompt=await modeHandle.getGraph(); } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
-          if (!rh.isOn()) await addLivePreview(prompt, self.id);
+          const useRh = await rh.use(prompt);
+          if (!useRh) await addLivePreview(prompt, self.id);
         }catch(err){alert(`Build error: ${err.message}`);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
 
         try{
           genBtn.textContent="⏳ Running…";
           genBtn.textContent = "Generating…";
-          const result = rh.isOn() ? await rh.run(prompt) : await queuePrompt(prompt);
+          const result = useRh ? await rh.run(prompt) : await queuePrompt(prompt);
           const im=result?.output?.images?.[0];
           if(im){ctx.showResult(im);if(state.outputMode!=="preview")await saveMeta(im.filename,im.subfolder||"",{...state,mode:state.mode, ...(cameraMeta || {}) });}
         }catch(err){

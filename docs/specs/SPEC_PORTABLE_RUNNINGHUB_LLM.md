@@ -247,3 +247,6 @@ Rules:
 | LLM 화면 | `web/shared/llm_panel.js` |
 
 H3 영상 브리프 작성 프롬프트와 MusicMaker LLM 프롬프트는 이 문서에 옮기지 않았다(필요하면 요청).
+
+## v1.76.0 추가
+에셋 참조 변환, 로컬 전용 기능의 로컬 실행(`runninghub/check`), 표시 모양: `SPEC_RELAY_V1_76_0.md`.

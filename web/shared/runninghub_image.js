@@ -1,6 +1,6 @@
 // Image nodes: run Generate on RunningHub instead of the local GPU. On/off is kept per node;
-// the API key and workflow ID are the shared ones (entered in the H3 settings, Output tab).
-import { rhConfig, rhRun } from "../minimax/runninghub.js";
+// the API key and workflow ID are the shared ones (entered in any node's settings).
+import { rhConfig, rhRun, rhLocalReason } from "../minimax/runninghub.js";
 
 // Local file name -> the name the same model has on RunningHub, typed by the user when a run is refused.
 const ALIAS = "tj_rh_model_names";
@@ -68,7 +68,7 @@ export function rhSwitch(nodeKey, popup) {
   line.onclick = async () => {
     if (!isOn()) {
       const c = await rhConfig();
-      if (!c.hasKey || !c.workflowId) { popup("RunningHub API Key와 Workflow ID를 먼저 입력하세요 (H3 ONE STUDIO 설정 → Output 탭)."); return; }
+      if (!c.hasKey || !c.workflowId) { popup("RunningHub API Key와 Workflow ID를 먼저 입력하세요 (⚙ 설정의 RunningHub 칸)."); return; }
     }
     localStorage.setItem(store, isOn() ? "0" : "1");
     paint();
@@ -92,8 +92,6 @@ export function createRhImage(nodeKey, { previewBox, genBtn, stopBtn, popup }) {
   async function run(graph) {
     const g = JSON.parse(JSON.stringify(graph));
     // "preview only" output has no file prefix, so it is saved to its own folder to be able to fetch it
-    const local = Object.values(g).map((n) => n.class_type).filter((t) => t.startsWith("TJ_") && t !== "TJ_FreeTextEncoderVRAM");
-    if (local.length) throw new Error(`RunningHub에 없는 이 PC 전용 노드입니다: ${[...new Set(local)].join(", ")} (Enhance 옵션을 끄거나 GGUF 대신 safetensors 모델을 고르세요)`);
     const saves = Object.values(g).some((n) => n.class_type === "SaveImage");
     for (const n of Object.values(g))
       if (!saves && n.class_type === "PreviewImage") { n.class_type = "SaveImage"; n.inputs.filename_prefix = "runninghub_preview/RH"; }
@@ -108,5 +106,13 @@ export function createRhImage(nodeKey, { previewBox, genBtn, stopBtn, popup }) {
       return { output: { images: Object.values(byNode).flatMap((o) => o.images || []) } };
     } finally { banner.remove(); if (job === mine) job = null; }
   }
-  return { isOn, run };
+  /** RunningHub switch is on AND it can run this graph; otherwise this one job runs locally and says so. */
+  async function use(graph) {
+    if (!isOn()) return false;
+    const why = await rhLocalReason(graph);
+    line.textContent = why ? "🖥 이번 생성은 로컬 GPU (RunningHub 불가 항목 포함) ⇄" : "☁ 백엔드: RunningHub (포인트 차감) ⇄";
+    line.title = why;
+    return !why;
+  }
+  return { isOn, use, run };
 }

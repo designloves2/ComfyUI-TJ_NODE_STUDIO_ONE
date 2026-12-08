@@ -7,6 +7,9 @@
 import { translationSettingsPanel } from "./translation_settings.js";
 import { mountColorsPanel } from "./ui_theme_dialog.js";
 import { historySettingsRow } from "./prompt_history.js";
+import { rhSettingsRow } from "../minimax/runninghub.js";
+
+const RH_NODES = ["krea2", "zimage", "klein", "qwen21", "qwen2511", "sdxl", "anima", "moss"];
 
 // extraBackend (optional, only Vertex Image passes it): an extra Translation backend entry for that node alone.
 export function tabSettings(ov, llmPanel, { brand, bg, border, nodeKey = "", openLlm = false, extraBackend = null }) {
@@ -21,6 +24,7 @@ export function tabSettings(ov, llmPanel, { brand, bg, border, nodeKey = "", ope
   for (const box of [modelBox, llmBox, translationBox, colorsBox]) Object.assign(box.style, { display: "flex", flexDirection: "column", gap: "8px", flexShrink: "0" });
   [...ov.children].filter(c => c !== header && c !== llmTop).forEach(c => modelBox.appendChild(c));
   if (nodeKey) modelBox.appendChild(historySettingsRow(nodeKey, { bg, border }));
+  if (RH_NODES.includes(nodeKey)) modelBox.appendChild(rhSettingsRow({ shared: true }));
   llmBox.appendChild(llmTop);
   translationBox.appendChild(translationSettingsPanel({ brand, bg, border }, nodeKey, extraBackend));
 

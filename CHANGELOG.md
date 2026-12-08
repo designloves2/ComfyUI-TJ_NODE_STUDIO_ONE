@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## v1.76.0 — Asset references on RunningHub, local-only features alongside it
+
+- **Asset Library references work on RunningHub.** At submit time the assets are turned into plain files and the core reference node (same order, @tokens, trims and sizes as a local run). Server restart needed.
+- **Local-only features stay usable while RunningHub is selected.** If installed on this PC they are marked with a green dot and that job runs on the local GPU; if missing they are greyed out. Covers RefMod, Audio Lock, One-Take, Tiled upscale, ReCaVSR, Skin Retouch, Film Grain and other TJ nodes.
+- **Fix RunningHub blocking Deblur in H3 and Krea 2 Enhance in the image node.** Both are converted at submit time and are no longer refused by the page.
+- **RunningHub settings in every node.** API key, workflow ID and instance type can be entered in any image node or MusicMaker settings; the values are shared. The toggle above Generate is unchanged.
+
 ## v1.75.0 — Postprocess on RunningHub, 7+1 graphs, H3 Image 16 MP
 
 - **Moss EDIT runs on RunningHub:** the edit LoRA is sent under its RunningHub name (`Moss_image_edit_adapter`), and `moss-8step-lora` as `MOSS-Image-SFT-8steps-lora-v2`. Moss I2I Depth uses MoGe 2 there when MoGe 3 is picked (RunningHub's loader does not list MoGe 3; checked there with the `depth` output). Server restart needed.

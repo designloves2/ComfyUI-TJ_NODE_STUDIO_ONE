@@ -26,6 +26,7 @@ import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 import { registerModelRefresh } from "./shared/model_refresh.js";
 import { recordPrompt, markMachine, unmark, historyButton, historySettingsRow } from "./shared/prompt_history.js";
 import { rhSwitch, rhRunNamed } from "./shared/runninghub_image.js";
+import { rhSettingsRow } from "./minimax/runninghub.js";
 
 // The same outer node size as every ONE STUDIO node (node_size.js); the UI fills what is left after the node body's
 // margin and the one slot row.
@@ -2054,6 +2055,7 @@ app.registerExtension({
         const histWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px", margin: "6px 0" } });
         histWrap.append(historySettingsRow("music_lyrics", hOpt), historySettingsRow("music_style", hOpt));
         settingsEl.appendChild(histWrap);
+        settingsEl.appendChild(rhSettingsRow({ shared: true }));
         const bodyEl = el("div", { className: "mmm-ov-body" });
         settingsEl.appendChild(bodyEl);
         settingsEl._body = bodyEl;
