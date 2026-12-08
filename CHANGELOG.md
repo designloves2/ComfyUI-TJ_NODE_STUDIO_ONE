@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.78.0
+
+- **Asset tab in the image nodes.** All image nodes have an Asset tab that shows image assets only. Refresh the page.
+- **Asset Library inside the gallery window.** The window opened by a card's 🖼 button lists the Asset Library (all / by category, name and tag search) on the left, replacing the separate asset popup. Refresh the page.
+
 ## v1.77.0
 
 - **Image nodes can load an image asset.** The gallery picker opened from an image node's input card has a new 📦 Asset Library button (image assets only). Refresh the page.

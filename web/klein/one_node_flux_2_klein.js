@@ -1,4 +1,5 @@
 // one_node_flux_2_klein.js — flux2 klein One (TJ)
+import { createAssetTab } from "../shared/asset_tab.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, el, clear, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, LIME, LS_KEY,
@@ -240,9 +241,10 @@ app.registerExtension({
       // Mode pills (flex:1)
       const pillsWrap = el("div", { style: { flex: "1" } });
 
+      const assetTab = createAssetTab(() => mainRow, RIGHT_H, () => renderPills());
       function renderPills() {
         clear(pillsWrap);
-        pillsWrap.appendChild(modeBar(MODES, state.mode, key => {
+        pillsWrap.appendChild(assetTab.bar(modeBar, MODES, state.mode, key => {
           state.mode = key; persist();
           renderPills(); renderMode();
         }));

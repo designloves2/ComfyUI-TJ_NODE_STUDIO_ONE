@@ -1,4 +1,5 @@
 // one_node_z_image_turbo.js — Z-Image ONE STUDIO (TJ)
+import { createAssetTab } from "../shared/asset_tab.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
@@ -685,9 +686,10 @@ app.registerExtension({
         syncAgentBtn();
       }
 
+      const assetTab = createAssetTab(() => mainRow, RIGHT_H, () => renderPills());
       function renderPills(){
         clear(pillsWrap);
-        pillsWrap.appendChild(modeBar(MODES,state.mode,key=>{
+        pillsWrap.appendChild(assetTab.bar(modeBar, MODES, state.mode, key=>{
           state.mode=key;persist();renderPills();renderMode();
         }));
       }

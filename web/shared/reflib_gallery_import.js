@@ -81,7 +81,8 @@ function clock(sec) {
  *                    each row has kind / filename / title / url
  */
 export function openGalleryImport(onDone, options = {}) {
-  const { maxImages = 0, singleVideoAudio = false, pick = null } = options;
+  const { maxImages = 0, singleVideoAudio = false, pick = null, imageOnly = false } = options;
+  const tabs = imageOnly ? TABS.filter(t => t.kind === "image") : TABS;
   let tab = TABS[0];
   let folder = "";
   let offset = 0, total = 0, loading = false, busy = false;
@@ -111,7 +112,7 @@ export function openGalleryImport(onDone, options = {}) {
 
   const tabBar = el("div", { style: { display: "flex", gap: "6px", flexWrap: "wrap", flexShrink: "0" } });
   function drawTabs() {
-    tabBar.replaceChildren(...TABS.map(t => {
+    tabBar.replaceChildren(...tabs.map(t => {
       const on = t.id === tab.id;
       return btn(t.label, () => { if (t.id !== tab.id) { tab = t; folder = ""; if (singleVideoAudio) dropOtherKind(); reset(); } }, {
         fontSize: "11px", padding: "5px 10px", borderRadius: "14px",

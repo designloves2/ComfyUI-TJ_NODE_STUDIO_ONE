@@ -1,4 +1,5 @@
 // one_node_anima.js — Anima ONE STUDIO (TJ)
+import { createAssetTab } from "../shared/asset_tab.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
@@ -138,7 +139,8 @@ app.registerExtension({
       // ── Topbar ───────────────────────────────────────────────────────────
       const topBar    = el("div",{style:{display:"flex",alignItems:"center",gap:"6px",height:`${TOPBAR_H}px`,marginBottom:`${PAD}px`,flexShrink:"0"}});
       const pillsWrap = el("div",{style:{flex:"1"}});
-      function renderPills(){ clear(pillsWrap); pillsWrap.appendChild(modeBar(MODES, state.mode, key=>{ state.mode=key; persist(); renderPills(); renderMode(); })); }
+      const assetTab = createAssetTab(() => mainRow, RIGHT_H, () => renderPills());
+      function renderPills(){ clear(pillsWrap); pillsWrap.appendChild(assetTab.bar(modeBar, MODES, state.mode, key=>{ state.mode=key; persist(); renderPills(); renderMode(); })); }
 
       const resetBtn = iconBtn("↺", "Reset settings", ()=>{
         if (!confirm("Reset all settings? Model selection is preserved.")) return;

@@ -3,6 +3,7 @@
 // ONE STUDIO nodes and structured after H3: a mode bar (IMAGE now; VIDEO / MUSIC slots for later), a left menu of
 // accordions per mode, a big preview, the prompt area with the shared LLM tools, ⚙ Settings (Model / LLM / Translation /
 // Node Skin), 🖼 Gallery (H3's image gallery) and ? Manual. Server side: vertex_studio_backend.py.
+import { createAssetTab } from "../shared/asset_tab.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, BRAND, PREVIEW_SIZE, LEFT_W, PAD, ASPECTS, PROXY_APP_URL, modelName, el, clear, loadState, saveState, defaultState, MANUAL_TEXT } from "./core_vertex.js";
@@ -154,7 +155,8 @@ app.registerExtension({
       // ── Topbar ────────────────────────────────────────────────────────────
       const topBar = el("div", { style: { display: "flex", alignItems: "center", gap: "6px", height: `${TOPBAR_H}px`, marginBottom: `${PAD}px`, flexShrink: "0" } });
       const pillsWrap = el("div", { style: { flex: "1" } });
-      function renderPills() { clear(pillsWrap); pillsWrap.appendChild(modeBar(MODES, state.mode, k => { state.mode = k; persist(); renderPills(); renderLeft(); })); }
+      const assetTab = createAssetTab(() => mainRow, RIGHT_H, () => renderPills());
+      function renderPills() { clear(pillsWrap); pillsWrap.appendChild(assetTab.bar(modeBar, MODES, state.mode, k => { state.mode = k; persist(); renderPills(); renderLeft(); })); }
       const resetBtn = iconBtn("↺", "Reset the node's prompt and panels (chats and settings are kept)", () => {
         dialog({ title: "Reset?", message: "Resets the prompt and the panel layout. Chats, images and settings are kept.", ok: "Reset" }).then(yes => {
           if (!yes) return;

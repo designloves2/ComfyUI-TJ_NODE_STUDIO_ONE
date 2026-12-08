@@ -9,7 +9,6 @@ import { setThumb, wireCacheButton } from "./gallery_thumb.js";
 import { attachSensitiveToggle, mediaKey, isBlurred, wireRevealButton } from "./ui_sensitive_media.js";
 import { mountGalleryLayout } from "./gallery_layout.js";
 import { createGallerySidebar, DRAG_TYPE } from "./gallery_sidebar.js";
-import { openAssetPicker } from "./reflib_picker.js";
 import { reflib } from "./reflib_api.js";
 
 export const IMAGE_GALLERY_TOOLS = [
@@ -132,8 +131,12 @@ function viewUrl(img, tool) {
   return `/view?filename=${encodeURIComponent(img.filename)}&subfolder=${encodeURIComponent(img.subfolder || "")}&type=${type}&t=${img.mtime || ""}`;
 }
 
+// The Asset Library entry on the left of the window (not a folder gallery).
+const ASSET_TOOL = { id: "__assets__", label: "Asset Library" };
+
 // assets: also offer the Asset Library's images (the image nodes pass it).
 export function openImageGalleryPicker(onPick, initialToolId, { assets = false } = {}) {
+  let assetRows = null;    // image assets, loaded when the Asset Library entry is first opened
   let activeTool = IMAGE_GALLERY_TOOLS.find(t => t.id === initialToolId) || IMAGE_GALLERY_TOOLS[0];
   let offset = 0, total = 0, loading = false, picking = false;
   let activeFolder = "";   // INPUT/OUTPUT only — "" = every image under the whole tree
@@ -161,9 +164,11 @@ export function openImageGalleryPicker(onPick, initialToolId, { assets = false }
     getSub: (t) => liveSub(t),
     onSelect: (t, path) => {
       const next = IMAGE_GALLERY_TOOLS.find(x => x.id === t.id);
+      search.style.display = "none"; cacheBtn.style.display = "";
       // per-tool entries: a path equal to the tool's own folder = its whole gallery
       activeTool = next;
       activeFolder = (next.input || next.output) ? (path || "") : (path && path !== liveSub(next) ? path : "");
+      if (assets) renderAssetList();
       reset();
     },
     onChanged: () => reset(),
@@ -201,22 +206,65 @@ export function openImageGalleryPicker(onPick, initialToolId, { assets = false }
 
   mountGalleryLayout(grid, topRow, { colMin: 120, before: closeBtn, like: revealBtn });
   topRow.insertBefore(selectBtn, cacheBtn);
-  if (assets) {
-    const assetBtn = el("button", { type: "button", text: "📦 Asset Library", title: "Pick an image asset", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: `1px solid ${BRAND}`, background: BRAND, color: "#fff" } });
-    assetBtn.addEventListener("click", () => openAssetPicker({
-      title: "Pick an image asset", kinds: ["image"], multi: false,
-      onPick: async ([id]) => {
-        try { const name = await assetToInput(id); onPick(name); close(); }
-        catch (e) { statusEl.textContent = `Could not load the asset — ${e.message}`; }
-      },
-    }));
-    topRow.insertBefore(assetBtn, selectBtn);
-  }
   const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });
-  main.append(selBar, grid, statusEl, moreBtn);
+  const search = el("input", { type: "text", placeholder: "Search name or tag…", style: { display: "none", flexShrink: "0", fontFamily: "inherit", fontSize: "12px", padding: "6px 8px", borderRadius: "6px", border: `1px solid ${C.border}`, background: C.bg2, color: C.text } });
+  search.addEventListener("input", () => reset());
+  main.append(search, selBar, grid, statusEl, moreBtn);
   const body = el("div", { style: { flex: "1", minHeight: "0", display: "flex", gap: "10px" } });
   body.append(sidebar.el, main);
   box.append(topRow, body);
+
+  // Asset Library entries on top of the folder tree: "All" plus one row per category that holds images.
+  const assetList = el("div", { style: { flexShrink: "0", maxHeight: "45%", overflowY: "auto", fontSize: "12px", borderBottom: `1px solid ${C.border}`, paddingBottom: "6px" } });
+  function renderAssetList() {
+    clear(assetList);
+    const counts = new Map();
+    for (const a of assetRows || []) counts.set(a.category, (counts.get(a.category) || 0) + 1);
+    const entry = (cat, label, count, depth) => {
+      const on = activeTool === ASSET_TOOL && activeFolder === cat;
+      const r = el("div", { style: { display: "flex", gap: "4px", padding: "4px 6px", paddingLeft: `${6 + depth * 14}px`, borderRadius: "5px", cursor: "pointer", background: on ? BRAND : "", color: on ? "#fff" : C.text, whiteSpace: "nowrap" } });
+      r.append(el("span", { text: depth ? "📁" : "📦" }), el("span", { text: label, style: { flex: "1", overflow: "hidden", textOverflow: "ellipsis" } }), el("span", { text: count == null ? "" : String(count), style: { fontSize: "10px", opacity: ".7" } }));
+      r.addEventListener("click", () => showAssets(cat));
+      assetList.appendChild(r);
+    };
+    entry("", "Asset Library", assetRows?.length, 0);
+    for (const c of [...counts.keys()].sort()) entry(c, c, counts.get(c), 1);
+  }
+  async function showAssets(category) {
+    activeTool = ASSET_TOOL; activeFolder = category; selectMode = false; selected.clear();
+    sidebar.state.tool = ASSET_TOOL; sidebar.refresh();     // clears the folder highlight, disables folder buttons
+    search.style.display = ""; cacheBtn.style.display = "none";
+    renderAssetList(); reset();
+    if (!assetRows) {
+      const r = await reflib.list("image");
+      assetRows = r.ok ? r.assets || [] : [];
+      renderAssetList();
+      if (activeTool === ASSET_TOOL) reset();
+      if (!r.ok) statusEl.textContent = "Asset Library is not reachable (ComfyUI-TJ_NODE).";
+    }
+  }
+  function loadAssets() {
+    clear(grid);
+    moreBtn.style.display = "none";
+    if (!assetRows) { statusEl.textContent = "Loading…"; return; }
+    const q = search.value.trim().toLowerCase();
+    const rows = assetRows.filter(a => (!activeFolder || a.category === activeFolder)
+      && (!q || [a.name, ...(a.tags || [])].join(" ").toLowerCase().includes(q)));
+    for (const a of rows) {
+      const cell = el("div", { title: `${a.name} (#${a.id}, ${a.category})`, style: { position: "relative", borderRadius: "4px", overflow: "hidden", border: `1px solid ${C.border}`, background: C.bg2, cursor: "pointer" } });
+      const im = el("img", { src: reflib.thumbUrl(a), loading: "lazy", style: { width: "100%", height: "auto", display: "block" } });
+      cell.append(im, el("div", { text: a.name, style: { fontSize: "10px", color: C.text, padding: "2px 4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }));
+      cell.addEventListener("click", async () => {
+        if (picking) return;
+        picking = true; cell.style.opacity = "0.5";
+        try { onPick(await assetToInput(a.id)); close(); }
+        catch (e) { picking = false; cell.style.opacity = ""; statusEl.textContent = `Could not load the asset — ${e.message}`; }
+      });
+      grid.appendChild(cell);
+    }
+    statusEl.textContent = rows.length ? `${rows.length} assets` : "No image assets here.";
+  }
+  if (assets) { sidebar.el.prepend(assetList); renderAssetList(); }
   ov.appendChild(box);
 
   // Background refresh of the folder list while the picker sits open, on top of the
@@ -245,6 +293,7 @@ export function openImageGalleryPicker(onPick, initialToolId, { assets = false }
   }
 
   async function loadMore() {
+    if (activeTool === ASSET_TOOL) { loadAssets(); return; }
     if (loading) return;
     loading = true;
     const tool = activeTool;
@@ -309,6 +358,7 @@ export function openImageGalleryPicker(onPick, initialToolId, { assets = false }
 
   resolveToolSubfolders().then(() => {
     const t = activeTool;
+    if (t === ASSET_TOOL) return sidebar.refresh();
     sidebar.state.path = t.nodeKey ? liveSub(t) : "";
     sidebar.state.open.add(t.id + ":" + (t.nodeKey ? liveSub(t) : ""));
     return sidebar.refresh();
