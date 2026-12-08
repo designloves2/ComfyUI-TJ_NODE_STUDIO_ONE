@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.76.2 — Backend toggle in H3 Postprocess
+
+- **Add the missing backend toggle to H3 Postprocess.** The local / RunningHub line now sits above Generate there too. Browser refresh only.
+
 ## v1.76.1 — Asset expansion route
 
 - **Asset expansion route.** `POST /tj_studio_one/runninghub/expand` returns a graph with asset references turned into input files, without sending anything (used by the web app). Server restart needed.

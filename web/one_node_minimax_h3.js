@@ -6377,6 +6377,7 @@ app.registerExtension({
         if (seedGenWrap.parentNode && seedGenWrap !== wrap) seedGenWrap.parentNode.removeChild(seedGenWrap);
         if (ppPreviewWrap.parentNode && ppPreviewWrap !== wrap) ppPreviewWrap.parentNode.removeChild(ppPreviewWrap);
         leftOuter.appendChild(wrap);
+        wrap.insertBefore(backendLine, wrap.lastElementChild);   // the one backend toggle sits above whichever Generate shows
         // Default hidden every time — only Image Generator's own render (t2i/ref2i) turns
         // it back on, right after calling this. Without this reset it stayed visible after
         // switching away from Image Generator into any other mode (video modes included).
