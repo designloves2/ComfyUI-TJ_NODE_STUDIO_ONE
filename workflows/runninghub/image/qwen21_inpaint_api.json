@@ -104,7 +104,7 @@
       "cfg": 1,
       "sampler_name": "euler",
       "scheduler": "simple",
-      "denoise": 0.85
+      "denoise": 1.0
     }
   },
   "10": {

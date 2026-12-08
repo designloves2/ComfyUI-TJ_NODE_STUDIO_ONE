@@ -150,8 +150,16 @@ export function buildI2IGraph(state) {
     g[`${P}:i2iScale`] = { class_type: "ImageScale", inputs: { image: imgLink, width: state.i2iWidth, height: state.i2iHeight, upscale_method: "lanczos", crop: "disabled" } };
     imgLink = [`${P}:i2iScale`, 0];
   }
-  const { posLink, negLink, latentLink } = addConditioning(g, clipLink, vaeLink, promptText, state.negativePrompt || "", state.i2iWidth || state.width || 1024, [imgLink]);
-  addKSampler(g, modelLink, latentLink, state, state.i2iDenoise ?? 0.75, posLink, negLink);
+  const { posLink, negLink } = addConditioning(g, clipLink, vaeLink, promptText, state.negativePrompt || "", state.i2iWidth || state.width || 1024, [imgLink]);
+  // The encoder's own latent output is empty: a denoise below 1 needs the source picture as the starting latent.
+  // Sizes that are not a multiple of 16 come out grainy.
+  let startLink = imgLink;
+  if (!(state.i2iWidth && state.i2iHeight)) {
+    g[`${P}:i2iMp`] = { class_type: "ImageScaleToTotalPixels", inputs: { image: imgLink, upscale_method: "lanczos", megapixels: 1.0, resolution_steps: 16 } };
+    startLink = [`${P}:i2iMp`, 0];
+  }
+  g[`${P}:i2iLatent`] = { class_type: "VAEEncode", inputs: { pixels: startLink, vae: vaeLink } };
+  addKSampler(g, modelLink, [`${P}:i2iLatent`, 0], state, state.i2iDenoise ?? 0.75, posLink, negLink);
   addDecodeAndSave(g, vaeLink, state);
   return g;
 }
@@ -240,7 +248,8 @@ export function buildInpaintGraph(state) {
     [[`${P}:loadImg1`, 0]]
   );
   // No SetLatentNoiseMask — full denoise from the node's own latent output, image-conditioned.
-  addKSampler(g, modelLink, latentLink, state, state.inpaintDenoise ?? 0.85, posLink, negLink);
+  // That latent is empty, so anything below 1.0 gives noise.
+  addKSampler(g, modelLink, latentLink, state, 1.0, posLink, negLink);
   addDecodeAndSave(g, vaeLink, state);
   return g;
 }

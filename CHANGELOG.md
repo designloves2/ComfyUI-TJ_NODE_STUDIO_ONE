@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+- **Fix: Qwen Image 2.1 I2I and Inpaint gave noise pictures.** The encoder's latent is empty, so I2I now starts from the encoded source picture and Inpaint always runs at denoise 1.0 (its Denoise slider is gone). Local and RunningHub.
+
+- **RunningHub: the H3 Acc 8Step LoRAs are refused before sending** (they crash there and are still charged). Restart the server once.
+
+- **RunningHub graph files tested and fixed** (H3 reference / T2V / first-last / image, Z-Image ControlNet and outpaint, Qwen 2.1).
+
 - **Fix: the missing-GGUF-loader lock no longer greys out the LLM model list.** Only model pickers that mix `.gguf` and `.safetensors` are locked.
 
 ## v1.74.0 — RunningHub model check, H3 Image on RunningHub, install detection

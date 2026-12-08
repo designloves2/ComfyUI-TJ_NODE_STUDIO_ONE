@@ -96,8 +96,8 @@
         1
       ],
       "latent_image": [
-        "8",
-        2
+        "13",
+        0
       ],
       "seed": 12345,
       "steps": 20,
@@ -128,6 +128,31 @@
         0
       ],
       "filename_prefix": "one_qwen21/Q21"
+    }
+  },
+  "12": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "7",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": 1.0,
+      "resolution_steps": 16
+    }
+  },
+  "13": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "12",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
     }
   }
 }

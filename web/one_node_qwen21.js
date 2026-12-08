@@ -723,10 +723,6 @@ app.registerExtension({
               state.inpaintAnnotImage=null; state.inpaintAnnotStrokes=[]; persist(); card._refresh(state.inpaintImage); renderMode();
             }}),
           ]));
-          container.appendChild(panel([
-            label("Denoise"),
-            slider(0.1, 1, 0.01, state.inpaintDenoise ?? 0.85, v => { state.inpaintDenoise = v; persist(); }, v => v.toFixed(2)),
-          ]));
           container.appendChild(panel([row([col([label("STEPS"),numberField(state.steps,v=>{state.steps=v;persist();},1)]),col([label("CFG"),numberField(state.cfg,v=>{state.cfg=v;persist();},0.1)])])]));
           container.appendChild(panel([row([col([label("SAMPLER"),select(SAMPLER_OPTS(),state.sampler,v=>{state.sampler=v;persist();})]),col([label("SCHEDULER"),select(SCHED_OPTS(),state.scheduler,v=>{state.scheduler=v;persist();})])])]));
           container.appendChild(loraRow(state, ctx));

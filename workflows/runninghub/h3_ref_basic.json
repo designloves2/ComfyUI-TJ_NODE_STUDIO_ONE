@@ -195,11 +195,11 @@
         "Node name for S&R": "LoraLoaderModelOnly"
       },
       "widgets_values": [
-        "MinimaxH3\\Turbo_LoRA\\MiniMax-H3-Ref2VA-Acc-8Step_pruned_comfy.safetensors",
+        "MinimaxH3\\Turbo_LoRA\\minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
         1
       ],
       "widgets_values_named": {
-        "lora_name": "MinimaxH3\\Turbo_LoRA\\MiniMax-H3-Ref2VA-Acc-8Step_pruned_comfy.safetensors",
+        "lora_name": "MinimaxH3\\Turbo_LoRA\\minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
         "strength_model": 1
       }
     },

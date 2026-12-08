@@ -24,7 +24,7 @@
         "2",
         0
       ],
-      "lora_name": "MiniMax-H3-FL2VA-Acc-8Step_pruned_comfy.safetensors",
+      "lora_name": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
       "strength_model": 1
     }
   },

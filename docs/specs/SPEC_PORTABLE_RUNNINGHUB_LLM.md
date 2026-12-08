@@ -76,7 +76,8 @@ with filename '([^']+)' not found
 - 없음: `H3MemoryOptimization`, `Krea2EnhancerPixaroma`, `TJ_*`, Moss edit/8step LoRA, MoGe 3, ACE `jkass` 샘플러(→ `euler`).
 - 미지원(로컬 전용): Asset Library 참조, RefMod, Audio Lock, One-Take, Deblur, H3 Character Sheet.
 - 실시간 미리보기 없음.
-- `MiniMax-H3-Ref2VA-Acc-8Step_pruned_comfy` LoRA는 실패한 적 있음. `pika_h3_flex_ref2va_v1_bf16`(7스텝), `minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16`(4스텝)은 정상.
+- **`MiniMax-H3-{FL2VA,Ref2VA}-Acc-8Step_pruned_comfy` LoRA는 실패한다**(텐서 크기 오류, 포인트 차감). 보내기 전에 막는다. 대신 `minimax_h3_{fl2v,ref2v}_turbo_8step_v1.0_768p_comfyui_bf16`(8스텝, 확인) 또는 `pika_h3_flex_{fl2va,ref2va}_v1_bf16`(7스텝).
+- 접수 주의: 출력 하나라도 유효하면 작업이 접수되어 실행된다.
 - Split Sigma의 RunningHub 실제 생성 **(미확인)**. 새로고침 뒤 작업 이어받기는 미구현.
 
 ### B-8. 앱 서버 인터페이스 (원노드 예시, 그대로 따라 해도 됨)
@@ -88,13 +89,17 @@ with filename '([^']+)' not found
 ### B-9. 그래프 파일 (`workflows/runninghub/`, 전부 API 형식이며 B-4 변환이 적용된 상태)
 | 파일 | 내용 | RunningHub 확인 |
 |---|---|---|
-| `image/*_api.json` (48개) | 이미지 8종 모드별. 목록·모델은 `image/INDEX.md` | 실행함(이상 6건은 SPEC_RUNNINGHUB.md 8절) |
+| `image/*_api.json` (48개) | 이미지 8종 모드별. 목록·모델은 `image/INDEX.md` | 실행함. 이상했던 것은 아래처럼 해결 |
 | `music/*_api.json` (3개) | MiniMax Music3, ACE-Step 1.5, YuE2 | 실행함 |
-| `h3_ref_basic_api.json`, `h3_ref_current_api.json` | H3 Reference 영상 | 실행함. Ref2VA Acc LoRA는 B-7 참고 |
-| `h3_t2v_api.json` | H3 텍스트 → 영상 | 접수 검증 통과, 이 파일로 끝까지 실행은 안 함 |
-| `h3_firstlast_api.json` | H3 첫/끝 프레임 → 영상 | 검증에서 자리표시 이미지 외 오류 없음, 실행 안 함 |
-| `h3_image_t2i_api.json` | H3 Image 생성 | 접수 검증 통과, 실행 안 함 |
-| `h3_image_ref2i_api.json` | H3 Image 참조 편집 | 검증에서 자리표시 이미지 외 오류 없음, 실행 안 함 |
+| `h3_ref_basic_api.json`, `h3_ref_current_api.json` | H3 Reference 영상 | 2026-12-08 생성·화면 확인 |
+| `h3_t2v_api.json`, `h3_firstlast_api.json` | H3 영상 (Turbo 8step) | 2026-12-08 생성·화면 확인 |
+| `h3_image_t2i_api.json`, `h3_image_ref2i_api.json` | H3 Image | 2026-12-08 생성·화면 확인 |
+
+2026-12-08에 고친 그래프:
+- `qwen21_i2i`: 인코더의 잠재 출력은 **빈 값**이라 denoise < 1이면 깨진다 → 원본을 16의 배수로 맞춰 `VAEEncode`해 시작 잠재로 쓴다.
+- `qwen21_inpaint`: 위와 같은 이유로 denoise는 반드시 1.0.
+- `zimage_controlnet`, `zimage_outpaint`: 머지 모델에서는 깨지거나 경계가 생긴다 → `z_image_turbo_bf16`. **ControlNet은 공식 Turbo 모델에서만 확인됨.**
+- `klein_inpaint`는 올바른 마스크·지시문이면 정상(수정 없음).
 
 바꿔 넣을 값: `PROMPT`(프롬프트), 시드, 크기·길이, `LoadImage.image`(`input_image.png`, `last_frame.png` 등 자리표시자 → upload로 받은 이름), `filename_prefix`.
 H3 영상 길이는 `length`(프레임, 24fps. 124 = 약 5초). 모드·옵션을 바꾼 그래프가 필요하면 만드는 코드: `web/minimax/graph_builder_minimax.js`(`buildClipGraph`, `buildOfficialImageGraph`), 이미지 노드는 각 `graph_builder_*.js`.
