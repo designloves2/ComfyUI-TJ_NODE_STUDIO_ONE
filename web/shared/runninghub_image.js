@@ -72,6 +72,7 @@ export function rhSwitch(nodeKey, popup) {
     }
     localStorage.setItem(store, isOn() ? "0" : "1");
     paint();
+    window.dispatchEvent(new Event("tj-rh-changed"));
   };
   paint();
   return { line, isOn };

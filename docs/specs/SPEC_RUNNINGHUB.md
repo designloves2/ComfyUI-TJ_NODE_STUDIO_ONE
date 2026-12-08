@@ -98,3 +98,7 @@ RunningHub의 작업 생성 API는 `workflowId`와 함께 `workflow`(API 형식 
 
 ## 9. 구현 파일
 `runninghub_backend.py`(서버: 설정·submit·poll·cancel), `web/minimax/runninghub.js`(실행·대기·설정 UI), `web/shared/runninghub_image.js`(이미지 노드 스위치·이름 대응).
+
+## 10. H3 가속 LoRA (2026-12-08)
+- `MiniMax-H3-Ref2VA-Acc-8Step_pruned_comfy`: 12-07 저녁에는 성공, 12-08 새벽에는 `SamplerCustomAdvanced` 텐서 크기 오류(원인 미확인).
+- 정상: `pika_h3_flex_ref2va_v1_bf16`(7스텝), `minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16`(4스텝). Reference만 시험.

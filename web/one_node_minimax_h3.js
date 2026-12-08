@@ -64,7 +64,7 @@ import { reflib } from "./shared/reflib_api.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
 import { normalizeRefMod, refModAvailable, refModNames, listRefMods, tokensOf, REFMOD_MAX_SLOTS, REFMOD_REPO } from "./minimax/refmod.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
-import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled } from "./minimax/runninghub.js";
+import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, RH_NA } from "./minimax/runninghub.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
 import { resolvePipeOverrides, applyOverridesTemp } from "./shared/promptdb_pipe.js";
@@ -2450,7 +2450,9 @@ app.registerExtension({
        * `body` is a thunk — a collapsed section never builds its contents at all.
        */
       function accordion(key, title, summary, body, help = "") {
-        const open = !!state.accordion?.[key];
+        const na = ctx.rhNow && (key === "audiolock" || key === "refmod");   // needs nodes RunningHub does not have
+        if (na) summary = "OFF";
+        const open = !na && !!state.accordion?.[key];
         const head = el("div", { style: {
           display: "flex", alignItems: "center", gap: "6px", cursor: "pointer",
           userSelect: "none", padding: "1px 0",
@@ -2468,12 +2470,43 @@ app.registerExtension({
           summaryEl,
         );
         head.addEventListener("click", () => {
+          if (na) return;
           state.accordion = { ...(state.accordion || {}), [key]: !open };
           persist(); renderLeft();
         });
         const acc = panel([head, ...(open ? body().filter(Boolean) : [])]);
         acc._summary = summaryEl;   // refreshPlan() keeps the Canvas / Clip length summaries current
+        if (na) { acc.style.opacity = "0.4"; acc.title = RH_NA; head.style.cursor = "not-allowed"; summaryEl.textContent = RH_NA; }
         return acc;
+      }
+
+      // Install detection: why this PC cannot run an option, or "". Only a definite "missing" blocks
+      // (not yet checked = allowed), and nothing is blocked on RunningHub, which has its own installs.
+      function needNodes(...names) {
+        if (ctx.rhNow) return "";
+        const miss = names.filter(n => n && ctx.availability?.[n] === false);
+        return miss.length ? `설치 필요: ${miss.join(", ")}` : "";
+      }
+      function needFile(file, list) {
+        const have = (list || []).filter(x => x !== "none");
+        if (ctx.rhNow || !file || file === "none" || !have.length) return "";
+        return have.includes(file) ? "" : `파일 없음: ${String(file).split(/[\/]/).pop()}`;
+      }
+      function upscaleNeed(key) {
+        const m = ctx.availableModels || {};
+        if (key === "model") return !ctx.rhNow && m.upscale_models && !m.upscale_models.some(x => x !== "none")
+          ? "설치 필요: models/upscale_models 파일" : "";
+        if (key === "rtx") return needNodes("RTXVideoSuperResolution");
+        if (key === "flashvsr") return needNodes("FlashVSRInitPipe", "FlashVSRNodeAdv");
+        if (key === "recavsr") return needNodes("ReCaVSRLoader", "ReCaVSRUpscale");
+        if (key === "relayvsr") return needNodes("RelayVSRConditioning", "VSRDecode")
+          || needFile(state.relayvsrUnet, m.diffusion_models) || needFile(state.relayvsrVae, m.vaes);
+        return "";
+      }
+
+      function lockRh(control) {
+        if (ctx.rhNow) { control.disabled = true; control.title = RH_NA; control.style.opacity = "0.4"; }
+        return control;
       }
 
       // A small circled "?" that carries the long explanation as a native title tooltip —
@@ -4898,7 +4931,15 @@ app.registerExtension({
             savePreview: !!state.imgPreviewSaveToGallery,
             latentMode: state.imgLatentMode,
           });
-          const res = await queuePrompt(built.graph, {
+          let res;
+          if ((await rhConfig()).enabled) {
+            // an unsaved preview has no file to download, so it is saved to its own folder
+            const pv = built.graph[built.saveNode];
+            if (pv.class_type === "PreviewImage")
+              built.graph[built.saveNode] = { class_type: "SaveImage", inputs: { ...pv.inputs, filename_prefix: "runninghub_preview/H3" } };
+            rhReset();
+            res = await rhRun(built.graph, { onStatus: (t) => setStatus(`Image Generator — ${t}`) });
+          } else res = await queuePrompt(built.graph, {
             onProgress: (v, m) => setStatus(`Image Generator — ${Math.round((v / (m || 1)) * 100)}%`),
           });
           const o = res.byNode[built.saveNode]?.images?.[0];
@@ -5394,7 +5435,7 @@ app.registerExtension({
         // an option that vanishes just reads as a bug.
         const gatedSelect = (opts, value, reasonFor, onChange) => select(
           opts.map(o => {
-            const why = reasonFor(o.key);
+            const why = needNodes(o.node) || reasonFor(o.key);
             return { value: o.key, disabled: !!why, label: why ? `${o.label} — ${why}` : o.label };
           }), value, onChange);
         const loraOpts = ["none", ...((ctx.availableModels?.loras) || []).filter(x => x !== "none")];
@@ -5410,8 +5451,8 @@ app.registerExtension({
                 : `${shortLabel(turboLabel)} · ${effectiveSteps(state, ctx.availability)} steps`),
           () => {
             const rows = [
-              col([label("Turbo"), select(TURBO_MODES.map(t => ({ value: t.key, label: t.label })),
-                turboMode, v => { state.turboMode = v; rememberLora({ turbo_mode: v }); renderLeft(); })]),
+              col([label("Turbo"), gatedSelect(TURBO_MODES, turboMode, () => "",
+                v => { state.turboMode = v; rememberLora({ turbo_mode: v }); renderLeft(); })]),
               warn((TURBO_MODES.find(t => t.key === turboMode) || {}).node),
               (() => {
                 const eff = effectiveTurbo(state, ctx.availability);
@@ -5433,10 +5474,13 @@ app.registerExtension({
             const hiresRows = () => [
               // the explanation is a tooltip on a "?" next to the checkbox, not a text block under it
               el("div", { style: { display: "flex", alignItems: "center" } }, [
-                checkboxRow("Split Sigma", !!state.hiresFinish, v => {
-                  state.hiresFinish = v;
-                  persist(); renderLeft(); refreshPlan();
-                }),
+                (() => {
+                  const why = needNodes(state.hiresUpscaler === "tiled" ? "TJLatentUpscaleTiledMP" : "MinimaxH3LatentUpscaler3D");
+                  return checkboxRow(why ? `Split Sigma — ${why}` : "Split Sigma", !!state.hiresFinish, v => {
+                    state.hiresFinish = v;
+                    persist(); renderLeft(); refreshPlan();
+                  }, { disabled: !!why && !state.hiresFinish });   // already on = can still be switched off
+                })(),
                 helpDot("Needs an 8-step turbo: the Turbo LoRA above, or Turbo None with an 8-step checkpoint. Steps are fixed at 8: LOW Sigma steps run small, the HIGH Sigma steps (8 − LOW) run after the latent upscale (7 LOW is recommended)."),
               ]),
               ...(hiresOn ? [
@@ -5819,24 +5863,28 @@ app.registerExtension({
         // Deblur and Upscale share one accordion because they run back to back on the same
         // frames, but they are independent settings: either can be None. Deblur is listed
         // first because that is the order they execute in.
-        const deblurNow = state.deblurStrength || "none";
+        const deblurNow = ctx.rhNow ? "none" : state.deblurStrength || "none";
         const upNow = (UPSCALE_MODES.find(m => m.key === state.upscaleMode) || {}).label || "None";
         leftPanel.appendChild(accordion("upscale", "Upscale",
           deblurNow === "none" ? upNow : `Deblur ${deblurNow} → ${upNow}`,
           () => [
             col([labelHelp("Deblur (before upscale)", "Sharpens soft or motion-blurred frames at "
               + "the clip's own resolution — it never changes the size. Runs before whichever "
-              + "upscale is set below, and works with Upscale set to None."), select(
-              [{ value: "none", label: "None" }, { value: "LOW", label: "Low" },
-               { value: "MEDIUM", label: "Medium" }, { value: "HIGH", label: "High" },
-               { value: "ULTRA", label: "Ultra" }],
-              deblurNow, v => { state.deblurStrength = v; persist(); renderLeft(); })]),
+              + "upscale is set below, and works with Upscale set to None."), lockRh(select(
+              [{ value: "none", label: "None" }, ...["Low", "Medium", "High", "Ultra"].map(t =>
+                ({ value: t.toUpperCase(), label: t, disabled: !!needNodes("TJ_RTXDeblur") }))],
+              deblurNow, v => { state.deblurStrength = v; persist(); renderLeft(); }))]),
+            // a saved strength stays selectable so it can be set back to None
+            needNodes("TJ_RTXDeblur") && deblurNow === "none"
+              ? el("div", { text: needNodes("TJ_RTXDeblur"), style: { fontSize: "10px", color: C.warn } }) : null,
             deblurNow !== "none" && !ctx.availability?.TJ_RTXDeblur
               ? el("div", { html: "⚠ <code>TJ_RTXDeblur</code> not installed — restart ComfyUI after updating this pack.",
                   style: { fontSize: "10px", color: C.warn, lineHeight: "1.5" } })
               : null,
-            col([label("Upscale"), select(UPSCALE_MODES.map(m => ({ value: m.key, label: m.label })),
-              state.upscaleMode, v => { state.upscaleMode = v; persist(); renderLeft(); })]),
+            col([label("Upscale"), select(UPSCALE_MODES.map(m => {
+                const why = upscaleNeed(m.key);
+                return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label };
+              }), state.upscaleMode, v => { state.upscaleMode = v; persist(); renderLeft(); })]),
             state.upscaleMode === "rtx" ? col([
               col([label("Quality"), select(["LOW","MEDIUM","HIGH","ULTRA"].map(q => ({ value: q, label: q })),
                 state.rtxQuality || "ULTRA", v => { state.rtxQuality = v; persist(); })]),
@@ -5948,11 +5996,17 @@ app.registerExtension({
                   [contHint, "One prompt renders one clip. To make a longer piece that holds together, split the brief into shots — each shot becomes a clip and continuity carries the look forward."]
                     .filter(Boolean).join("\n\n")),
                 select(
-                contModes.map(m => ({ value: m.key, disabled: m.disabled,
-                  label: m.disabled ? `${m.label} — ${m.reason}` : m.label })),
+                contModes.map(m => ctx.rhNow && m.key === "onetake"
+                  ? { value: m.key, disabled: true, label: `${m.label} — ${RH_NA}` }
+                  : (() => {
+                    const why = (m.disabled && m.reason) || (m.key === "onetake" ? needNodes("TJ_H3_LatentContinuation") : "");
+                    return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label };
+                  })()),
                 state.continuityMode, v => { state.continuityMode = v; persist(); renderLeft(); })]),
             ];
-            if (state.continuityMode === "onetake") {
+            if (ctx.rhNow && state.continuityMode === "onetake") rows.push(el("div", {
+              text: `One-Take: ${RH_NA}. 클립을 따로 생성합니다.`, style: { fontSize: "10px", color: C.warn, lineHeight: "1.5" } }));
+            else if (state.continuityMode === "onetake") {
               if (!ctx.availability?.TJ_H3_LatentContinuation) rows.push(el("div", {
                 html: "⚠ <code>TJ_H3_LatentContinuation</code> not installed — update the TJ_NODE pack, or switch Continuity to something else.",
                 style: { fontSize: "10px", color: C.warn, lineHeight: "1.5", marginTop: "4px" } }));
@@ -6426,13 +6480,17 @@ app.registerExtension({
       }});
       imgPreviewBtn.addEventListener("click", () => runImageGen({ final: false }));
       seedGenWrap.appendChild(imgPreviewBtn);
-      // Where Generate runs, always visible above the button (only the video modes can use RunningHub).
+      // Where Generate runs, always visible above the button (video modes and Image Generator T2I / R2I can use RunningHub).
+      const rhCapable = () => ["t2v", "firstlast", "reference"].includes(state.generationMode)
+        || (state.generationMode === "imagegen" && state.imageGenMode !== "charsheet");
       const backendLine = el("div", { style: { fontSize: "11px", fontWeight: "700", textAlign: "center",
         padding: "4px 6px", borderRadius: "6px", border: `1px solid ${C.border}`, flexShrink: "0" } });
       const showBackend = async () => {
         const c = await rhConfig();
-        const rh = c.enabled && ["t2v", "firstlast", "reference"].includes(state.generationMode);
-        const canToggle = ["t2v", "firstlast", "reference"].includes(state.generationMode);
+        const rh = c.enabled && rhCapable();
+        root.dataset.tjRh = rh ? "1" : "";
+        if (!!ctx.rhNow !== !!rh) { ctx.rhNow = !!rh; renderLeft(); }
+        const canToggle = rhCapable();
         backendLine.textContent = (rh ? "☁ 백엔드: RunningHub (포인트 차감)" : "🖥 백엔드: 로컬 GPU") + (canToggle ? "  ⇄" : "");
         backendLine.style.cursor = canToggle ? "pointer" : "default";
         backendLine.title = canToggle ? "클릭하면 로컬 GPU ↔ RunningHub 전환" : "이 모드는 로컬 GPU에서만 실행됩니다";
@@ -6440,7 +6498,7 @@ app.registerExtension({
         backendLine.style.color = rh ? "#fff" : C.muted;
       };
       backendLine.addEventListener("click", async () => {
-        if (!["t2v", "firstlast", "reference"].includes(state.generationMode)) return;
+        if (!rhCapable()) return;
         const c = await rhConfig();
         if (!c.enabled && (!c.hasKey || !c.workflowId)) {
           showPopup("⚙ 설정 → Output 탭에서 RunningHub API Key와 Workflow ID를 먼저 입력하세요.", true);
@@ -7269,6 +7327,16 @@ app.registerExtension({
           // RunningHub runs up to 5 tasks at once. Clips that take nothing from the previous one are all sent
           // up front; Last Frame Chain / One-Take need the previous result, so those stay one at a time.
           const rhOn = (await rhConfig()).enabled;
+          if (rhOn) {
+            // greyed out in the panel, so they are left out of this run only (the saved settings stay)
+            rs.audioLock = false;
+            rs.deblurStrength = "none";
+            if (rs.refMod) rs.refMod = { ...rs.refMod, on: false };
+            if (rs.continuityMode === "onetake") rs.continuityMode = "none";
+            // references cannot just be dropped: the clip would not look like what was asked for
+            if (active.some(({ i }) => assetRefActive(clipAssets(rs, i).assetRef, rs.generationMode)))
+              throw new Error(`Asset Library 참조는 ${RH_NA}. Source를 Files / Gallery로 바꿔 주세요.`);
+          }
           let rhJobs = null;
           if (rhOn && !resume && active.length > 1 && !["lastframe", "onetake"].includes(rs.continuityMode)) {
             let busy = 0, done = 0;

@@ -59,16 +59,17 @@ export function formatReport(r) {
  * @param source   "files" | "library"
  * @param onChange (source) => void
  */
-export function sourceToggle(source, onChange) {
+export function sourceToggle(source, onChange, noLibrary = "") {
   const pill = (key, text) => {
     const on = source === key;
     return btn(text, () => { if (!on) onChange(key); }, { ...small, borderRadius: "14px",
       background: on ? C.lime : C.bg2, color: on ? "#fff" : C.text, border: `1px solid ${on ? C.lime : C.border}`,
       fontWeight: on ? "700" : "400" });
   };
+  const lock = (b) => { if (noLibrary) { b.disabled = true; b.title = noLibrary; b.style.opacity = "0.4"; b.style.cursor = "not-allowed"; } return b; };
   return el("div", { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" } },
     el("span", { text: "Source", style: { fontSize: "10.5px", color: C.muted } }),
-    pill("files", "Files / Gallery"), pill("library", "Asset Library"));
+    pill("files", "Files / Gallery"), lock(pill("library", "Asset Library")));
 }
 
 /**

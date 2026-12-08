@@ -713,11 +713,11 @@ export const IMAGE_GEN_MODES = [
 // those two the selected sub-mode needs.
 export function imageGenSubModeReady(subKey, state) {
   const a = modelAvailability(state);
-  // the image-only models (Settings → H3 Model) win; each one left empty falls back to the video model
+  // T2I / R2I need their own image MODEL and VAE (Settings → H3 Model); only the CLIP is shared with video
   if (subKey !== "t2i" && subKey !== "ref2i") return subKey === "t2i" ? a.fl : a.ref;
   const set = (v) => !!v && v !== "none";
-  const unet = subKey === "t2i" ? (state.imgUnetT2i || state.unetFirstLast) : (state.imgUnetRef2i || state.unetReference);
-  return set(unet) && set(state.imgClip || state.clipName) && set(state.imgVae || state.vaeVideo);
+  const unet = subKey === "t2i" ? state.imgUnetT2i : state.imgUnetRef2i;
+  return set(unet) && set(state.imgClip || state.clipName) && set(state.imgVae);
 }
 
 // Postprocess touches none of H3's own generation models (unet/clip/vae) — it only runs

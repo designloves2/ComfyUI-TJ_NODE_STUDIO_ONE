@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import time
 
 import aiohttp
 import folder_paths
@@ -18,7 +19,8 @@ CONFIG = os.path.join(os.path.dirname(os.path.realpath(__file__)), "config_runni
 MODEL_EXT = (".safetensors", ".pth", ".pt", ".gguf", ".ckpt")
 FILE_INPUTS = {"LoadImage": "image", "LoadAudio": "audio", "VHS_LoadVideo": "video"}
 # helper nodes that can be taken out of the graph: class -> the input that passes straight through
-PASS_THROUGH = {"TJ_FreeTextEncoderVRAM": "trigger", "ModelPreviewOverrideKJ": "model"}
+# H3MemoryOptimization only saves VRAM and RunningHub does not have it
+PASS_THROUGH = {"TJ_FreeTextEncoderVRAM": "trigger", "ModelPreviewOverrideKJ": "model", "H3MemoryOptimization": "model"}
 UPLOAD_LIMIT = 30 * 1024 * 1024
 IMAGE_SHRINK_OVER = 8 * 1024 * 1024
 
@@ -57,6 +59,18 @@ def adapt_graph(graph):
             for k, v in other["inputs"].items():
                 if isinstance(v, list) and len(v) == 2 and v[0] == nid:
                     other["inputs"][k] = source
+    # Enhanced KSampler (TJ) for Krea 2 = the original enhancer it was ported from + a plain KSampler
+    for nid, node in list(g.items()):
+        inputs = node["inputs"]
+        if node["class_type"] != "TJ_EnhancedKSampler" or inputs.get("enhance_arch") != "krea2":
+            continue
+        plain = {k: v for k, v in inputs.items() if not k.startswith(("enhance_", "adv_"))}
+        if inputs.get("enhance_enabled"):
+            g[nid + "_enhance"] = {"class_type": "Krea2T-Enhancer-Advanced", "inputs": {
+                "model": inputs["model"], "enabled": True, "strength": inputs.get("enhance_strength", 1.0),
+                "text_scale": inputs.get("adv_text_scale", 1.0)}}
+            plain["model"] = [nid + "_enhance", 0]
+        g[nid] = {"class_type": "KSampler", "inputs": plain}
     local = sorted({n["class_type"] for n in g.values()
                     if n["class_type"].startswith(("TJ_", "MiniMaxH3RefMod"))})
     if local:
@@ -251,3 +265,67 @@ async def rh_cancel(request):
         return web.json_response({"ok": res.get("code") == 0, "error": res.get("msg")})
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)})
+
+
+# ── which of this PC's model files RunningHub also has ───────────────────────────────────────────────────────
+# RunningHub gives no model list, but its validation says "value not in list" per file. Every graph below is
+# invalid on purpose (a model wired into SaveImage), so nothing runs and nothing is charged.
+MODEL_CACHE = os.path.join(os.path.dirname(CONFIG), "runninghub_models.json")
+# our folder -> the loader RunningHub validates the name with (its UNETLoader does not check, this one does)
+CHECK_LOADERS = {"diffusion_models": ("WanVideoModelLoader", "model"), "text_encoders": ("CLIPLoader", "clip_name"),
+                 "vae": ("VAELoader", "vae_name"), "loras": ("LoraLoaderModelOnly", "lora_name"),
+                 "upscale_models": ("UpscaleModelLoader", "model_name")}
+
+
+async def _missing_on_rh(session, cfg, loader, field, names):
+    graph = {}
+    for i, name in enumerate(names):
+        graph[str(2 * i + 1)] = {"class_type": loader, "inputs": {field: name}}
+        graph[str(2 * i + 2)] = {"class_type": "SaveImage", "inputs": {"filename_prefix": "x", "images": [str(2 * i + 1), 0]}}
+    res = await _post(session, "/task/openapi/create", json={
+        "apiKey": cfg["apiKey"], "workflowId": cfg["workflowId"], "workflow": json.dumps(graph)})
+    if res.get("code") == 0:   # must never happen; do not leave a task running
+        await _post(session, "/task/openapi/cancel", json={"apiKey": cfg["apiKey"], "taskId": str((res.get("data") or {}).get("taskId"))})
+        raise RuntimeError("RunningHub accepted the check graph (cancelled)")
+    text = str(res.get("msg"))
+    errors = json.loads(text[text.index("{"):]).get("node_errors") if "{" in text else None
+    if not errors:
+        raise RuntimeError("RunningHub: %s %s" % (res.get("code"), text[:200]))
+    return {e["extra_info"].get("received_value") for node in errors.values() for e in node.get("errors", [])
+            if e.get("type") == "value_not_in_list" and e.get("extra_info", {}).get("input_name") == field}
+
+
+@PromptServer.instance.routes.get("/tj_studio_one/runninghub/models")
+async def rh_models(request):
+    try:
+        with open(MODEL_CACHE, encoding="utf-8") as f:
+            cache = json.load(f)
+    except Exception:
+        cache = {}
+    cfg = _load()
+    if not cfg.get("apiKey") or not cfg.get("workflowId"):
+        return web.json_response({"ok": False, "missing": []})
+    checked, missing = set(cache.get("checked", [])), set(cache.get("missing", []))
+    # RunningHub adds models all the time: ask about everything again after a day (or with ?refresh=1)
+    full = float(cache.get("full", 0))
+    if request.query.get("refresh") or time.time() - full > 86400:
+        checked, missing, full = set(), set(), time.time()
+    try:
+        async with _session(cfg["apiKey"]) as s:
+            for folder, (loader, field) in CHECK_LOADERS.items():
+                try:
+                    files = folder_paths.get_filename_list(folder)
+                except Exception:
+                    continue
+                # only files not asked about yet, so a newly added model is picked up cheaply
+                new = sorted({n.replace("\\", "/").split("/")[-1] for n in files
+                              if n.lower().endswith((".safetensors", ".pth", ".pt", ".ckpt"))} - checked)
+                for i in range(0, len(new), 250):
+                    part = new[i:i + 250]
+                    missing |= await _missing_on_rh(s, cfg, loader, field, part)
+                    checked |= set(part)
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e), "missing": sorted(missing)})
+    with open(MODEL_CACHE, "w", encoding="utf-8") as f:
+        json.dump({"full": full, "checked": sorted(checked), "missing": sorted(missing)}, f, ensure_ascii=False)
+    return web.json_response({"ok": True, "checked": len(checked), "missing": sorted(missing)})

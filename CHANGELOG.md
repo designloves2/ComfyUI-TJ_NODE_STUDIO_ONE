@@ -2,7 +2,21 @@
 
 ---
 
-## Unreleased
+## v1.74.0 — RunningHub model check, H3 Image on RunningHub, install detection
+
+- **RunningHub: what cannot run there is greyed out.** H3 video: One-Take, Audio lock, RefMod, Deblur and the Asset Library source (saved settings are kept and come back on the local GPU). Krea2: GGUF models. Music: the `jkass` samplers.
+
+- **A free OpenRouter model stays free.** A `:free` model no longer falls back to its paid version when the free tier is busy; the error is shown instead. Restart the server once.
+
+- **RunningHub for H3 Image Generator and Krea2 Enhance.** T2I / R2I (official H3 image nodes) can run on RunningHub; Character Sheet stays local. Krea2 Enhance is no longer greyed out: it is sent as the original Krea2T enhancer plus a KSampler. `H3MemoryOptimization` is left out of RunningHub runs. Restart the server once.
+
+- **H3: options this PC cannot run are not selectable.** Turbo, attention, block cache, optimizer, upscalers, Deblur, One-Take and Split Sigma are greyed out with "설치 필요: …" when the node pack (or a picked RelayVSR / upscale model file) is missing. Not applied on RunningHub; saved settings are kept.
+
+- **RunningHub: model lists show what exists there.** In RunningHub mode, model, text encoder, VAE, LoRA and upscaler files that RunningHub does not have are greyed out ("RunningHub에 없음"). The server checks by name without running anything (no points) and re-checks daily. Restart the server once.
+
+- **Image nodes: what is not installed is greyed out.** Mode tabs (Identity, ControlNet, Face Redraw, Depth Control, SeedVR2 upscale, …), Krea2 Enhance, upscaler entries and GGUF files show "설치 필요: …" when their node pack is missing.
+
+- **H3 Image Generator no longer borrows the video models.** T2I / R2I need their own image MODEL and VAE (⚙ Settings → H3 Model); only the CLIP may be left empty. If you relied on the old fallback, pick the two files once.
 
 ## v1.73.0 — RunningHub backend for H3 video, the image nodes and MusicMaker
 

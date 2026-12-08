@@ -170,7 +170,7 @@ export function createSettingsOverlay(state, ctx) {
       el("div", { html: "→ <code>models/text_encoders/</code> · <code>models/vae/</code>", style: { fontSize: "10px", color: C.muted } }),
     ]));
 
-    // Image Generator (Text to Image / Reference to Image) — the official MiniMax H3 Image nodes; empty = use the video models above
+    // Image Generator (Text to Image / Reference to Image) — the official MiniMax H3 Image nodes; only CLIP may be empty (= the video CLIP above)
     const iT = searchableSelect(diff, state.imgUnetT2i || "none", v => { state.imgUnetT2i = v; ctx.persist(); ctx.refreshModes?.(); });
     const iR = searchableSelect(diff, state.imgUnetRef2i || "none", v => { state.imgUnetRef2i = v; ctx.persist(); ctx.refreshModes?.(); });
     const iC = searchableSelect(teAll, state.imgClip || "none", v => { state.imgClip = v; ctx.persist(); ctx.refreshModes?.(); });
@@ -179,7 +179,7 @@ export function createSettingsOverlay(state, ctx) {
       label("Image Generator models — Text to Image / Reference to Image only"),
       row([col([label("MODEL · Text to Image"), iT.el]), col([label("MODEL · Reference to Image"), iR.el])]),
       row([col([label("CLIP (type=minimax)"), iC.el]), col([label("VAE"), iV.el])]),
-      el("div", { html: "Used only by the Image Generator's Text to Image and Reference to Image (the official MiniMax H3 Image nodes). Leave a field at <b>none</b> to use the video model set above. Character Sheet always uses the video models.", style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } }),
+      el("div", { html: "Used only by the Image Generator's Text to Image and Reference to Image (the official MiniMax H3 Image nodes). MODEL and VAE must be picked here; CLIP left at <b>none</b> uses the video CLIP above. Character Sheet always uses the video models.", style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } }),
     ]));
 
     const refreshBtn = button("↻ Refresh Models", async () => {

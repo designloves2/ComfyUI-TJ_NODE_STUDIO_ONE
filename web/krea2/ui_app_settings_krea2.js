@@ -24,6 +24,10 @@ function searchableSelect(options, value, onChange) {
     const t = typeof opt === "string" ? opt : opt.label;
     return el("option", { value: v, text: t, ...(v === value ? { selected: "selected" } : {}) });
   }));
+  // Krea 2 GGUF needs a TJ loader node, which RunningHub does not have
+  if (localStorage.getItem("tj_rh_krea2") === "1") Array.from(sel.options).forEach(o => {
+    if (o.value.toLowerCase().endsWith(".gguf")) { o.disabled = true; o.text += " — RunningHub에서는 사용할 수 없습니다"; }
+  });
   search.addEventListener("input", () => {
     const q = search.value.toLowerCase().trim();
     Array.from(sel.options).forEach(o => { o.hidden = q && !o.text.toLowerCase().includes(q); });

@@ -21,6 +21,7 @@ import { orModelMessage } from "../shared/or_model_guard.js";
 import { translateLlm } from "../shared/translate_config.js";
 import { h3ProtectWords } from "./translate_minimax.js";
 import { mountLibraryRefs, emptyAssetRef, sourceToggle } from "../shared/reflib_refpanel.js";
+import { RH_NA } from "./runninghub.js";
 import { libraryRefFor, libraryContextCached } from "../shared/reflib_llm.js";
 import { reflib } from "../shared/reflib_api.js";
 import { attachAtComplete } from "../shared/reflib_at.js";
@@ -969,7 +970,7 @@ This cannot be undone.`,
         if (own) { p.refSource = src; if (src === "files") p.assetRef = null; }
         else { state.refSource = src; if (src === "files") state.assetRef = null; }
         ctx.persist(); renderImageRow(); ctx.refreshModes?.();
-      });
+      }, ctx.rhNow ? RH_NA : "");
       let flBody;
       if (useLibFL) {
         flBody = mountLibraryRefs({
@@ -1199,7 +1200,7 @@ ${name}`, style: {
       if (own) { p.refSource = src; if (src === "files") p.assetRef = null; }
       else { state.refSource = src; if (src === "files") state.assetRef = null; }
       ctx.persist(); renderImageRow(); ctx.refreshModes?.();
-    });
+    }, ctx.rhNow ? RH_NA : "");
     if (useLib) {
       // The Asset Library block takes the whole width: the picker on the left, the Load result beside it.
       imgCol.style.width = "100%"; imgCol.style.flex = "1";

@@ -5,6 +5,7 @@
 // handed over from another ONE STUDIO node's gallery).
 import { C, BRAND, el, clear, normalizeAssetRef } from "./core_minimax.js";
 import { mountLibraryRefs, emptyAssetRef, sourceToggle } from "../shared/reflib_refpanel.js";
+import { RH_NA } from "./runninghub.js";
 import { buildClipMediaSlots } from "./ui_clip_media_slots.js";
 import { openVideoGalleryPicker } from "./ui_video_picker_minimax.js";
 import { panel, label, select, numberField, row, col } from "../klein/ui_common.js";
@@ -287,7 +288,7 @@ export function mountImagePanel(state, ctx) {
           state.refSource = src;
           if (src === "files") state.assetRef = null;
           ctx.persist(); render(); ctx.refreshModes?.();
-        }),
+        }, ctx.rhNow ? RH_NA : ""),
       ];
       if (useLib) {
         // Library source: only the library block - the file slots are not shown (and not used).
@@ -328,7 +329,7 @@ export function mountImagePanel(state, ctx) {
         state.refSource = src;
         if (src === "files") state.assetRef = null;
         ctx.persist(); render(); ctx.refreshModes?.();
-      }),
+      }, ctx.rhNow ? RH_NA : ""),
       useLib ? libraryBlock("reference", "Assets or a project from the Asset tab; their order is the <Picture i> / <Video k> / <Audio j> order.") : picker.el,
     ];
 

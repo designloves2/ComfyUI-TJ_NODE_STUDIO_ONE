@@ -6069,15 +6069,12 @@ def _strip_thinking(text):
 
 
 def _or_model_list(model):
-    """A `:free` model → [free, paid] so OpenRouter falls through to the paid variant
-    server-side when the free tier is rate-limited (429) or down. One request, no
-    extra latency. `a|b|c` is also accepted as an explicit fallback chain."""
+    """Only what the user chose: a `:free` model never falls back to the paid one.
+    `a|b|c` is accepted as an explicit fallback chain."""
     if not model:
         raise RuntimeError("No OpenRouter model is set - choose one in Settings.")
     if "|" in model:
         return [m.strip() for m in model.split("|") if m.strip()]
-    if model.endswith(":free"):
-        return [model, model[:-len(":free")]]
     return [model]
 
 

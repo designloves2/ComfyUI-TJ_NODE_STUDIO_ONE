@@ -3,6 +3,7 @@ import { api } from "../../../scripts/api.js";
 import { el, C } from "./core_minimax.js";
 
 const base = "/tj_studio_one/runninghub/";
+export const RH_NA = "RunningHub에서는 사용할 수 없습니다";
 const call = async (path, body) => {
   const r = await api.fetchApi(base + path, body
     ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
