@@ -55,8 +55,10 @@ function mark() {
     for (const o of root.querySelectorAll("option")) {
       const text = o.dataset.needText || o.textContent;
       let names = OPTIONS.find(([re]) => re.test(text))?.[1];
-      // GGUF files need their loader pack
-      if (/\.gguf$/i.test(o.value)) names = [key === "krea2" ? "TJ_NODE_Krea2UnetLoaderGGUF" : "UnetLoaderGGUF"];
+      // GGUF files need their loader pack. Only in lists that mix them with .safetensors (model pickers):
+      // a GGUF-only list is the LLM one, which runs on llama.cpp and needs no loader node.
+      if (/\.gguf$/i.test(o.value) && [...(o.closest("select")?.options || [])].some(x => /\.safetensors$/i.test(x.value)))
+        names = [key === "krea2" ? "TJ_NODE_Krea2UnetLoaderGGUF" : "UnetLoaderGGUF"];
       if (!names) continue;
       const miss = cloud ? [] : missing(names);
       if (!!miss.length === !!o.dataset.needText) continue;

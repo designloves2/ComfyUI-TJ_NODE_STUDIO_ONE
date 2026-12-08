@@ -2,6 +2,10 @@
 
 ---
 
+## Unreleased
+
+- **Fix: the missing-GGUF-loader lock no longer greys out the LLM model list.** Only model pickers that mix `.gguf` and `.safetensors` are locked.
+
 ## v1.74.0 — RunningHub model check, H3 Image on RunningHub, install detection
 
 - **RunningHub: what cannot run there is greyed out.** H3 video: One-Take, Audio lock, RefMod, Deblur and the Asset Library source (saved settings are kept and come back on the local GPU). Krea2: GGUF models. Music: the `jkass` samplers.
