@@ -1,4 +1,4 @@
-# 다른 앱용 명세: RunningHub 생성 + LLM (원노드 v1.74.0 기준)
+# 다른 앱용 명세: RunningHub 생성 + LLM (원노드 v1.75.0 기준)
 
 작성 2026-12-08. 이 문서만으로 다른 앱에서 같은 방식을 만들 수 있게 정리했다. 기준은 실제 코드이며, 확인 안 된 것은 **(미확인)**.
 함께 볼 것: [SPEC_RUNNINGHUB.md](SPEC_RUNNINGHUB.md) (시험 결과·모델 이름 대응), `workflows/runninghub/` (바로 쓸 수 있는 그래프 파일).
@@ -72,13 +72,36 @@ Model not found in [^:]+: ([^"\\]+?\.(?:safetensors|ckpt|gguf|pt|pth))
 with filename '([^']+)' not found
 ```
 
-### B-7. 제한 사항
-- 없음: `H3MemoryOptimization`, `Krea2EnhancerPixaroma`, `TJ_*`, Moss edit/8step LoRA, MoGe 3, ACE `jkass` 샘플러(→ `euler`).
-- 미지원(로컬 전용): Asset Library 참조, RefMod, Audio Lock, One-Take, Deblur, H3 Character Sheet.
-- 실시간 미리보기 없음.
-- **`MiniMax-H3-{FL2VA,Ref2VA}-Acc-8Step_pruned_comfy` LoRA는 실패한다**(텐서 크기 오류, 포인트 차감). 보내기 전에 막는다. 대신 `minimax_h3_{fl2v,ref2v}_turbo_8step_v1.0_768p_comfyui_bf16`(8스텝, 확인) 또는 `pika_h3_flex_{fl2va,ref2va}_v1_bf16`(7스텝).
-- 접수 주의: 출력 하나라도 유효하면 작업이 접수되어 실행된다.
-- Split Sigma의 RunningHub 실제 생성 **(미확인)**. 새로고침 뒤 작업 이어받기는 미구현.
+### B-7. 제한 사항과 대체 (2026-12-08 실제 생성으로 확인)
+
+**전송할 때 바꾸는 노드** (`runninghub_backend.py` `_post_nodes`)
+
+| 로컬 노드 | RunningHub로 보내는 것 |
+|---|---|
+| `TJ_RTXDeblur`, `TJ_NODE_RTXDenoise` | `DenoRTXVFXVideoFinisher` (`first_pass` Deblur/Denoise, `first_quality` Low…Ultra, `upscale_pass` Off, `resize_type` Same Size) |
+| `TJ_NODE_RTXVSR` | `DenoRTXVFXEasyUpscale` (`mode` "VSR Ultra" 등, `resize_type` Scale / Manual). 짧은·긴 변 지정은 2배 후 `ResizeImageMaskNode` |
+| `TJ_VideoResize` | `ResizeImageMaskNode` (Long side / Short side / Mega Pixel / Width x Height. Ratio는 미지원) |
+| `FlashVSRInitPipe` | 그대로, `device`만 `cuda` (`cuda:0`은 거절) |
+| `TJ_FreeTextEncoderVRAM`, `ModelPreviewOverrideKJ`, `H3MemoryOptimization` | 제거 (로컬 16GB용. RunningHub 24GB는 없어도 됨) |
+| `TJ_EnhancedKSampler`(krea2) | `Krea2T-Enhancer-Advanced` + `KSampler` |
+
+**RunningHub에서 이름이 다른 파일** (`RH_NAMES`)
+
+| 로컬 | RunningHub |
+|---|---|
+| `moss_image_edit_lora_rank_64_bf16` | `Moss_image_edit_adapter` |
+| `moss-8step-lora` | `MOSS-Image-SFT-8steps-lora-v2` |
+| `moge_3_vitg_fp16` | `moge_2_vitl_normal_fp16` (MoGe 3은 `LoadMoGeModel` 목록에 없음. 사용자 결정) |
+
+- RelayVSR: 모델과 디코더 배율이 같아야 한다 (`relayvsr_x2_lightx2v_int8_convrot` + `relayvsr_flash_vae_x2_fp32`, `relayvsr_x4_int8_convrot` + `relayvsr_flash_vae_x4_fp32`).
+- **쓰면 안 되는 것**: `GLSLShader`(Film Grain)는 실행되지만 색 점이 박힌다 → 보내기 전에 거절. `MiniMax-H3-{FL2VA,Ref2VA}-Acc-8Step_pruned_comfy` LoRA는 텐서 오류(포인트 차감) → 거절. 대신 `minimax_h3_{fl2v,ref2v}_turbo_8step_v1.0_768p_comfyui_bf16` 또는 `pika_h3_flex_{fl2va,ref2va}_v1_bf16`.
+- **없는 것**: `TJ_SkinRetouch`, `TJLatentUpscaleTiledMP`, `TJ_H3Reference`, `MiniMaxH3RefMod*`, ReCaVSR 모델 파일, ACE `jkass` 샘플러(→ `euler`), `Krea2EnhancerPixaroma`.
+- **있다고 확인만 했고 아직 연결·시험 안 함** (사용자 화면 확인): `H3FaceTrackCrop/FaceSelect/FaceStitch/InjectVideoLatent/PerFrameDenoise`, `MiniMaxH3TurboSampler`, `SolAttnPatch`, `LTXVLatentUpsampler`, `LTXVDualCFGGuider`, `ModelAttentionBackend`. 입력이 다른 대체 노드: "Easy MiniMax H3 Audio Lock", "MiniMax H3 Latent Continuation Guide" (클래스 이름 미확인).
+- 로컬 전용으로 남음: Asset Library 참조, RefMod, Audio Lock, One-Take, H3 Character Sheet, Post의 LTX·H3 latent 업스케일.
+- Moss I2I Depth: `MoGeRender` 출력 `mask`(공식 기본값)는 배경이 있는 사진에서 구도를 못 잡는다. `depth`는 자세·구도 유지 확인.
+- H3 Image T2I/R2I: 6스텝, CFG 1, LoRA 없음, 기본 16MP(1024×1024 단위, 32의 배수).
+- 결과 파일은 노드의 갤러리 폴더(`one_minimax_h3`, `one_moss` 등)에 저장한다.
+- 실시간 미리보기 없음. 새로고침 뒤 작업 이어받기 미구현. 접수 주의: 출력 하나라도 유효하면 작업이 접수되어 실행된다.
 
 ### B-8. 앱 서버 인터페이스 (원노드 예시, 그대로 따라 해도 됨)
 - `GET/POST …/config` → `{enabled, hasKey, workflowId, instanceType, autoStitch}` (저장 시 `apiKey`는 값이 있을 때만, 지우기는 `clearKey`)
@@ -93,7 +116,10 @@ with filename '([^']+)' not found
 | `music/*_api.json` (3개) | MiniMax Music3, ACE-Step 1.5, YuE2 | 실행함 |
 | `h3_ref_basic_api.json`, `h3_ref_current_api.json` | H3 Reference 영상 | 2026-12-08 생성·화면 확인 |
 | `h3_t2v_api.json`, `h3_firstlast_api.json` | H3 영상 (Turbo 8step) | 2026-12-08 생성·화면 확인 |
-| `h3_image_t2i_api.json`, `h3_image_ref2i_api.json` | H3 Image | 2026-12-08 생성·화면 확인 |
+| `h3_image_t2i_api.json`, `h3_image_ref2i_api.json` | H3 Image (6스텝, CFG 1, 16MP = 3360×5024) | 2026-12-08 생성·화면 확인 |
+| `h3_t2v_7plus1_api.json`, `h3_firstlast_7plus1_api.json`, `h3_ref_7plus1_api.json` | H3 영상 7+1 (0.7MP 7스텝 → 잠재 업스케일 → 1.6MP 1스텝, Turbo 8step) | 2026-12-08 생성·화면 확인 |
+| `post/*_api.json` (8개) | 영상 후처리: RTX Deblur+Denoise, RTX VSR 2배·긴 변, FlashVSR, RelayVSR x2·x4, RIFE, Resize. 입력 `input_video.mp4` | 2026-12-08 생성·화면 확인 |
+| `image/moss_edit_api.json` | Moss EDIT (`Moss_image_edit_adapter`) | 2026-12-08 생성·화면 확인 |
 
 2026-12-08에 고친 그래프:
 - `qwen21_i2i`: 인코더의 잠재 출력은 **빈 값**이라 denoise < 1이면 깨진다 → 원본을 16의 배수로 맞춰 `VAEEncode`해 시작 잠재로 쓴다.

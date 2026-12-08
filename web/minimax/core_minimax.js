@@ -1765,7 +1765,8 @@ export function defaultState(saved) {
     imgPrompt: saved.imgPrompt || "",
     imgAspect: saved.imgAspect || "2:3 Portrait",
     imgPreviewMp: saved.imgPreviewMp ?? 0.2,
-    imgFinalMp: saved.imgFinalMp ?? 1.0,
+    imgFinalMp: saved.imgFinalMp ?? 1.0,   // Character Sheet
+    imgOfficialMp: saved.imgOfficialMp ?? 16,   // T2I / R2I (official template: 16 MP)
     imgLoras: Array.isArray(saved.imgLoras) ? saved.imgLoras : [],
     imgRefImages: Array.isArray(saved.imgRefImages) ? saved.imgRefImages : [],
     imgRefImagesMp: Array.isArray(saved.imgRefImagesMp) ? saved.imgRefImagesMp : [],

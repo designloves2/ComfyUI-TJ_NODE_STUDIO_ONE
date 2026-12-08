@@ -21,6 +21,11 @@ FILE_INPUTS = {"LoadImage": "image", "LoadAudio": "audio", "VHS_LoadVideo": "vid
 # helper nodes that can be taken out of the graph: class -> the input that passes straight through
 # H3MemoryOptimization only saves VRAM and RunningHub does not have it
 PASS_THROUGH = {"TJ_FreeTextEncoderVRAM": "trigger", "ModelPreviewOverrideKJ": "model", "H3MemoryOptimization": "model"}
+# files RunningHub keeps under another name: ours -> theirs
+RH_NAMES = {"moss_image_edit_lora_rank_64_bf16.safetensors": "Moss_image_edit_adapter.safetensors",
+            "moss-8step-lora.safetensors": "MOSS-Image-SFT-8steps-lora-v2.safetensors",
+            # MoGe 3 is not in RunningHub's loader list: MoGe 2 there (user's choice)
+            "moge_3_vitg_fp16.safetensors": "moge_2_vitl_normal_fp16.safetensors"}
 UPLOAD_LIMIT = 30 * 1024 * 1024
 IMAGE_SHRINK_OVER = 8 * 1024 * 1024
 
@@ -46,6 +51,56 @@ def _public(cfg):
             "autoStitch": cfg.get("autoStitch", True)}
 
 
+def _post_nodes(g):
+    """TJ post-process nodes -> nodes RunningHub has (Deno RTX VSR, core resize)."""
+    def resize(source, kind, **kw):
+        return {"class_type": "ResizeImageMaskNode", "inputs": {
+            "input": source, "resize_type": kind, "scale_method": "lanczos", **{"resize_type." + k: v for k, v in kw.items()}}}
+
+    for nid, node in list(g.items()):
+        kind, i = node.get("class_type"), node["inputs"]
+        if kind in ("TJ_RTXDeblur", "TJ_NODE_RTXDenoise"):
+            g[nid] = {"class_type": "DenoRTXVFXVideoFinisher", "inputs": {
+                "images": i["images"], "first_pass": "Deblur" if kind == "TJ_RTXDeblur" else "Denoise",
+                "first_quality": str(i.get("strength", "MEDIUM")).title(), "upscale_pass": "Off",
+                "upscale_quality": "High", "resize_type": "Same Size", "scale": 1.0, "megapixels": 4.0,
+                "width": 1920, "height": 1080, "divisible_by": "1", "ratio_preset": "16:9",
+                "resize_method": "Center Crop (Fill)"}}
+        elif kind == "TJ_NODE_RTXVSR":
+            how, edge = i.get("resize_type"), i.get("edge", 1080)
+            vsr = {"images": i["images"], "mode": "VSR " + str(i.get("quality", "ULTRA")).title(),
+                   "resize_type": "Scale", "scale": i.get("scale", 2.0), "megapixels": 2.0,
+                   "width": i.get("width", 1920), "height": i.get("height", 1080), "divisible_by": "1",
+                   "device": 0, "ratio_preset": "16:9", "resize_method": "Center Crop (Fill)"}
+            if how in ("target dimensions", "target dimensions (crop to fit)"):
+                vsr["resize_type"] = "Manual"
+            if how in ("short edge", "long edge"):   # x2 first, then down to the asked edge
+                vsr["scale"] = 2.0
+                g[nid + "_vsr"] = {"class_type": "DenoRTXVFXEasyUpscale", "inputs": vsr}
+                side = "shorter" if how == "short edge" else "longer"
+                g[nid] = resize([nid + "_vsr", 0], "scale %s dimension" % side, **{side + "_size": edge})
+            else:
+                g[nid] = {"class_type": "DenoRTXVFXEasyUpscale", "inputs": vsr}
+        elif kind == "TJ_VideoResize":
+            mode, src = i.get("mode"), i["images"]
+            if mode in ("Long side", "Short side"):
+                side = "longer" if mode == "Long side" else "shorter"
+                g[nid] = resize(src, "scale %s dimension" % side, **{side + "_size": i.get("target_px", 1080)})
+            elif mode == "Mega Pixel":
+                g[nid] = resize(src, "scale total pixels", megapixels=i.get("megapixels", 1.0))
+            elif mode == "Width x Height":
+                g[nid] = resize(src, "scale dimensions", width=i.get("target_width", 1280), height=i.get("target_height", 720),
+                                crop="center" if i.get("crop_mode") == "crop" else "disabled")
+            else:
+                raise ValueError("RunningHub: Resize의 Ratio 방식은 지원하지 않습니다. Long side / Short side / Mega Pixel / Width x Height를 고르세요.")
+        elif kind == "FlashVSRInitPipe":   # RunningHub's copy only knows "cuda"
+            i["device"] = "cuda"
+        elif kind == "GLSLShader":   # runs there but speckles the picture with coloured dots
+            raise ValueError("RunningHub에서는 Film Grain이 색 점을 만듭니다. 끄고 실행한 뒤 로컬에서 Grain을 적용하세요.")
+        elif kind == "TJ_SkinRetouch":
+            raise ValueError("RunningHub에는 Skin Retouch 노드가 없습니다. 끄거나 로컬 GPU로 실행하세요.")
+
+
 def adapt_graph(graph):
     """Returns (graph with numeric ids, {numeric id: our node id}). Raises ValueError for local-only nodes."""
     g = json.loads(json.dumps(graph))
@@ -59,6 +114,7 @@ def adapt_graph(graph):
             for k, v in other["inputs"].items():
                 if isinstance(v, list) and len(v) == 2 and v[0] == nid:
                     other["inputs"][k] = source
+    _post_nodes(g)
     # Enhanced KSampler (TJ) for Krea 2 = the original enhancer it was ported from + a plain KSampler
     for nid, node in list(g.items()):
         inputs = node["inputs"]
@@ -81,7 +137,7 @@ def adapt_graph(graph):
                     if n["class_type"].startswith(("TJ_", "MiniMaxH3RefMod"))})
     if local:
         raise ValueError("RunningHub cannot run these local nodes: %s (turn off Asset Library references, "
-                         "RefMod, Audio Lock, One-Take and Deblur)" % ", ".join(local))
+                         "RefMod, Audio Lock and One-Take)" % ", ".join(local))
     ids = {old: str(i + 1) for i, old in enumerate(g)}
     out = {}
     for old, node in g.items():
@@ -91,6 +147,7 @@ def adapt_graph(graph):
                 v = [ids[v[0]], v[1]]
             elif isinstance(v, str) and v.lower().endswith(MODEL_EXT) and not v.startswith(("bbox/", "segm/")):
                 v = v.replace("\\", "/").split("/")[-1]   # RunningHub keeps models in one flat list
+                v = RH_NAMES.get(v, v)
             inputs[k] = v
         if node["class_type"] == "VHS_VideoCombine" and "nvenc" in str(inputs.get("format")):
             # NVENC can run out of GPU memory on a shared cloud card after sampling; encode on the CPU instead

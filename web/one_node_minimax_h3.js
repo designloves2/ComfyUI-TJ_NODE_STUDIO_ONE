@@ -3999,6 +3999,7 @@ app.registerExtension({
       ppGenBtn.addEventListener("click", () => runPostprocess({ full: true }));
       const ppStopBtn = button("■ Stop", async () => {
         ppStopRequested = true;
+        await rhCancel();
         await interrupt();
         setStatus("Stopping…");
       });
@@ -4419,6 +4420,12 @@ app.registerExtension({
             await ppRunSegments(state._ppRelay);
             return;
           }
+          // RunningHub runs the filter chain (VSR, deblur, RIFE, resize); the LTX / H3 latent upscalers stay local
+          if ((await rhConfig()).enabled && !(state.ppUpscaleOn && (ppMethod === "ltx" || ppMethod === "h3lat"))) {
+            rhReset();
+            await ppFinish(await rhRun(built.graph, { onStatus: (t) => setStatus(`Postprocess · ${t}`) }), info);
+            return;
+          }
           prog = ppProgress(info);
           prog.start();
           const res = await queuePrompt(built.graph, {
@@ -4680,8 +4687,11 @@ app.registerExtension({
 
         // ── resolution — one aspect ratio, separate preview/final megapixels ─
         const imgResInfo = el("div", { style: { fontSize: "11px", color: C.muted, lineHeight: "1.5" } });
+        // T2I/R2I keep their own MP, counted as 1024x1024 like ComfyUI's ResolutionSelector (16 → 4096x4096)
+        const mpKey = subMode === "charsheet" ? "imgFinalMp" : "imgOfficialMp";
+        const mpVal = () => state[mpKey] ?? (subMode === "charsheet" ? 1.0 : 16);
         const updateImgRes = () => {
-          const r = resolveResolution(state.imgAspect || "2:3 Portrait", state.imgFinalMp ?? 1.0);
+          const r = resolveResolution(state.imgAspect || "2:3 Portrait", mpVal() * (subMode === "charsheet" ? 1 : 1.048576));
           imgResInfo.textContent = `→ ${r.width} × ${r.height} px (${(r.width * r.height / 1e6).toFixed(2)} MP, multiples of 32)`;
         };
         updateImgRes();
@@ -4690,8 +4700,8 @@ app.registerExtension({
           row([col([label("Aspect"), select(ASPECTS.map(a => ({ value: a.label, label: a.label })),
             state.imgAspect || "2:3 Portrait", v => { state.imgAspect = v; persist(); updateImgRes(); })])]),
           row([
-            col([label("MP"), numberField(state.imgFinalMp ?? 1.0,
-              v => { state.imgFinalMp = Math.max(0.1, v); persist(); updateImgRes(); }, 0.1)]),
+            col([label("MP"), numberField(mpVal(),
+              v => { state[mpKey] = Math.max(0.1, v); persist(); updateImgRes(); }, 0.1)]),
           ]),
           imgResInfo,
         ]));
@@ -4907,7 +4917,7 @@ app.registerExtension({
           }
           await ensureEnglishPrompts("image");
           const previewRes = resolveResolution(state.imgAspect || "2:3 Portrait", state.imgPreviewMp ?? 0.2);
-          const finalRes = resolveResolution(state.imgAspect || "2:3 Portrait", state.imgFinalMp ?? 1.0);
+          const finalRes = resolveResolution(state.imgAspect || "2:3 Portrait", (state.imgOfficialMp ?? 16) * 1.048576);
           const seed = state.seedMode === "fixed" ? (state.seed ?? 0) : randomSeed();
           if (state.seedMode !== "fixed") { state.seed = seed; persist(); seedInput.value = String(seed); }
           const turboKey = subMode === "ref2i" ? "imgTurboLoraRef2i" : "imgTurboLoraT2i";
@@ -4959,7 +4969,7 @@ app.registerExtension({
               created: Date.now(), prompt: state.imgPrompt || state.charSheetPrompt || "",
               w: finalRes.width, h: finalRes.height,
               imgAspect: state.imgAspect || "2:3 Portrait",
-              imgPreviewMp: state.imgPreviewMp ?? 0.2, imgFinalMp: state.imgFinalMp ?? 1.0,
+              imgPreviewMp: state.imgPreviewMp ?? 0.2, imgFinalMp: state.imgOfficialMp ?? 16,
               imgLoras: state.imgLoras || [], subMode, ...(cam?.meta || {}),
               refImages: subMode === "ref2i" ? (libRun ? libRun.refImages : (state.imgRefImages || [])) : [],
               ...(libRun ? { refSource: "library", assetRef: state.imgAssetRef, resolvedPrompt: libRun.prompt } : {}),
@@ -6482,7 +6492,8 @@ app.registerExtension({
       seedGenWrap.appendChild(imgPreviewBtn);
       // Where Generate runs, always visible above the button (video modes and Image Generator T2I / R2I can use RunningHub).
       const rhCapable = () => ["t2v", "firstlast", "reference"].includes(state.generationMode)
-        || (state.generationMode === "imagegen" && state.imageGenMode !== "charsheet");
+        || (state.generationMode === "imagegen" && state.imageGenMode !== "charsheet")
+        || (state.generationMode === "postprocess" && !(state.ppUpscaleOn && ["ltx", "h3lat"].includes(state.upscaleMode)));
       const backendLine = el("div", { style: { fontSize: "11px", fontWeight: "700", textAlign: "center",
         padding: "4px 6px", borderRadius: "6px", border: `1px solid ${C.border}`, flexShrink: "0" } });
       const showBackend = async () => {
@@ -7954,7 +7965,7 @@ app.registerExtension({
         else state.imgPrompt = String(meta.prompt || "");
         if (meta.imgAspect) state.imgAspect = meta.imgAspect;
         if (meta.imgPreviewMp != null) state.imgPreviewMp = meta.imgPreviewMp;
-        if (meta.imgFinalMp != null) state.imgFinalMp = meta.imgFinalMp;
+        if (meta.imgFinalMp != null) state[subMode === "charsheet" ? "imgFinalMp" : "imgOfficialMp"] = meta.imgFinalMp;
         if (Array.isArray(meta.imgLoras)) state.imgLoras = meta.imgLoras.map(l => ({
           name: l.name || "none", strength: l.strength ?? 1.0,
           triggerWord: l.triggerWord || "", enabled: l.enabled !== false,

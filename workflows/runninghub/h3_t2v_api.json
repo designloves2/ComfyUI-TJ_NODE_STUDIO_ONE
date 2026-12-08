@@ -166,7 +166,7 @@
       ],
       "frame_rate": 24,
       "loop_count": 0,
-      "filename_prefix": "rh/MMH3_clip001",
+      "filename_prefix": "one_minimax_h3/MMH3_clip001",
       "format": "video/h264-mp4",
       "pingpong": false,
       "save_output": true,

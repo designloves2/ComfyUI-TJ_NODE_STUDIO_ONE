@@ -1,0 +1,178 @@
+{
+  "MS:unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "moss_image_sft_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "MS:clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3.5_9b_bf16.safetensors",
+      "type": "moss_image",
+      "device": "default"
+    }
+  },
+  "MS:vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "MS:first0": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "MS:unet",
+        0
+      ],
+      "lora_name": "Moss_image_edit_adapter.safetensors",
+      "strength_model": 1
+    }
+  },
+  "MS:slgd": {
+    "class_type": "SkipLayerGuidanceDiTSimple",
+    "inputs": {
+      "model": [
+        "MS:first0",
+        0
+      ],
+      "double_layers": "",
+      "single_layers": "22",
+      "start_percent": 0,
+      "end_percent": 1
+    }
+  },
+  "MS:ref0Load": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "input_image.png"
+    }
+  },
+  "MS:ref0": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "MS:ref0Load",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": 1,
+      "resolution_steps": 16
+    }
+  },
+  "MS:positive": {
+    "class_type": "TextEncodeMOSSImageEdit",
+    "inputs": {
+      "clip": [
+        "MS:clip",
+        0
+      ],
+      "prompt": "Change only the top to a bright red knit sweater. Keep the face, pose and background unchanged.",
+      "edit_format": "Moss-Image-Edit",
+      "image_strength": 1,
+      "vae": [
+        "MS:vae",
+        0
+      ],
+      "images.image_0": [
+        "MS:ref0",
+        0
+      ]
+    }
+  },
+  "MS:negative": {
+    "class_type": "TextEncodeMOSSImageEdit",
+    "inputs": {
+      "clip": [
+        "MS:clip",
+        0
+      ],
+      "prompt": "nsfw, worst quality, bad anatomy, watermark, jpeg artifact",
+      "edit_format": "Moss-Image-Edit",
+      "image_strength": 1,
+      "vae": [
+        "MS:vae",
+        0
+      ],
+      "images.image_0": [
+        "MS:ref0",
+        0
+      ]
+    }
+  },
+  "MS:size": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "MS:ref0",
+        0
+      ]
+    }
+  },
+  "MS:latent": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "width": [
+        "MS:size",
+        0
+      ],
+      "height": [
+        "MS:size",
+        1
+      ],
+      "batch_size": 1
+    }
+  },
+  "MS:sampler": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "MS:slgd",
+        0
+      ],
+      "positive": [
+        "MS:positive",
+        0
+      ],
+      "negative": [
+        "MS:negative",
+        0
+      ],
+      "latent_image": [
+        "MS:latent",
+        0
+      ],
+      "seed": 1,
+      "steps": 30,
+      "cfg": 4,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 1
+    }
+  },
+  "MS:decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "MS:sampler",
+        0
+      ],
+      "vae": [
+        "MS:vae",
+        0
+      ]
+    }
+  },
+  "MS:save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "MS:decode",
+        0
+      ],
+      "filename_prefix": "one_moss/Moss"
+    }
+  }
+}

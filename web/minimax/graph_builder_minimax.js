@@ -257,7 +257,10 @@ function buildRelayVSR(g, ids, p, images, avail) {
     model: [ids.rlUnet, 0], positive: [ids.rlCond, 0], negative: [ids.rlCond, 0], latent_image: [ids.rlCond, 1],
     seed: p.seed ?? 42, steps: 1, cfg: 1, sampler_name: "euler", scheduler: "simple", denoise: 1,
   }};
-  g[ids.rlVae] = { class_type: "VAELoader", inputs: { vae_name: p.vae } };
+  // the Flash decoder must have the model's factor: picking the x4 model is enough, its decoder follows
+  const factor = p.unet.match(/relayvsr_x([24])_/i)?.[1];
+  const vae = factor ? p.vae.replace(/(relayvsr_flash_vae_x)[24]/i, `$1${factor}`) : p.vae;
+  g[ids.rlVae] = { class_type: "VAELoader", inputs: { vae_name: vae } };
   g[ids.rlDec] = { class_type: "VSRDecode", inputs: { vae: [ids.rlVae, 0], samples: [ids.rlSamp, 0], images, detail: 1 } };
   return [ids.rlDec, 0];
 }

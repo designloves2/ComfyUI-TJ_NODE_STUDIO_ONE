@@ -41,8 +41,8 @@
         0
       ],
       "prompt": "PROMPT",
-      "width": 832,
-      "height": 1216,
+      "width": 3360,
+      "height": 5024,
       "images.image_0": [
         "4",
         0
@@ -101,7 +101,7 @@
   "9": {
     "class_type": "SaveImage",
     "inputs": {
-      "filename_prefix": "rh/t2i",
+      "filename_prefix": "one_minimax_h3/t2i",
       "images": [
         "8",
         0

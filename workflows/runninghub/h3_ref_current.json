@@ -1430,7 +1430,7 @@
       "widgets_values": {
         "frame_rate": 24,
         "loop_count": 0,
-        "filename_prefix": "rh_test/RH_TEST_clip001",
+        "filename_prefix": "one_minimax_h3/MMH3_clip001",
         "format": "video/nvenc_h264-mp4",
         "pix_fmt": "yuv420p",
         "bitrate": 10,
@@ -1447,7 +1447,7 @@
       "widgets_values_named": {
         "frame_rate": 24,
         "loop_count": 0,
-        "filename_prefix": "rh_test/RH_TEST_clip001",
+        "filename_prefix": "one_minimax_h3/MMH3_clip001",
         "format": "video/nvenc_h264-mp4",
         "pix_fmt": "yuv420p",
         "bitrate": 10,

@@ -69,7 +69,7 @@ RunningHub의 작업 생성 API는 `workflowId`와 함께 `workflow`(API 형식 
 | moodyMossMix…Turbo_int8 | moss_image_sft_int8_convrot.safetensors |
 | moge_3_vitg_fp16 | moge_2_vitl_normal_fp16.safetensors |
 
-없었던 것: `moss_image_edit_lora_rank_64_bf16`, `moss-8step-lora`(그래서 Moss edit·LoRA는 실패).
+이름이 달랐던 것(전송 때 `RH_NAMES`로 바꿈, 2026-12-08 생성 확인): `moss_image_edit_lora_rank_64_bf16` → `Moss_image_edit_adapter`, `moss-8step-lora` → `MOSS-Image-SFT-8steps-lora-v2`.
 
 ## 7. 넘길 수 있는 그래프 파일
 | 위치 | 내용 |

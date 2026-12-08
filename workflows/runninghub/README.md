@@ -21,6 +21,9 @@ ID는 하나면 됩니다. 노드가 생성할 때마다 그래프 전체를 함
 - 설치된 PC에도 ComfyUI는 켜져 있어야 합니다(GPU는 생성에 쓰지 않음). 모델 선택 목록은 PC의 파일을 읽습니다.
 
 ## 이 폴더의 파일
+
+- `post/` — 영상 후처리 그래프 8개 (RTX VSR·Deblur·Denoise, FlashVSR, RelayVSR x2/x4, RIFE, Resize)
+- `h3_*_7plus1_api.json` — H3 Split Sigma(7+1) 영상
 | 파일 | 용도 |
 |---|---|
 | `h3_ref_basic.json`, `h3_ref_current.json` | RunningHub 화면에 올리는 워크플로 (H3 Reference) |

@@ -3,6 +3,7 @@
 // The node's results are videos, so the shared PNG gallery doesn't apply: this lists the
 // mp4s written into the output subfolder and plays them full screen with the keyboard
 // shortcuts you'd expect from a review pass.
+import { rhConfig, rhRun, rhReset } from "./runninghub.js";
 import { composeStitchedPrompt, C, BRAND, el, clear, SUBFOLDER, framesToSeconds, ONE_TAKE_OVERLAP_FRAMES,
          UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, FPS, computeRtxTarget } from "./core_minimax.js";
 import { button, select, numberField } from "../klein/ui_common.js";
@@ -996,6 +997,13 @@ export function createGalleryOverlay(state, ctx) {
   // The chunked path builds its chunks with saveSuffix:"" and joins them itself, so
   // without this the joined file lands under the source's bare stem — colliding with the
   // namespace of fresh, unprocessed renders.
+  // gallery post-process follows the node's backend switch (local GPU or RunningHub)
+  async function runPostGraph(graph, prog, opts) {
+    if (!(await rhConfig()).enabled) return queuePrompt(graph, opts);
+    rhReset();
+    return rhRun(graph, { onStatus: (t) => prog.busy(t) });
+  }
+
   async function runPost(prog, label, buildFn, finalSuffix, chunkPlan, postInfo = {}) {
     const v = pickedVideo();
     if (!v || postRunning) return;
@@ -1054,7 +1062,7 @@ export function createGalleryOverlay(state, ctx) {
       if (chunkCount === 1) {
         const { graph, saveNode } = buildFn(inputFile, stem, {});
         prog.busy(`${label}… — keep this tab open (this takes minutes)`);
-        const res = await queuePrompt(graph, {
+        const res = await runPostGraph(graph, prog, {
           onProgress: (val, max) => { prog.chunkStep(0, 1, val, max); mirrorProgress(0, 1, val, max); },
           onQueued: (pid) => stashPostJob({
             promptId: pid, saveNode, label, postInfo,
@@ -1076,7 +1084,7 @@ export function createGalleryOverlay(state, ctx) {
             folder: chunkSub, skipFirstFrames: skip, frameLoadCap: cap, saveSuffix: "",
           });
           prog.busy(`${label} — preparing chunk ${i + 1}/${chunkCount}…`);
-          const res = await queuePrompt(graph, {
+          const res = await runPostGraph(graph, prog, {
             onProgress: (val, max) => { prog.chunkStep(i, chunkCount, val, max); mirrorProgress(i, chunkCount, val, max); },
           });
           const out = res.byNode[saveNode]?.images?.[0] || res.byNode[saveNode]?.gifs?.[0];

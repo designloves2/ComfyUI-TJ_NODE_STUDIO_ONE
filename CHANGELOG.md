@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## v1.75.0 — Postprocess on RunningHub, 7+1 graphs, H3 Image 16 MP
+
+- **Moss EDIT runs on RunningHub:** the edit LoRA is sent under its RunningHub name (`Moss_image_edit_adapter`), and `moss-8step-lora` as `MOSS-Image-SFT-8steps-lora-v2`. Moss I2I Depth uses MoGe 2 there when MoGe 3 is picked (RunningHub's loader does not list MoGe 3; checked there with the `depth` output). Server restart needed.
+- **Postprocess runs on RunningHub** (node Postprocess and gallery post-process, when the backend switch is on): RTX VSR / Deblur / Denoise are sent as Deno RTX nodes, Video Resize as core resize, FlashVSR with `device=cuda`. LTX and H3 latent upscale stay local; Skin Retouch is not available there, and Film Grain is refused (RunningHub's GLSL speckles the picture). Server restart needed.
+- **RelayVSR x4 only needs the x4 model:** the matching Flash decoder is picked automatically.
+- **H3 Image T2I/R2I now default to 16 MP.** Own setting for these two modes (counted as 1024x1024, so 1:1 is 4096x4096); Character Sheet keeps its own 1 MP value.
+- **Split Sigma (7+1) RunningHub graphs added** for Text, First/Last and Reference video; the RunningHub graphs now save into `one_minimax_h3`.
+
 - **Fix: Qwen Image 2.1 I2I and Inpaint gave noise pictures.** The encoder's latent is empty, so I2I now starts from the encoded source picture and Inpaint always runs at denoise 1.0 (its Denoise slider is gone). Local and RunningHub.
 
 - **RunningHub: the H3 Acc 8Step LoRAs are refused before sending** (they crash there and are still charged). Restart the server once.

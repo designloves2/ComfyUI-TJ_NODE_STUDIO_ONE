@@ -1,0 +1,79 @@
+{
+  "1": {
+    "class_type": "VHS_LoadVideo",
+    "inputs": {
+      "video": "input_video.mp4",
+      "force_rate": 0,
+      "custom_width": 0,
+      "custom_height": 0,
+      "frame_load_cap": 48,
+      "skip_first_frames": 0,
+      "select_every_nth": 1
+    }
+  },
+  "2": {
+    "class_type": "DenoRTXVFXVideoFinisher",
+    "inputs": {
+      "images": [
+        "1",
+        0
+      ],
+      "first_pass": "Deblur",
+      "first_quality": "Medium",
+      "upscale_pass": "Off",
+      "upscale_quality": "High",
+      "resize_type": "Same Size",
+      "scale": 1.0,
+      "megapixels": 4.0,
+      "width": 1920,
+      "height": 1080,
+      "divisible_by": "1",
+      "ratio_preset": "16:9",
+      "resize_method": "Center Crop (Fill)"
+    }
+  },
+  "3": {
+    "class_type": "DenoRTXVFXVideoFinisher",
+    "inputs": {
+      "images": [
+        "2",
+        0
+      ],
+      "first_pass": "Denoise",
+      "first_quality": "Medium",
+      "upscale_pass": "Off",
+      "upscale_quality": "High",
+      "resize_type": "Same Size",
+      "scale": 1.0,
+      "megapixels": 4.0,
+      "width": 1920,
+      "height": 1080,
+      "divisible_by": "1",
+      "ratio_preset": "16:9",
+      "resize_method": "Center Crop (Fill)"
+    }
+  },
+  "4": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "audio": [
+        "1",
+        2
+      ],
+      "frame_rate": 24,
+      "loop_count": 0,
+      "filename_prefix": "one_minimax_h3/post_rtx_deblur_denoise",
+      "format": "video/h264-mp4",
+      "pingpong": false,
+      "save_output": true,
+      "pix_fmt": "yuv420p",
+      "crf": 19,
+      "save_metadata": false,
+      "trim_to_audio": false
+    }
+  }
+}
