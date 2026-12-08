@@ -61,6 +61,7 @@ const card = (text, buttons) => {
 };
 
 const cancelling = new Map();
+const refused = new Map();   // taskId -> its warning card, one per task
 /** One cancel per task. A refusal is shown on screen and the task stays listed, so it can be cancelled again. */
 export function cancelTask(taskId) {
   if (!cancelling.has(taskId)) cancelling.set(taskId, (async () => {
@@ -68,7 +69,8 @@ export function cancelTask(taskId) {
     if (r.ok || /NOT_FOUND/.test(String(r.error))) { keep(taskId, null); return true; }
     mine.delete(taskId);
     keep(taskId, { beat: 0 });
-    card(`RunningHub 취소 실패: ${r.error || "응답 없음"}\n작업이 계속 돌면 과금됩니다. 작업 번호 ${taskId}`, [["닫기", (n) => n.remove()]]);
+    refused.get(taskId)?.remove();
+    refused.set(taskId, card(`RunningHub 취소 실패: ${r.error || "응답 없음"}\n작업이 계속 돌면 과금됩니다. 작업 번호 ${taskId}`, [["닫기", (n) => n.remove()]]));
     cancelling.delete(taskId);
     return false;
   })());

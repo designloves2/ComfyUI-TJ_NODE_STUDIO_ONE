@@ -64,7 +64,7 @@ import { reflib } from "./shared/reflib_api.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
 import { normalizeRefMod, refModAvailable, refModNames, listRefMods, tokensOf, REFMOD_MAX_SLOTS, REFMOD_REPO } from "./minimax/refmod.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
-import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, rhBusy, RH_LOCAL, rhGpu, rhSetGpu } from "./minimax/runninghub.js";
+import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, rhBusy, RH_LOCAL, RH_NA, rhGpu, rhSetGpu } from "./minimax/runninghub.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
 import { resolvePipeOverrides, applyOverridesTemp } from "./shared/promptdb_pipe.js";
@@ -2467,7 +2467,7 @@ app.registerExtension({
             textTransform: "uppercase", color: C.muted, flexShrink: "0" } }),
           ...(help ? [helpDot(help)] : []),
           summaryEl,
-          ...(ctx.rhNow && ["audiolock", "refmod", "ppGrain", "ppSkinRetouch"].includes(key) ? [el("span", { title: "Local Backend", style: {
+          ...(ctx.rhNow && ["refmod", "ppGrain", "ppSkinRetouch"].includes(key) ? [el("span", { title: "Local Backend", style: {
             flexShrink: "0", width: "8px", height: "8px", borderRadius: "50%", background: "#9be15d" } })] : []),
         );
         head.addEventListener("click", () => {
@@ -6053,10 +6053,13 @@ app.registerExtension({
         // Locking pins the real thing into the latent instead, which is what lip-sync
         // and music videos need.
         leftPanel.appendChild(accordion("audiolock", "Audio lock",
-          state.audioLock
+          ctx.rhNow ? RH_NA : state.audioLock
             ? (state.lockAudioFile ? String(state.lockAudioFile).split(/[\\/]/).pop() : "ON")
             : "OFF",
           () => {
+            if (ctx.rhNow) return [el("div", {
+              text: `${RH_NA}. 저장해 둔 설정은 그대로이며, 로컬로 바꾸면 다시 적용됩니다.`,
+              style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } })];
             if (!lockAvailable) return [el("div", {
               html: "⚠ <code>TJ_H3_AudioLock</code> not installed — audio lock unavailable. It ships with <b>TJ_NODE</b>.",
               style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } })];
@@ -7362,6 +7365,7 @@ app.registerExtension({
           // RunningHub runs up to 5 tasks at once. Clips that take nothing from the previous one are all sent
           // up front; Last Frame Chain / One-Take need the previous result, so those stay one at a time.
           const rhOn = (await rhConfig()).enabled;
+          if (rhOn && rs !== state) rs.audioLock = false;   // Audio lock is off on RunningHub; the saved setting stays
           let rhJobs = null;
           if (rhOn && !resume && active.length > 1 && !["lastframe", "onetake"].includes(rs.continuityMode)) {
             let busy = 0, done = 0;

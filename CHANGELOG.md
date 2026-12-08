@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- **H3 Audio lock is disabled while RunningHub is selected** (it no longer shows as a local feature or moves the job to the local GPU). The saved setting returns with the local backend.
+
+- **Fix: a refused RunningHub cancel showed its warning twice.**
+
 ## v1.76.3
 
 - **Fix: Generate failed with "useRh is not defined" in Krea2, Klein, Qwen 2.1, Qwen 2511, SDXL, Anima and Moss** (v1.76.0 to v1.76.2, local and RunningHub).
