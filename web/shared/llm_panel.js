@@ -791,7 +791,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     e.stopPropagation();
     openImageGalleryPicker((filename) => {
       resizeAndSetImage(`/view?filename=${encodeURIComponent(filename)}&type=input`);
-    });
+    }, undefined, { assets: true });
   });
   imgDropZone.appendChild(fileInput);
   imgDropZone.appendChild(imgPreview);

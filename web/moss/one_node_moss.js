@@ -1,4 +1,5 @@
 // one_node_moss.js — Moss Image ONE STUDIO (TJ)
+import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
          el, clear, loadState, saveState, defaultState, randomSeed, MANUAL_TEXT } from "./core_moss.js";
@@ -243,6 +244,7 @@ app.registerExtension({
       const sendLeft   = el("div",{style:{flex:"1",display:"flex",flexWrap:"wrap",alignItems:"center",gap:"4px"}});
       const sendRight  = el("div",{style:{display:"flex",alignItems:"center",gap:"4px",flexShrink:"0"}});
       sendToWrap.append(sendLeft, sendRight);
+      sendToWrap.insertBefore(assetRegisterButton(() => modeResults[state.mode]), sendRight);
 
       // A result (or gallery image) sent to another mode: becomes that mode's source image. I2I and INPAINT keep their own
       // working size (set on upload), so it is taken from the image here too; EDIT scales by megapixels and needs none.

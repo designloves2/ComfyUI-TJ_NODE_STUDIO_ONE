@@ -1,4 +1,5 @@
 // one_node_flux_2_klein.js — flux2 klein One (TJ)
+import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, el, clear, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, LIME, LS_KEY,
          randomSeed, loadState, saveState, defaultState } from "./core_klein.js";
@@ -508,6 +509,7 @@ app.registerExtension({
       const sendRight = el("div", { style: { display: "flex", alignItems: "center", gap: "4px", flexShrink: "0" } });
       sendToWrap.appendChild(sendLeft);
       sendToWrap.appendChild(sendRight);
+      sendToWrap.insertBefore(assetRegisterButton(() => modeResults[state.mode]), sendRight);
 
       function renderSendTo() {
         clear(sendLeft);

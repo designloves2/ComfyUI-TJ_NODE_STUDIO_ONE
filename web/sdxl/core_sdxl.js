@@ -225,7 +225,7 @@ export function createInputImageSlot(state, fieldName, uploadFn, ctx, { label = 
         showImage(name);
         ctx.persist();
       } catch (err) { console.error("[SDXL slot] gallery pick error:", err); }
-    });
+    }, undefined, { assets: true });
   });
 
   // ✕ (top-left; ⤢ expand owns top-right) empties the slot's state field.

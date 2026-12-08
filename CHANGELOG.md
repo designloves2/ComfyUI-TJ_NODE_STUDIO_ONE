@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.77.0
+
+- **Image nodes can load an image asset.** The gallery picker opened from an image node's input card has a new 📦 Asset Library button (image assets only). Refresh the page.
+- **Register a result as an asset.** A 📦 To Asset button next to Send to (Vertex: inside the preview; H3 Image Generator: bottom left of the result) opens a name / category / sub-category popup. A name already in the library is warned about (with a free name suggested) and not registered; a picture that is already in the library is reported and nothing is changed. Refresh the page.
+
 ## v1.76.5
 
 - **The Acc 8Step LoRA files are ordinary LoRAs again.** RunningHub mode no longer greys them out, refuses to send them or runs the job locally because of them. (Server restart needed.)

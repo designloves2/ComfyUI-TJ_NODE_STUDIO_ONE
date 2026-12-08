@@ -3,6 +3,7 @@
 // send-to strip, prompt box, seed/generate) for the Qwen-Image-2.1 model family. Faceswap
 // and Angle Change are intentionally dropped (see AGENTS-level task spec) — modes here are
 // T2I / I2I (plain + Ref-to-Image) / Edit / Inpaint / Outpaint / Upscale.
+import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
 import { resolvePipeOverrides, applyOverridesTemp, labelPipeInput } from "./shared/promptdb_pipe.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "./shared/turbo_lora.js";
@@ -349,6 +350,7 @@ app.registerExtension({
       const sendLeft = el("div",{style:{flex:"1",display:"flex",flexWrap:"wrap",alignItems:"center",gap:"4px"}});
       const sendRight = el("div",{style:{display:"flex",alignItems:"center",gap:"4px",flexShrink:"0"}});
       sendToWrap.append(sendLeft, sendRight);
+      sendToWrap.insertBefore(assetRegisterButton(() => modeResults[state.mode]), sendRight);
 
       function renderSendTo(){
         clear(sendLeft);

@@ -1,4 +1,5 @@
 // one_node_z_image_turbo.js — Z-Image ONE STUDIO (TJ)
+import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
          el, clear, loadState, saveState, defaultState, randomSeed, LS_KEY, buildAgentJob } from "./core.js";
@@ -406,6 +407,7 @@ app.registerExtension({
       const sendLeft =el("div",{style:{flex:"1",display:"flex",flexWrap:"wrap",alignItems:"center",gap:"4px"}});
       const sendRight=el("div",{style:{display:"flex",alignItems:"center",gap:"4px",flexShrink:"0"}});
       sendToWrap.appendChild(sendLeft); sendToWrap.appendChild(sendRight);
+      sendToWrap.insertBefore(assetRegisterButton(() => modeResults[state.mode]), sendRight);
 
       function renderSendTo(){
         clear(sendLeft);

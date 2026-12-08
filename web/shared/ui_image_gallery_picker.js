@@ -9,6 +9,8 @@ import { setThumb, wireCacheButton } from "./gallery_thumb.js";
 import { attachSensitiveToggle, mediaKey, isBlurred, wireRevealButton } from "./ui_sensitive_media.js";
 import { mountGalleryLayout } from "./gallery_layout.js";
 import { createGallerySidebar, DRAG_TYPE } from "./gallery_sidebar.js";
+import { openAssetPicker } from "./reflib_picker.js";
+import { reflib } from "./reflib_api.js";
 
 export const IMAGE_GALLERY_TOOLS = [
   // INPUT first and default: it is where a picture the user brought themselves already
@@ -111,12 +113,27 @@ async function copyToInput(tool, img) {
   return d.filename;
 }
 
+// An image asset from the Asset Library, copied into input/ under a stable name (re-picking overwrites it).
+async function assetToInput(id) {
+  const r = await fetch(reflib.fileUrl({ id, updated: Date.now() / 1000 }));
+  if (!r.ok) throw new Error(`asset ${id}: ${r.status}`);
+  const blob = await r.blob();
+  const ext = ({ "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp" })[blob.type] || "png";
+  const form = new FormData();
+  form.append("image", blob, `asset_${id}.${ext}`);
+  form.append("overwrite", "true");
+  const up = await fetch("/upload/image", { method: "POST", body: form });
+  if (!up.ok) throw new Error(`upload: ${up.status}`);
+  return (await up.json()).name;
+}
+
 function viewUrl(img, tool) {
   const type = tool && tool.input ? "input" : "output";
   return `/view?filename=${encodeURIComponent(img.filename)}&subfolder=${encodeURIComponent(img.subfolder || "")}&type=${type}&t=${img.mtime || ""}`;
 }
 
-export function openImageGalleryPicker(onPick, initialToolId) {
+// assets: also offer the Asset Library's images (the image nodes pass it).
+export function openImageGalleryPicker(onPick, initialToolId, { assets = false } = {}) {
   let activeTool = IMAGE_GALLERY_TOOLS.find(t => t.id === initialToolId) || IMAGE_GALLERY_TOOLS[0];
   let offset = 0, total = 0, loading = false, picking = false;
   let activeFolder = "";   // INPUT/OUTPUT only — "" = every image under the whole tree
@@ -184,6 +201,17 @@ export function openImageGalleryPicker(onPick, initialToolId) {
 
   mountGalleryLayout(grid, topRow, { colMin: 120, before: closeBtn, like: revealBtn });
   topRow.insertBefore(selectBtn, cacheBtn);
+  if (assets) {
+    const assetBtn = el("button", { type: "button", text: "📦 Asset Library", title: "Pick an image asset", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: `1px solid ${BRAND}`, background: BRAND, color: "#fff" } });
+    assetBtn.addEventListener("click", () => openAssetPicker({
+      title: "Pick an image asset", kinds: ["image"], multi: false,
+      onPick: async ([id]) => {
+        try { const name = await assetToInput(id); onPick(name); close(); }
+        catch (e) { statusEl.textContent = `Could not load the asset — ${e.message}`; }
+      },
+    }));
+    topRow.insertBefore(assetBtn, selectBtn);
+  }
   const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });
   main.append(selBar, grid, statusEl, moreBtn);
   const body = el("div", { style: { flex: "1", minHeight: "0", display: "flex", gap: "10px" } });

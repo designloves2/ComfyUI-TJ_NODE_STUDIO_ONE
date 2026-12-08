@@ -1,4 +1,5 @@
 // one_node_anima.js — Anima ONE STUDIO (TJ)
+import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
          el, clear, loadState, saveState, defaultState, randomSeed, MANUAL_TEXT, TURBO_STEPS, TURBO_CFG, BASE_STEPS, BASE_CFG } from "./core_anima.js";
@@ -244,6 +245,7 @@ app.registerExtension({
       const sendLeft   = el("div",{style:{flex:"1",display:"flex",flexWrap:"wrap",alignItems:"center",gap:"4px"}});
       const sendRight  = el("div",{style:{display:"flex",alignItems:"center",gap:"4px",flexShrink:"0"}});
       sendToWrap.append(sendLeft, sendRight);
+      sendToWrap.insertBefore(assetRegisterButton(() => modeResults[state.mode]), sendRight);
 
       function renderSendTo(){
         clear(sendLeft);

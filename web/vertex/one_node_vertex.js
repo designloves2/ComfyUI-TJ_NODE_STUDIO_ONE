@@ -3,6 +3,7 @@
 // ONE STUDIO nodes and structured after H3: a mode bar (IMAGE now; VIDEO / MUSIC slots for later), a left menu of
 // accordions per mode, a big preview, the prompt area with the shared LLM tools, ⚙ Settings (Model / LLM / Translation /
 // Node Skin), 🖼 Gallery (H3's image gallery) and ? Manual. Server side: vertex_studio_backend.py.
+import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, BRAND, PREVIEW_SIZE, LEFT_W, PAD, ASPECTS, PROXY_APP_URL, modelName, el, clear, loadState, saveState, defaultState, MANUAL_TEXT } from "./core_vertex.js";
 import { panel, label, button, row, col, modeBar, iconBtn, select, numberField } from "../klein/ui_common.js";
@@ -209,6 +210,7 @@ app.registerExtension({
       };
       const contBtn = pill("↪ Continue from this", "The next message edits this image (even an older one)", () => { if (viewing) { continueFrom = viewing.id; renderChips(); promptTA.focus(); } });
       sendRow.append(el("div", { text: "Send to:", style: { color: C.muted, fontSize: "11px" } }), contBtn);
+      sendRow.append(assetRegisterButton(() => viewing && { url: viewUrl(viewing), filename: viewing.filename }));
       function syncSendRow() {
         const ok = !!viewing && viewing.kind !== "attached";
         sendRow.style.display = viewing ? "flex" : "none";   // nothing over the empty preview
@@ -470,7 +472,7 @@ app.registerExtension({
         const addVertex = button("🖼 Add from gallery", () => openImageGalleryPicker(name => {
           if ((state.refImages || []).length >= MAX_REFS) { showPopup(`${MAX_REFS} reference images max.`); return; }
           setRefs([...(state.refImages || []), name]);
-        }, "vertex"));
+        }, "vertex", { assets: true }));
         addVertex.style.cssText += "width:100%;margin-top:6px;";
         return [grid, addVertex];
       }

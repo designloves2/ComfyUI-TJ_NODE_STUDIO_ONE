@@ -1,4 +1,5 @@
 // one_node_sdxl.js — SDXL ONE STUDIO (TJ)
+import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, el, clear, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, BRAND,
          randomSeed, loadState, saveState, defaultState } from "./core_sdxl.js";
@@ -346,6 +347,7 @@ app.registerExtension({
       const sendLeft  = el("div", { style: { flex: "1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px" } });
       const sendRight = el("div", { style: { display: "flex", alignItems: "center", gap: "4px", flexShrink: "0" } });
       sendToWrap.appendChild(sendLeft); sendToWrap.appendChild(sendRight);
+      sendToWrap.insertBefore(assetRegisterButton(() => modeResults[state.mode]), sendRight);
 
       function renderSendTo() {
         clear(sendLeft);

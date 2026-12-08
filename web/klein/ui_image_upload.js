@@ -84,7 +84,7 @@ export function createImageUpload({ label = "Image", onUpload, initialFilename =
     openImageGalleryPicker(async (filename) => {
       const name = await onUpload(filename);
       show(name);
-    });
+    }, undefined, { assets: true });
   });
 
   // Top-left ✕ (the ⤢ expand icon owns top-right): clears through the call site's own onUpload

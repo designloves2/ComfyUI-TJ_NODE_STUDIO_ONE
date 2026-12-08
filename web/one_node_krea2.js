@@ -1,4 +1,5 @@
 // one_node_krea2.js — Krea 2 ONE STUDIO (TJ)
+import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
 import { C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
          el, clear, loadState, saveState, defaultState, randomSeed, LS_KEY, buildAgentJob } from "./krea2/core_krea2.js";
@@ -291,6 +292,7 @@ app.registerExtension({
       const sendLeft   = el("div",{style:{flex:"1",display:"flex",flexWrap:"wrap",alignItems:"center",gap:"4px"}});
       const sendRight  = el("div",{style:{display:"flex",alignItems:"center",gap:"4px",flexShrink:"0"}});
       sendToWrap.append(sendLeft, sendRight);
+      sendToWrap.insertBefore(assetRegisterButton(() => modeResults[state.mode]), sendRight);
 
       function renderSendTo(){
         clear(sendLeft);

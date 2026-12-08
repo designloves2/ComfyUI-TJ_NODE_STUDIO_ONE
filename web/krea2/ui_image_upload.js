@@ -71,7 +71,7 @@ export function createImageUpload(labelText, initialFile, onUpload,
     openImageGalleryPicker(async (filename) => {
       const n = await onUpload(filename);
       setFilename(n);
-    });
+    }, undefined, { assets: true });
   });
 
   // A saved file that no longer exists would show a broken-image icon: show the empty card instead,

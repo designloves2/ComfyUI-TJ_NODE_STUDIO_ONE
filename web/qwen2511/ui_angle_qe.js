@@ -514,7 +514,7 @@ export function mountAngleLeft(leftEl, st, ctx) {
     openImageGalleryPicker(async (filename) => {
       const name = await uploadImage(filename);
       applyAngleImage(name);
-    });
+    }, undefined, { assets: true });
   });
 
   const uploadHint=mkDiv({textAlign:"center",fontSize:"10px",color:C.muted,marginTop:"2px",cursor:"pointer"},["Double-click or drag image onto scene"]);

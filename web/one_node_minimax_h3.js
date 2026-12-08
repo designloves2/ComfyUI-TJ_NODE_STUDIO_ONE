@@ -12,6 +12,7 @@
 // While a clip samples, ModelPreviewOverrideKJ streams decoded frames over the
 // `kj_preview_override` socket event tagged with this node's id — they are painted into
 // the preview box below, so the user watches the video form instead of a spinner.
+import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import "./shared/llm_live.js";
@@ -476,6 +477,10 @@ app.registerExtension({
       }});
       sendR2iBtn.setAttribute("data-pz-ignore", "");
       let lastImgOut = null;   // { filename, subfolder, type } of the last final Image Generator result
+      // Any finished Image Generator result can go straight into the Asset Library
+      const assetBtn = assetRegisterButton(() => lastImgOut && { url: previewImg.src, filename: lastImgOut.filename },
+        { position: "absolute", bottom: "8px", left: "8px", zIndex: "6", display: "none" });
+      assetBtn.setAttribute("data-pz-ignore", "");
       sendR2iBtn.addEventListener("click", async () => {
         if (!lastImgOut) return;
         try {
@@ -498,7 +503,7 @@ app.registerExtension({
         fontSize: "26px", fontWeight: "700", lineHeight: "1.6",
       }});
       const showRh = (text) => { rhBanner.textContent = text || ""; rhBanner.style.display = text ? "flex" : "none"; };
-      previewBox.append(placeholder, frDetectBanner, fvsrBanner, hiresBanner, busyBackdrop, busyBanner, previewImg, previewVid, resultVid, rhBanner, badge, fsBtn, compareBtn, sendR2iBtn);
+      previewBox.append(placeholder, frDetectBanner, fvsrBanner, hiresBanner, busyBackdrop, busyBanner, previewImg, previewVid, resultVid, rhBanner, badge, fsBtn, compareBtn, sendR2iBtn, assetBtn);
       // wheel = zoom · left-drag = pan · double-click = fit (shared/pan_zoom.js) — on still images (Image Generator results / live preview)
       attachPanZoom(previewBox, () => [previewImg], { enabled: () => previewImg.style.display === "block" });
 
@@ -980,6 +985,7 @@ app.registerExtension({
         previewImg.src = url; previewImg.style.display = "block";
         badge.style.display = "block"; fsBtn.style.display = "block"; compareBtn.style.display = "none";
         sendR2iBtn.style.display = (final && lastImgOut && state.generationMode === "imagegen" && state.imageGenMode === "t2i") ? "block" : "none";
+        assetBtn.style.display = (final && lastImgOut && state.generationMode === "imagegen") ? "block" : "none";
       }
       function showResultVideo(url, { final = false, compareRange = null } = {}) {
         lastResultURL = url;
@@ -989,7 +995,7 @@ app.registerExtension({
         frDetectBanner.style.display = "none";
         fvsrBanner.style.display = "none"; hiresBanner.style.display = "none";
         hideBusyBanner();
-        previewImg.style.display = "none"; sendR2iBtn.style.display = "none";
+        previewImg.style.display = "none"; sendR2iBtn.style.display = "none"; assetBtn.style.display = "none";
         try { previewVid.pause(); } catch {}
         previewVid.style.display = "none";
         resultVid.src = url;
@@ -1017,7 +1023,7 @@ app.registerExtension({
         placeholder.style.display = "block";
         frDetectBanner.style.display = "none";
         hideBusyBanner();
-        previewImg.style.display = "none"; sendR2iBtn.style.display = "none";
+        previewImg.style.display = "none"; sendR2iBtn.style.display = "none"; assetBtn.style.display = "none";
         previewVid.style.display = "none";
         // Hiding a playing <video> does not stop it — previewVid has autoplay+loop for the
         // live KJ preview stream, so a run left mid-preview (or a stray click on it) kept
