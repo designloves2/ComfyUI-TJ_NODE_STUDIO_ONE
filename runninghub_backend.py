@@ -342,6 +342,16 @@ async def rh_check(request):
     return web.json_response({"local": ""})
 
 
+@PromptServer.instance.routes.post("/tj_studio_one/runninghub/expand")
+async def rh_expand(request):
+    """Asset references -> files in input/ + core nodes, nothing sent (for an app that submits with its own server)."""
+    graph = (await request.json()).get("graph") or {}
+    try:
+        return web.json_response({"ok": True, "graph": await asyncio.to_thread(expand_assets, graph)})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
+
+
 @PromptServer.instance.routes.post("/tj_studio_one/runninghub/submit")
 async def rh_submit(request):
     body = await request.json()

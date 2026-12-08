@@ -11,6 +11,8 @@ RunningHub에는 `TJ_H3Reference`가 없다. 전송 직전에 파일 + 기본 �
 - 노드는 `MiniMaxH3ReferenceToVideo`(clip, vae, audio_vae, width, height, length, ref_image_size, prompt=resolved_prompt).
 - 실제 생성 확인: 이미지 + 음성 + 영상(소리 포함), 544x928 76프레임, 30.77P.
 
+- 자체 서버로 전송하는 앱: `POST /tj_studio_one/runninghub/expand {graph}` → `{ok, graph}`. `LoadImage`/`LoadAudio`/`VHS_LoadVideo`의 `rh_asset_*` 파일을 `/view?type=input`으로 읽어 올린다. 전송·과금 없음.
+
 ## 2. 로컬 전용 기능 (병행 환경)
 **사용자 결정:** 백엔드는 생성 버튼 위 토글 하나(로컬 ⇄ RunningHub). 병행 모드를 따로 만들지 않는다. 설정값(API Key, Workflow ID, 인스턴스)은 모든 화면이 공통으로 쓴다.
 - RunningHub 선택 중에도, 로컬 ComfyUI에 설치돼 있으면 선택 가능 + 표시, 그 작업 전체를 로컬에서 실행. 로컬에 없으면(또는 로컬 ComfyUI가 없으면) 비활성.

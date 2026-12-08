@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Asset expansion route.** `POST /tj_studio_one/runninghub/expand` returns a graph with asset references turned into input files, without sending anything (used by the web app). Server restart needed.
+
 ## v1.76.0 — Asset references on RunningHub, local-only features alongside it
 
 - **Asset Library references work on RunningHub.** At submit time the assets are turned into plain files and the core reference node (same order, @tokens, trims and sizes as a local run). Server restart needed.
