@@ -55,6 +55,10 @@ def _public(cfg):
             "autoStitch": cfg.get("autoStitch", True)}
 
 
+class _Refused(ValueError):
+    """Cannot be sent at all; running it locally instead is not offered."""
+
+
 def _post_nodes(g):
     """TJ post-process nodes -> nodes RunningHub has (Deno RTX VSR, core resize)."""
     def resize(source, kind, **kw):
@@ -212,7 +216,7 @@ def adapt_graph(graph):
     acc = [str(v) for n in g.values() for v in n["inputs"].values()
            if isinstance(v, str) and re.search(r"MiniMax-H3-(FL2VA|Ref2VA)-Acc-8Step", v)]
     if acc:
-        raise ValueError("RunningHub에서는 Acc 8Step LoRA가 실패합니다. Turbo 8step LoRA를 고르세요 "
+        raise _Refused("RunningHub에서는 Acc 8Step LoRA가 실패합니다. Turbo 8step LoRA를 고르세요 "
                          "(minimax_h3_fl2v_turbo_8step_v1.0_768p / ..._ref2v_...). / The Acc 8Step LoRA fails on RunningHub.")
     local = sorted({n["class_type"] for n in g.values()
                     if n["class_type"].startswith(("TJ_", "MiniMaxH3RefMod", "ReCaVSR", "LTXDirector", "LTXChunk"))
@@ -337,6 +341,8 @@ async def rh_check(request):
             node["class_type"] = "MiniMaxH3ReferenceToVideo"
     try:
         adapt_graph(graph)
+    except _Refused:
+        return web.json_response({"local": ""})   # goes to submit, which says why
     except ValueError as e:
         return web.json_response({"local": str(e)})
     return web.json_response({"local": ""})

@@ -6,6 +6,9 @@ import { api } from "../../../scripts/api.js";
 export const KNOWN_NAMES = { "z-Image-Vae.safetensors": "ae.safetensors" };
 
 const MARK = " — RunningHub에 없음";
+const FAILS = " — RunningHub에서 실패";
+// plain LoRA files that crash RunningHub's sampler and are still charged
+const CRASHES = /MiniMax-H3-(FL2VA|Ref2VA)-Acc-8Step/;
 const FILE = /\.(safetensors|pth|pt|ckpt)$/i;
 const base = (v) => String(v).replaceAll("\\", "/").split("/").pop();
 let missing = null, asking = null;
@@ -31,10 +34,11 @@ function mark() {
     if (on && !missing) load();
     for (const o of select.options) {
       if (!FILE.test(o.value)) continue;
-      const off = on && !!missing?.has(base(o.value)) && !aliases[base(o.value)];
+      const crash = on && CRASHES.test(o.value);
+      const off = crash || (on && !!missing?.has(base(o.value)) && !aliases[base(o.value)]);
       if (off === !!o.dataset.rhMissing) continue;
-      if (off) { o.dataset.rhMissing = "1"; o.disabled = true; o.text += MARK; }
-      else { delete o.dataset.rhMissing; o.disabled = false; o.text = o.text.replace(MARK, ""); }
+      if (off) { o.dataset.rhMissing = "1"; o.disabled = true; o.text += crash ? FAILS : MARK; }
+      else { delete o.dataset.rhMissing; o.disabled = false; o.text = o.text.replace(MARK, "").replace(FAILS, ""); }
     }
   }
 }

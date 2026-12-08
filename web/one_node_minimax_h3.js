@@ -2467,7 +2467,7 @@ app.registerExtension({
             textTransform: "uppercase", color: C.muted, flexShrink: "0" } }),
           ...(help ? [helpDot(help)] : []),
           summaryEl,
-          ...(ctx.rhNow && ["refmod", "ppGrain", "ppSkinRetouch"].includes(key) ? [el("span", { title: "Local Backend", style: {
+          ...(ctx.rhNow && ["ppGrain", "ppSkinRetouch"].includes(key) ? [el("span", { title: "Local Backend", style: {
             flexShrink: "0", width: "8px", height: "8px", borderRadius: "50%", background: "#9be15d" } })] : []),
         );
         head.addEventListener("click", () => {
@@ -2482,6 +2482,22 @@ app.registerExtension({
       // Install detection: why this PC cannot run an option, or "". Only a definite "missing" blocks
       // (not yet checked = allowed). On RunningHub only the nodes it does not have (RH_LOCAL) count.
       // RunningHub is selected: can it run this graph? If not, the line above Generate says this job runs locally.
+      // RunningHub cannot do these inside a generation: they are disabled, and a run leaves them out (saved values stay).
+      const rhContinuity = (s) => (s.generationMode === "reference" ? "none" : "lastframe");   // stands in for One-Take
+      const contNow = () => (ctx.rhNow && state.continuityMode === "onetake" ? rhContinuity(state) : state.continuityMode);
+      const mpState = () => (ctx.rhNow ? { ...state, hiresUpscaler: "h3" } : state);
+      function rhStrip(rs, clips) {
+        const off = [];
+        if (rs.audioLock) { rs.audioLock = false; off.push("Audio lock"); }
+        if (rs.generationMode === "reference" && rs.refMod?.on) { rs.refMod = { ...rs.refMod, on: false }; off.push("RefMod"); }
+        if (rs.continuityMode === "onetake") { rs.continuityMode = rhContinuity(rs); if (clips > 1) off.push("One-Take"); }
+        if (rs.hiresFinish && rs.hiresUpscaler === "tiled") { rs.hiresUpscaler = "h3"; off.push("Tiled 업스케일러 → H3 Latent Upscaler"); }
+        if (rs.upscaleMode === "recavsr") { rs.upscaleMode = "none"; off.push("ReCaVSR"); }
+        if (rs.blockCache === "fbcache") { rs.blockCache = "none"; off.push("FirstBlockCache"); }
+        if (rs.h3Optimizer === "memory_sparse") { rs.h3Optimizer = "memory"; off.push("H3 Sparse"); }
+        return off;
+      }
+
       function localDot(node) {
         if (ctx.rhNow) {
           node.title = "Local Backend";
@@ -5397,8 +5413,10 @@ app.registerExtension({
           const haveRm = refModAvailable(ctx.availability);
           const rmCount = refModNames(rm).length;
           leftPanel.appendChild(accordion("refmod", "RefMod",
-            !haveRm ? "Not installed" : rm.on ? (rmCount ? `ON · ${rmCount} mod${rmCount > 1 ? "s" : ""}` : "ON · none picked") : "OFF",
+            ctx.rhNow ? RH_NA : !haveRm ? "Not installed" : rm.on ? (rmCount ? `ON · ${rmCount} mod${rmCount > 1 ? "s" : ""}` : "ON · none picked") : "OFF",
             () => {
+              if (ctx.rhNow) return [el("div", { text: `${RH_NA}. 저장해 둔 설정은 그대로이며, 로컬로 바꾸면 다시 적용됩니다.`,
+                style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } })];
               if (!haveRm) return [el("div", {
                 html: `⚠ <code>ComfyUI-MiniMaxH3Mod</code> is not installed — RefMod unavailable. Run <b>install_requirements.bat</b>, or clone <a href="${REFMOD_REPO}" target="_blank" style="color:${BRAND}">the repo</a> into custom_nodes and restart.`,
                 style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } })];
@@ -5455,12 +5473,10 @@ app.registerExtension({
         // an option that vanishes just reads as a bug.
         const gatedSelect = (opts, value, reasonFor, onChange) => select(
           opts.map(o => {
-            const why = needNodes(o.node) || reasonFor(o.key);
-            return { value: o.key, disabled: !!why, label: why ? `${o.label} — ${why}` : o.label,
-              title: ctx.rhNow && RH_LOCAL.test(o.node || "") ? "Local Backend" : "" };
+            const why = (ctx.rhNow && RH_LOCAL.test(o.node || "") ? RH_NA : needNodes(o.node)) || reasonFor(o.key);
+            return { value: o.key, disabled: !!why, label: why ? `${o.label} — ${why}` : o.label };
           }), value, onChange);
         const loraOpts = ["none", ...((ctx.availableModels?.loras) || []).filter(x => x !== "none")];
-        const accTitle = o => ctx.rhNow && /MiniMax-H3-(FL2VA|Ref2VA)-Acc-8Step/.test(o) ? "Local Backend" : "";
         // Basic and larryvrh would both shorten to "Turbo LoRA", so Basic keeps its suffix.
         const shortLabel = (s) => /\(Basic\)/.test(s) ? String(s) : String(s || "").replace(/ \(.*\)/, "");
 
@@ -5486,8 +5502,8 @@ app.registerExtension({
             // The two MP fields only change this line, so they must not rebuild the panel
             // (a rebuild put the column back at the top while you were typing).
             const hiresText = () => {
-              const hs = hiresSizes(state);
-              const typed = hiresMpTyped(state);
+              const hs = hiresSizes(mpState());
+              const typed = hiresMpTyped(mpState());
               return `${hs.start.width}×${hs.start.height} → ${hs.final.width}×${hs.final.height} (×${hs.scale})`
                 + (typed.final < typed.start ? " — Final MP is below Start MP, so it is raised to Start MP" : "");
             };
@@ -5497,7 +5513,7 @@ app.registerExtension({
               // the explanation is a tooltip on a "?" next to the checkbox, not a text block under it
               el("div", { style: { display: "flex", alignItems: "center" } }, [
                 (() => {
-                  const why = needNodes(state.hiresUpscaler === "tiled" ? "TJLatentUpscaleTiledMP" : "MinimaxH3LatentUpscaler3D");
+                  const why = needNodes(mpState().hiresUpscaler === "tiled" ? "TJLatentUpscaleTiledMP" : "MinimaxH3LatentUpscaler3D");
                   return checkboxRow(why ? `Split Sigma — ${why}` : "Split Sigma", !!state.hiresFinish, v => {
                     state.hiresFinish = v;
                     persist(); renderLeft(); refreshPlan();
@@ -5523,7 +5539,8 @@ app.registerExtension({
                 })(),
                 (() => {
                   // capsule switch: A = H3 Latent Up Scaler (default), B = H3 Latent Upscale Tiled (TJ)
-                  const tiled = state.hiresUpscaler === "tiled";
+                  const tiled = mpState().hiresUpscaler === "tiled";
+                  const off = (node) => { if (ctx.rhNow) { node.title = RH_NA; node.style.opacity = "0.35"; node.style.pointerEvents = "none"; } return node; };
                   const half = (text, on, tip, v) => el("div", { text, title: tip, style: {
                     flex: "1", textAlign: "center", padding: "4px 6px", fontSize: "11px", cursor: "pointer",
                     background: on ? "#7612DA" : "transparent", color: on ? "#fff" : C.muted, fontWeight: on ? "700" : "400",
@@ -5531,7 +5548,7 @@ app.registerExtension({
                   return col([label("Upscaler"),
                     el("div", { style: { display: "flex", border: `1px solid ${C.border}`, borderRadius: "6px", overflow: "hidden" } },
                       [half("H3 Latent Upscaler", !tiled, "A : 기존 방식 : H3 Latent Up Scaler", "h3"),
-                       localDot(half("H3 Latent Upscale Tiled (TJ)", tiled, "B : 신규 추가 : H3 Latent Upscale Tiled (TJ)", "tiled"))]),
+                       off(half("H3 Latent Upscale Tiled (TJ)", tiled, "B : 신규 추가 : H3 Latent Upscale Tiled (TJ)", "tiled"))]),
                     ...(tiled ? [warn("TJLatentUpscaleTiledMP"),
                       hint("The Tiled node runs the upscale and the last step in one node (Sol-Attn is not used). Final MP must be 1.0 – 8.5.")] : []),
                   ]);
@@ -5539,7 +5556,7 @@ app.registerExtension({
                 (() => {
                   // LOW + HIGH = the Turbo step count (the "steps" field above; 8 for Turbo None). Typing in either one sets the other.
                   const total = hiresTotalSteps(state);
-                  const tiledUp = state.hiresUpscaler === "tiled";
+                  const tiledUp = mpState().hiresUpscaler === "tiled";
                   const lowIn = numberField(total - hiresHighSteps(state), () => {}, 1);
                   const highIn = numberField(hiresHighSteps(state), () => {}, 1);
                   const setHigh = (high, from) => {
@@ -5563,10 +5580,10 @@ app.registerExtension({
                   state.hiresNoOpt = v; persist(); renderLeft();
                 }, { title: "Skip only the H3 Memory Optimization node on the last (large) step. Sol-Attn stays on. Use it if the last step fails with a shape error." }),
                 row([
-                  col([label("Start MP"), numberField(hiresMpTyped(state).start,
-                    v => { state[state.hiresUpscaler === "tiled" ? "hiresTiledStartMp" : "hiresStartMp"] = Math.max(0.1, v); persist(); hiresLine.textContent = hiresText(); refreshPlan(); }, 0.1)]),
-                  col([label("Final MP"), numberField(hiresMpTyped(state).final,
-                    v => { state[state.hiresUpscaler === "tiled" ? "hiresTiledFinalMp" : "hiresFinalMp"] = Math.max(0.1, v); persist(); hiresLine.textContent = hiresText(); refreshPlan(); }, 0.1)]),
+                  col([label("Start MP"), numberField(hiresMpTyped(mpState()).start,
+                    v => { state[mpState().hiresUpscaler === "tiled" ? "hiresTiledStartMp" : "hiresStartMp"] = Math.max(0.1, v); persist(); hiresLine.textContent = hiresText(); refreshPlan(); }, 0.1)]),
+                  col([label("Final MP"), numberField(hiresMpTyped(mpState()).final,
+                    v => { state[mpState().hiresUpscaler === "tiled" ? "hiresTiledFinalMp" : "hiresFinalMp"] = Math.max(0.1, v); persist(); hiresLine.textContent = hiresText(); refreshPlan(); }, 0.1)]),
                 ]),
                 col([label("Activation chunk rows"), numberField(state.hiresChunkRows ?? 2048,
                   v => { state.hiresChunkRows = Math.max(256, Math.round(v)); persist(); }, 256)]),
@@ -5614,10 +5631,10 @@ app.registerExtension({
               rows.push(
                 col([labelHelp(`Turbo LoRA (First-Last / Text)${isRef ? "" : " ●"}`, pddHelp),
                   loraSelect(pddOpts, state.pddFile || "none",
-                    v => { state.pddFile = v; rememberLora({ pdd_file: v }); }, accTitle).el]),
+                    v => { state.pddFile = v; rememberLora({ pdd_file: v }); }).el]),
                 col([label(`Turbo LoRA (Reference)${isRef ? " ●" : ""}`),
                   loraSelect(pddOpts, state.pddFileReference || "none",
-                    v => { state.pddFileReference = v; rememberLora({ pdd_file_reference: v }); }, accTitle).el]),
+                    v => { state.pddFileReference = v; rememberLora({ pdd_file_reference: v }); }).el]),
                 row([
                   col([label("steps"), (() => {
                     const f = numberField(Number(state.pddNfe) || 8,
@@ -5749,7 +5766,7 @@ app.registerExtension({
 
             // ── H3-Optimizations (Zironic): backend-preserving VRAM / sparse ──
             rows.push(
-              col([label("H3 optimizer (VRAM / sparse)"), gatedSelect(H3_OPTIMIZERS, state.h3Optimizer || "none",
+              col([label("H3 optimizer (VRAM / sparse)"), gatedSelect(H3_OPTIMIZERS, ctx.rhNow && state.h3Optimizer === "memory_sparse" ? "memory" : state.h3Optimizer || "none",
                 k => h3OptimizerBlockedReason(k, turboMode, state.attnBackend, state.attnForward),
                 v => { state.h3Optimizer = v; persist(); renderLeft(); })]),
               warn((H3_OPTIMIZERS.find(o => o.key === (state.h3Optimizer || "none")) || {}).node));
@@ -5793,12 +5810,12 @@ app.registerExtension({
             : cacheLabel,
           () => {
             const rows = [
-              col([label("Block cache"), gatedSelect(BLOCK_CACHES, state.blockCache,
+              col([label("Block cache"), gatedSelect(BLOCK_CACHES, ctx.rhNow && state.blockCache === "fbcache" ? "none" : state.blockCache,
                 k => blockCacheBlockedReason(k, turboMode),
                 v => { state.blockCache = v; persist(); renderLeft(); })]),
               warn((BLOCK_CACHES.find(c => c.key === state.blockCache) || {}).node),
             ];
-            if (state.blockCache === "fbcache") {
+            if (!ctx.rhNow && state.blockCache === "fbcache") {
               const custom = (state.fbcMode || FBC_MODES[1]) === FBC_MODES[3];
               const dim = (f) => { if (!custom) { f.disabled = true; f.style.opacity = "0.4"; } return f; };
               // Same treatment for a row that wraps its input. The node reads NONE of the
@@ -5904,9 +5921,9 @@ app.registerExtension({
                   style: { fontSize: "10px", color: C.warn, lineHeight: "1.5" } })
               : null,
             col([label("Upscale"), select(UPSCALE_MODES.map(m => {
-                const why = upscaleNeed(m.key);
-                return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label, title: ctx.rhNow && m.key === "recavsr" ? "Local Backend" : "" };
-              }), state.upscaleMode, v => { state.upscaleMode = v; persist(); renderLeft(); })]),
+                const why = ctx.rhNow && m.key === "recavsr" ? RH_NA : upscaleNeed(m.key);
+                return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label };
+              }), ctx.rhNow && state.upscaleMode === "recavsr" ? "none" : state.upscaleMode, v => { state.upscaleMode = v; persist(); renderLeft(); })]),
             state.upscaleMode === "rtx" ? col([
               col([label("Quality"), select(["LOW","MEDIUM","HIGH","ULTRA"].map(q => ({ value: q, label: q })),
                 state.rtxQuality || "ULTRA", v => { state.rtxQuality = v; persist(); })]),
@@ -5997,7 +6014,7 @@ app.registerExtension({
                 style: { fontSize: "10px", color: C.warn, lineHeight: "1.5" } }) : null,
             ]) : null,
             // ReCaVSR / RelayVSR — all their options (the model files are in Settings → UpScale Model)
-            (state.upscaleMode === "recavsr" || state.upscaleMode === "relayvsr")
+            ((!ctx.rhNow && state.upscaleMode === "recavsr") || state.upscaleMode === "relayvsr")
               ? col(vsrOptionRows(state.upscaleMode)) : null,
             // Only meaningful once deblur or upscale is actually doing something — off it
             // just saves the final clip, on it saves the raw decode as a second file too.
@@ -6010,21 +6027,21 @@ app.registerExtension({
           ]));
 
         leftPanel.appendChild(accordion("continuity", "Continuity",
-          (contModes.find(m => m.key === state.continuityMode) || {}).label || "None",
+          (contModes.find(m => m.key === contNow()) || {}).label || "None",
           () => {
-            const contHint = (contModes.find(m => m.key === state.continuityMode) || {}).hint || "";
+            const contHint = (contModes.find(m => m.key === contNow()) || {}).hint || "";
             const rows = [
               col([labelHelp("Continuity between clips",
                   [contHint, "One prompt renders one clip. To make a longer piece that holds together, split the brief into shots — each shot becomes a clip and continuity carries the look forward."]
                     .filter(Boolean).join("\n\n")),
                 select(
                 contModes.map(m => {
-                    const why = (m.disabled && m.reason) || (m.key === "onetake" ? needNodes("TJ_H3_LatentContinuation") : "");
-                    return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label, title: ctx.rhNow && m.key === "onetake" ? "Local Backend" : "" };
+                    const why = (ctx.rhNow && m.key === "onetake" ? RH_NA : "") || (m.disabled && m.reason) || (m.key === "onetake" ? needNodes("TJ_H3_LatentContinuation") : "");
+                    return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label };
                   }),
-                state.continuityMode, v => { state.continuityMode = v; persist(); renderLeft(); })]),
+                contNow(), v => { state.continuityMode = v; persist(); renderLeft(); })]),
             ];
-            if (state.continuityMode === "onetake") {
+            if (contNow() === "onetake") {
               if (!ctx.availability?.TJ_H3_LatentContinuation) rows.push(el("div", {
                 html: "⚠ <code>TJ_H3_LatentContinuation</code> not installed — update the TJ_NODE pack, or switch Continuity to something else.",
                 style: { fontSize: "10px", color: C.warn, lineHeight: "1.5", marginTop: "4px" } }));
@@ -7365,7 +7382,10 @@ app.registerExtension({
           // RunningHub runs up to 5 tasks at once. Clips that take nothing from the previous one are all sent
           // up front; Last Frame Chain / One-Take need the previous result, so those stay one at a time.
           const rhOn = (await rhConfig()).enabled;
-          if (rhOn && rs !== state) rs.audioLock = false;   // Audio lock is off on RunningHub; the saved setting stays
+          if (rhOn && rs !== state) {
+            const off = rhStrip(rs, active.length);
+            if (off.length) showPopup(`RunningHub에서 사용할 수 없어 빼고 생성합니다: ${off.join(", ")}`, false);
+          }
           let rhJobs = null;
           if (rhOn && !resume && active.length > 1 && !["lastframe", "onetake"].includes(rs.continuityMode)) {
             let busy = 0, done = 0;

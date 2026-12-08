@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.76.4
+
+- **RunningHub mode: generation options it cannot do are disabled** instead of moving the job to the local GPU (RefMod, One-Take, the Tiled upscaler, ReCaVSR during generation, FirstBlockCache, H3 Sparse). A run leaves them out and says so; saved values stay. Post-processing that runs entirely on this PC keeps the green dot.
+- **RunningHub mode: the two Acc 8Step LoRA files are greyed out** (they fail there and are still charged); choosing one no longer runs the job locally. (Server restart needed.)
+
 - **H3 Audio lock is disabled while RunningHub is selected** (it no longer shows as a local feature or moves the job to the local GPU). The saved setting returns with the local backend.
 
 - **Fix: a refused RunningHub cancel showed its warning twice.**
