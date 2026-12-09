@@ -295,7 +295,11 @@ app.registerExtension({
         }
       });
       viewerObs.observe(document.body, { childList: true });
-      bar.append(gal, gear);
+      // one Asset button for the whole node: opens the Asset Library of the model you are on (the per-model "Asset" pills are hidden)
+      const assetBtn = mk("button", `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "📦 Asset");
+      assetBtn.type = "button";
+      assetBtn.onclick = () => { const pane = panes[active]; [...(pane?.querySelectorAll("button") || [])].find((x) => x.textContent.trim() === "Asset")?.click(); };
+      bar.append(gal, assetBtn, gear);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       root.append(ov);
       const ovBtn = (text, fn) => { const b = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = fn; return b; };
@@ -450,7 +454,7 @@ app.registerExtension({
       node._isSelect = (key) => {
         const m = MODELS.find((x) => x.key === key); if (!m) return;
         mount(m);
-        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); [...panes[key].querySelectorAll("button")].filter((x) => x.title === "Settings" && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("div")].filter((d) => /^Output:/.test(d.textContent.trim()) && d.children.length <= 4 && d.parentElement?.style.height === "32px").forEach((d) => { d.style.marginLeft = "auto"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
+        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); [...panes[key].querySelectorAll("button")].filter((x) => x.title === "Settings" && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("button")].filter((x) => x.textContent.trim() === "Asset").forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("div")].filter((d) => /^Output:/.test(d.textContent.trim()) && d.children.length <= 4 && d.parentElement?.style.height === "32px").forEach((d) => { d.style.marginLeft = "auto"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
         active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}
