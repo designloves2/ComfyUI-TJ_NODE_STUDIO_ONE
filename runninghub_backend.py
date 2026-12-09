@@ -373,7 +373,7 @@ async def rh_submit(request):
         if not absent:
             absent = await _absent_seedvr2(key, cfg, graph)
         if absent:
-            return web.json_response({"ok": False, "error": "RunningHub에 없는 모델입니다: %s. 모델 설정에서 RunningHub 목록으로 골라 주세요." % ", ".join(absent)})
+            return web.json_response({"ok": False, "error": "RunningHub에 없는 모델입니다: %s. 모델 설정에서 🔎 RunningHub로 골라 주세요." % ", ".join(absent)})
         async with _session(key) as s:
             await _upload_inputs(s, key, graph)
             payload = {"apiKey": key, "workflowId": cfg["workflowId"], "workflow": json.dumps(graph)}

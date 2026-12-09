@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.80.6
+
+- **One wording for a missing RunningHub model.** The submit check now says "RunningHub에 없는 모델입니다: <file>. 모델 설정에서 🔎 RunningHub로 골라 주세요." like the image/music nodes, the web app and Canvers. Server restart needed.
+
 ## v1.80.5
 
 - **No more typing a model name on RunningHub.** When a run was refused because RunningHub lacked a model file, the image and music nodes opened a box asking the user to type the RunningHub file name. It is gone: the run stops with "RunningHub에 없는 모델입니다: <file>. 모델 설정에서 🔎 RunningHub로 골라 주세요." Names come from the 🔎 RunningHub picker (and its checked direct-entry card for text encoders and VAEs). Reload only.
