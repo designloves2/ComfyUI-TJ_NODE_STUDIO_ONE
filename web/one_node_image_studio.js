@@ -450,7 +450,7 @@ app.registerExtension({
       node._isSelect = (key) => {
         const m = MODELS.find((x) => x.key === key); if (!m) return;
         mount(m);
-        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
+        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); [...panes[key].querySelectorAll("button")].filter((x) => x.title === "Settings" && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
         active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}

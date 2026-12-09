@@ -7,6 +7,7 @@
 ## v1.88.0
 
 - **Image Studio ONE: ⚙ Settings opens directly.** One tab strip `[8 models] LLM · Translation · OUTPUT · NODE SKIN`; no middle menu any more. Model / LLM / Translation / Node Skin tabs drive that model's own settings window (Save All, ✕ close it), OUTPUT lists the save folder of all 8 models. Reload only.
+- **Each model's own ⚙ button is hidden inside Image Studio ONE**; the top ⚙ Settings opens that model's settings directly.
 - **Old single image nodes are hidden from the node list** (Krea 2, Moss, Z-Image, Anima, SDXL, Qwen 2.1, Qwen 2511, Flux 2 Klein; `DEPRECATED = True`). Existing workflows still open; only Image Studio ONE (TJ) shows up. **Restart ComfyUI.**
 - **README:** update note for the merged node and a new 6-node overview picture (`docs/six-nodes.png`) replaces the old 11-node one.
 
