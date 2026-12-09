@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.84.1 (2026-12-09 릴리즈, 새로고침만)**: Image Studio ONE ➡ Send to를 나열 대신 모델 드롭다운 + 기능 드롭다운 + Send 버튼으로 변경(사용자: 나열하면 너무 많아짐). Anima 그림 → Qwen 2511 Angle로 실제 확인(모드·슬롯 반영, 탭 이동). 갤러리 속 그림의 모델 간 보내기는 아직 없음.
 - **v1.84.0 (2026-12-09 릴리즈, 새로고침만)**: Image Studio ONE — ① 🖼 Gallery = 위쪽 모델 탭 줄 + 선택한 모델의 자체 갤러리(Reuse·Send to 포함)가 나머지 화면(v1.83.1의 그림 선택창 방식 대체; 갤러리가 자기 크기를 계속 되돌려서 CSS `[data-tj-studio-gal]`로 아래로 내림). ② ➡ Send to: 화면의 그림을 모든 모델의 모든 모드로 보냄(`SEND_TARGETS` 표, 그림을 input에 복사 → 대상 모델 상태의 mode·필드를 바꿔 `_tjApplyState`). 화면 확인: Anima에서 Klein Edit로 보냄(모드·그림 반영), 갤러리 탭 전환·닫기. 갤러리 안의 Send to 버튼은 여전히 모델 안에서만. 8개 모델 전부의 Send to 대상은 코드로만 만든 표(눌러 본 건 Klein Edit 1건).
 - **v1.83.1 (2026-12-09 릴리즈, 새로고침만)**: 사용자 정정 — Image Studio ONE 갤러리는 모델별이 아니라 전체 통합(그림 선택창 방식). 🖼 Gallery가 `openImageGalleryPicker`(모든 모델·INPUT/OUTPUT·H3·Vertex 폴더 트리)를 현재 모델 위치로 엶, 그림을 누르면 크게 열림. 아래 v1.83.0의 "섞은 갤러리 안 만듦" 판단은 철회. 화면에서 트리 확인.
 - **v1.83.0 (2026-12-09 릴리즈, 새로고침만)**: Image Studio ONE 3단계 — 탭 바 🖼 Gallery가 현재 모델의 전체 화면 갤러리(폴더 트리·이동·도구·Reuse/Send to)를 엶(Moss에서 실제 확인). **모든 모델을 한 목록에 섞은 갤러리는 만들지 않음**(Reuse가 모델별 설정을 되돌려야 해서 모델 코드를 크게 고쳐야 함); 모델 가로지르기는 기존 그림 선택창의 모델별 탭·OUTPUT 트리 사용. 남은 것: 필요하면 섞은 갤러리, 단일 노드 제거는 사용자.

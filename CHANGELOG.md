@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.84.1
+
+- **Image Studio ONE: Send to is two dropdowns.** ➡ Send to now has a Model dropdown and a Function dropdown (that model's picture modes) and one Send button, instead of listing every button. The picture goes into that mode's image slot and the model's tab opens there. Reload only.
+
 ## v1.84.0
 
 - **Image Studio ONE: Gallery with model tabs.** 🖼 Gallery opens a strip of model tabs; the chosen model's own gallery (folders, move, tools, Reuse, Send to) fills the rest of the window. This replaces the v1.83.1 picker-style gallery.

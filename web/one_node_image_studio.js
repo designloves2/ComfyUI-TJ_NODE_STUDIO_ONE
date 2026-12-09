@@ -187,15 +187,17 @@ app.registerExtension({
       send.onclick = () => {
         if (menu.style.display !== "none") { menu.style.display = "none"; return; }
         ov.style.display = "none"; menu.replaceChildren();
-        for (const g of GROUPS) for (const m of g.models) {
-          const row = mk("div", "display:flex;align-items:center;gap:5px;flex-wrap:wrap;");
-          row.append(mk("div", `width:84px;font-size:11px;color:${C.muted};`, m.label));
-          for (const t of SEND_TARGETS[m.key]) {
-            const b = mk("button", `padding:3px 9px;border-radius:12px;cursor:pointer;font-size:11px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, t.label);
-            b.type = "button"; b.onclick = () => sendTo(m.key, t, b); row.append(b);
-          }
-          menu.append(row);
-        }
+        const selCss = `width:170px;padding:6px 8px;border-radius:6px;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};font-family:inherit;`;
+        const modelSel = mk("select", selCss), funcSel = mk("select", selCss);
+        for (const g of GROUPS) { const og = document.createElement("optgroup"); og.label = g.title; for (const m of g.models) { const o = document.createElement("option"); o.value = m.key; o.textContent = m.label; og.append(o); } modelSel.append(og); }
+        const fill = () => { funcSel.replaceChildren(); SEND_TARGETS[modelSel.value].forEach((t, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = t.label; funcSel.append(o); }); };
+        modelSel.value = active === "krea2" ? "moss" : "krea2"; fill();
+        modelSel.onchange = fill;
+        const go = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700;border:1px solid ${BRAND};background:${BRAND};color:#fff;`, "Send");
+        go.type = "button"; go.onclick = () => sendTo(modelSel.value, SEND_TARGETS[modelSel.value][+funcSel.value], go);
+        const lab = (t) => mk("div", `font-size:11px;color:${C.muted};`, t);
+        menu.style.maxHeight = "none"; menu.style.gap = "8px";
+        menu.append(lab("Model"), modelSel, lab("Function"), funcSel, go);
         menu.style.display = "flex";
       };
       bar.append(gal, send, gear);
