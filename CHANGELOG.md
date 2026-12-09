@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## v1.89.3
+
+- **Image Studio ONE: new Common tab** (after Translation) holds what every model repeated in its own Model tab: **Language**, **Model Override** (pushed to every model that has it in its settings), and the shared **RunningHub** settings. The same rows are hidden inside each model's Model tab.
+- **OUTPUT tab now has a Save button.** The save folders only reached each model's settings when that model pressed its own Save, so edits made in OUTPUT were lost; **Save OUTPUT folders** saves the models you changed, and leaving OUTPUT with unsaved folders asks first. The per-model Save Folder row is hidden.
+- **Asset button removed from the single image nodes** (Krea 2, Moss, Z-Image, Anima, SDXL, Qwen 2.1, Qwen 2511, Klein). It flickered and showed in some modes only; Image Studio ONE has the one Asset tab at the front. Vertex Image keeps its own.
+- **Manual block removed from Anima / Moss settings** (every model has the ? Manual button).
+- **Unsaved-changes popup** ignores edits made in a hidden window. Reload only.
+
 ## v1.89.2
 
 - **Image Studio ONE: settings strip stays until its ✕.** Saving no longer closes the settings window or the strip; the model's window opens again after a save. The model's own ✕ next to Save is hidden (the strip's ✕ is the only close), and **Save All** is now **Save Current Setting** (it saves the model you are on).

@@ -1,5 +1,4 @@
 // one_node_sdxl.js — SDXL ONE STUDIO (TJ)
-import { createAssetTab } from "../shared/asset_tab.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, el, clear, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, BRAND,
@@ -166,10 +165,9 @@ app.registerExtension({
 
       const pillsWrap = el("div", { style: { flex: "1" } });
 
-      const assetTab = createAssetTab(() => mainRow, RIGHT_H, () => renderPills());
       function renderPills() {
         clear(pillsWrap);
-        pillsWrap.appendChild(assetTab.bar(modeBar, MODES, state.mode, key => {
+        pillsWrap.appendChild(modeBar(MODES, state.mode, key => {
           state.mode = key; persist();
           renderPills(); renderMode();
         }));

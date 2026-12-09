@@ -3,7 +3,6 @@
 // send-to strip, prompt box, seed/generate) for the Qwen-Image-2.1 model family. Faceswap
 // and Angle Change are intentionally dropped (see AGENTS-level task spec) — modes here are
 // T2I / I2I (plain + Ref-to-Image) / Edit / Inpaint / Outpaint / Upscale.
-import { createAssetTab } from "./shared/asset_tab.js";
 import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
 import { resolvePipeOverrides, applyOverridesTemp, labelPipeInput } from "./shared/promptdb_pipe.js";
@@ -257,8 +256,7 @@ app.registerExtension({
       // ── Topbar ───────────────────────────────────────────────────────────
       const topBar = el("div",{style:{display:"flex",alignItems:"center",gap:"6px",height:`${TOPBAR_H}px`,marginBottom:`${PAD}px`,flexShrink:"0"}});
       const pillsWrap = el("div",{style:{flex:"1"}});
-      const assetTab = createAssetTab(() => mainRow, RIGHT_H, () => renderPills());
-      function renderPills(){ clear(pillsWrap); pillsWrap.appendChild(assetTab.bar(modeBar, MODES, state.mode, key=>{state.mode=key;persist();renderPills();renderMode();})); }
+      function renderPills(){ clear(pillsWrap); pillsWrap.appendChild(modeBar(MODES, state.mode, key=>{state.mode=key;persist();renderPills();renderMode();})); }
 
       const resetBtn = iconBtn("↺","Reset settings",()=>{
         if(!confirm("Reset all settings? Model and POSE selections are preserved."))return;

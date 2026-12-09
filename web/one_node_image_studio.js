@@ -7,6 +7,7 @@ import { app } from "../../scripts/app.js";
 import { C, BRAND } from "./krea2/core_krea2.js";
 import { mountAssetBrowser } from "./shared/reflib_browser.js";
 import { mountColorsPanel } from "./shared/ui_theme_dialog.js";
+import { rhSettingsRow } from "./minimax/runninghub.js";
 import { restoreNodeState } from "./shared/node_state.js";
 import { labelPipeInput } from "./shared/promptdb_pipe.js";
 import { copyOutputToInput } from "./krea2/api_krea2.js";
@@ -329,6 +330,14 @@ app.registerExtension({
         if (tabName) setTimeout(() => { [...pane.querySelectorAll("button")].find((x) => x.textContent.trim() === tabName && x.offsetParent !== null)?.click(); }, 60);
       };
       // "Output" tab inside every model's settings window: the save folder of all 8 models in one place
+      let dirtyOut = false; const outChanged = new Set();
+      const saveBtnOf = (key) => panes[key] && [...panes[key].querySelectorAll("button")].find((b) => /Save All|Save Current/.test(b.textContent));
+      // the folders are only written to a model's settings when that model saves, so OUTPUT has its own Save: it presses Save for each model you changed
+      const saveOutput = (btn) => {
+        for (const k of outChanged) saveBtnOf(k)?.click();
+        dirtyOut = false; outChanged.clear();
+        if (btn) { btn.textContent = "✓ Saved"; setTimeout(() => { if (btn.isConnected) btn.textContent = "💾 Save OUTPUT folders"; }, 1500); }
+      };
       const buildOutput = (box) => {
         for (const m of MODELS) mount(m);          // every model's Save Folder field has to exist to be listed
         box.replaceChildren();
@@ -341,19 +350,57 @@ app.registerExtension({
             inp.type = "text";
             const src = findSaveInput(m.key);
             if (src) { inp.value = src.value; inp.placeholder = src.placeholder; }
-            inp.addEventListener("input", () => { const t = findSaveInput(m.key); if (!t) return; t.value = inp.value; t.dispatchEvent(new Event("input", { bubbles: true })); });
+            inp.addEventListener("input", () => { const t = findSaveInput(m.key); if (!t) return; t.value = inp.value; t.dispatchEvent(new Event("input", { bubbles: true })); dirtyOut = true; outChanged.add(m.key); if (saveOut) saveOut.textContent = "💾 Save OUTPUT folders"; });
             rows.append(inp);
           }
         }
-        box.append(mk("div", `font-size:12px;color:${C.muted};`, "Save folder inside ComfyUI/output/ for each model"), rows);
+        const saveOut = mk("button", `align-self:flex-start;padding:7px 16px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;border:1px solid ${BRAND};background:${BRAND};color:#fff;`, "💾 Save OUTPUT folders");
+        saveOut.type = "button";
+        saveOut.onclick = () => saveOutput(saveOut);
+        box.append(mk("div", `font-size:12px;color:${C.muted};`, "Save folder inside ComfyUI/output/ for each model"), rows, saveOut);
+      };
+      // Common tab: what every model repeated in its own Model tab (Language, Model Override, RunningHub) is set once here and pushed into the models
+      const sectionOf = (e) => { let a = e; while (a.parentElement && a.parentElement.children.length < 4) a = a.parentElement; return a; };
+      const langSels = () => MODELS.map((m) => panes[m.key] && [...panes[m.key].querySelectorAll("select")].find((x) => [...x.options].some((o) => /한국어/.test(o.text)))).filter(Boolean);
+      const OV_RE = /^Model Override|model_override \/ clip_override/;
+      const overrideChks = () => MODELS.map((m) => { const pane = panes[m.key]; if (!pane) return null; for (const lf of [...pane.querySelectorAll("div,span,label")].filter((e) => e.children.length === 0 && OV_RE.test(e.textContent.trim()))) { const c = sectionOf(lf).querySelector('input[type="checkbox"]'); if (c) return c; } return null; }).filter(Boolean);
+      const buildCommon = (box) => {
+        for (const m of MODELS) mount(m);
+        box.replaceChildren();
+        const sec = (title, ...kids) => { const d = mk("div", `display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid ${C.border};border-radius:8px;background:${C.bg1};`); d.append(mk("div", `font-size:12px;font-weight:700;color:${C.text};`, title), ...kids); return d; };
+        const ls = langSels();
+        if (ls.length) {
+          const sel = mk("select", `width:200px;background:${C.bg2};color:${C.text};border:1px solid ${C.border};border-radius:6px;padding:6px 8px;font-size:12px;`);
+          for (const o of ls[0].options) { const op = document.createElement("option"); op.value = o.value; op.textContent = o.text; sel.append(op); }
+          sel.value = ls[0].value;
+          sel.onchange = () => { for (const x of ls) x.value = sel.value; ls[0].dispatchEvent(new Event("change", { bubbles: true })); };
+          box.append(sec("언어 / Language (every model)", sel));
+        }
+        const oc = overrideChks();
+        if (oc.length) {
+          const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = oc.some((c) => c.checked);
+          chk.onchange = () => { for (const c of oc) if (c.checked !== chk.checked) { c.checked = chk.checked; c.dispatchEvent(new Event("change", { bubbles: true })); } };
+          const lab = mk("label", `display:flex;align-items:center;gap:6px;font-size:12px;color:${C.text};`); lab.append(chk, mk("span", "", "Enable Model Override (connects model / clip / vae from external nodes)"));
+          box.append(sec("Model Override (every model)", lab));
+        }
+        box.append(rhSettingsRow({ shared: true }));
+      };
+      // the same rows inside each model's own Model tab are hidden: they live in Common now (Save Folder lives in OUTPUT)
+      const trimPane = (key) => {
+        const pane = panes[key]; if (!pane) return;
+        const hit = (re) => [...pane.querySelectorAll("div,span,label")].filter((e) => e.children.length === 0 && re.test(e.textContent.trim()));
+        for (const e of hit(/^Model Override|model_override \/ clip_override|^Save Folder \(inside/i)) sectionOf(e).style.display = "none";
+        for (const e of hit(/^RunningHub 설정/)) e.parentElement.style.display = "none";
+        for (const x of [...pane.querySelectorAll("select")].filter((x) => [...x.options].some((o) => /한국어/.test(o.text)))) sectionOf(x).style.display = "none";
       };
       // ⚙ Settings: one window, tabs  [8 models] LLM · Translation · OUTPUT · NODE SKIN.  The model / LLM / Translation / Node Skin tabs drive that model's own settings window.
       const SB_H = TAB_H;
       const sbar = mk("div", `position:absolute;left:0;right:0;top:0;height:${SB_H}px;z-index:10001;display:none;align-items:center;gap:6px;padding:3px 8px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};overflow:hidden;`);
       const outOv = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       const skinOv = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
+      const commonOv = mk("div", outOv.style.cssText);
       let skinMounted = false;
-      root.append(sbar, outOv, skinOv);
+      root.append(sbar, outOv, skinOv, commonOv);
       const sbtn = {};
       const saveAllBtn = (key) => { const pane = panes[key]; return pane ? [...pane.querySelectorAll("button")].find((b) => b.offsetParent !== null && /Save All|Save Current/.test(b.textContent)) : null; };
       const innerOpen = (key) => !!saveAllBtn(key);
@@ -370,10 +417,12 @@ app.registerExtension({
       // unsaved changes: any real edit inside a model's settings window marks that model dirty until its Save is pressed
       const dirty = {};
       const askIfDirty = (cb) => {
-        const key = active;
-        if (!dirty[key] || !innerOpen(key)) { dirty[key] = false; cb(); return; }
+        const key = active, outTab = sTab === "OUTPUT" && dirtyOut;
+        if (!outTab && (!dirty[key] || !innerOpen(key))) { dirty[key] = false; cb(); return; }
         if (root.querySelector("[data-tj-ask]")) return;
-        const name = MODELS.find((m) => m.key === key)?.label || key;
+        const name = outTab ? "OUTPUT" : (MODELS.find((m) => m.key === key)?.label || key);
+        const clear = () => { if (outTab) { dirtyOut = false; outChanged.clear(); } else dirty[key] = false; };
+        const doSave = () => { if (outTab) saveOutput(null); else saveAllBtn(key)?.click(); };
         const ovl = mk("div", "position:absolute;left:0;right:0;top:0;bottom:0;z-index:10003;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);");
         ovl.dataset.tjAsk = "1";
         const box = mk("div", `min-width:340px;max-width:460px;padding:18px 20px;border-radius:12px;background:${C.bg1};border:1px solid ${BRAND};color:${C.text};display:flex;flex-direction:column;gap:12px;font-size:13px;`);
@@ -381,10 +430,10 @@ app.registerExtension({
         const row = mk("div", "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;");
         row.append(
           btn("Cancel", false, () => ovl.remove()),
-          btn("Continue without saving", false, () => { ovl.remove(); dirty[key] = false; cb(); }),
-          btn("Save & continue", true, () => { saveAllBtn(key)?.click(); setTimeout(() => { ovl.remove(); dirty[key] = false; cb(); }, 700); }),
+          btn("Continue without saving", false, () => { ovl.remove(); clear(); cb(); }),
+          btn("Save & continue", true, () => { doSave(); setTimeout(() => { ovl.remove(); clear(); cb(); }, 700); }),
         );
-        box.append(mk("div", "font-weight:700;font-size:14px;", "Unsaved changes"), mk("div", `color:${C.muted};line-height:1.5;`, `${name} settings were changed but not saved. Save them before leaving?`), row);
+        box.append(mk("div", "font-weight:700;font-size:14px;", "Unsaved changes"), mk("div", `color:${C.muted};line-height:1.5;`, `${name} ${outTab ? "folders" : "settings"} were changed but not saved. Save them before leaving?`), row);
         ovl.append(box); root.append(ovl);
       };
       // while the strip is open: the model's Save All becomes "Save Current Setting", its own ✕ is hidden (the strip's ✕ is the only close), edits are tracked,
@@ -392,13 +441,14 @@ app.registerExtension({
       const watchInner = () => {
         if (sbar.style.display === "none") return;
         const key = active, sa = saveAllBtn(key);
+        trimPane(key);
         if (sa) {
           if (sa.textContent !== "💾 Save Current Setting") sa.textContent = "💾 Save Current Setting";
           [...sa.parentElement.querySelectorAll("button")].filter((b) => b !== sa).forEach((b) => { b.style.display = "none"; });
           if (!sa._tjKeep) { sa._tjKeep = true; sa.addEventListener("click", () => { dirty[key] = false; }); }
           let r = sa.parentElement; while (r && r !== panes[key] && !/absolute|fixed/.test(getComputedStyle(r).position)) r = r.parentElement;
-          if (r && r !== panes[key] && !r._tjDirty) { r._tjDirty = true; const mark = (e) => { if (e.isTrusted) dirty[key] = true; }; r.addEventListener("input", mark, true); r.addEventListener("change", mark, true); }
-        } else if (outOv.style.display === "none" && skinOv.style.display === "none" && !root.querySelector("[data-tj-ask]") && (MODELS.some((m) => m.key === sTab) || sTab === "LLM" || sTab === "TRANSLATION")) {
+          if (r && r !== panes[key] && !r._tjDirty) { r._tjDirty = true; const mark = (e) => { if (e.isTrusted && r.offsetParent !== null) dirty[key] = true; }; r.addEventListener("input", mark, true); r.addEventListener("change", mark, true); }
+        } else if (outOv.style.display === "none" && skinOv.style.display === "none" && commonOv.style.display === "none" && !root.querySelector("[data-tj-ask]") && (MODELS.some((m) => m.key === sTab) || sTab === "LLM" || sTab === "TRANSLATION")) {
           innerTab(key, MODELS.some((m) => m.key === sTab) ? "Model" : sTab === "LLM" ? "LLM" : "Translation");
         }
       };
@@ -407,10 +457,12 @@ app.registerExtension({
       const sPick = (k) => {
         const prev = active;
         const isModel = MODELS.some((m) => m.key === k);
-        if (((isModel && k !== active) || k === "OUTPUT" || k === "NODE SKIN") && sbar.style.display !== "none" && dirty[active] && innerOpen(active)) { askIfDirty(() => sPick(k)); return; }
+        if (((isModel && k !== active) || k === "OUTPUT" || k === "NODE SKIN" || k === "COMMON") && sbar.style.display !== "none" && ((dirty[active] && innerOpen(active)) || (sTab === "OUTPUT" && dirtyOut && k !== "OUTPUT"))) { askIfDirty(() => sPick(k)); return; }
         if (isModel && k !== active) { innerClose(prev); node._isSelect(k); }
         sTab = k; paintS();
-        if (k === "OUTPUT") { innerClose(active); buildOutput(outOv); outOv.style.display = "flex"; return; }
+        commonOv.style.display = "none";
+        if (k === "COMMON") { innerClose(active); outOv.style.display = "none"; skinOv.style.display = "none"; buildCommon(commonOv); commonOv.style.display = "flex"; return; }
+        if (k === "OUTPUT") { innerClose(active); skinOv.style.display = "none"; buildOutput(outOv); outOv.style.display = "flex"; return; }
         outOv.style.display = "none";
         if (k === "NODE SKIN") {   // the colours of this node itself (frame, title, tabs), not of one model
           innerClose(active);
@@ -421,9 +473,9 @@ app.registerExtension({
         innerTab(active, isModel ? "Model" : k === "LLM" ? "LLM" : "Translation");
       };
       for (const m of MODELS) { const b = mk("button", "", m.label); b.type = "button"; b.onclick = () => sPick(m.key); sbtn[m.key] = b; sbar.append(b); }
-      for (const [k, t] of [["LLM", "LLM"], ["TRANSLATION", "Translation"], ["OUTPUT", "OUTPUT"], ["NODE SKIN", "NODE SKIN"]]) { const b = mk("button", "", t); b.type = "button"; b.onclick = () => sPick(k); sbtn[k] = b; sbar.append(b); }
+      for (const [k, t] of [["LLM", "LLM"], ["TRANSLATION", "Translation"], ["COMMON", "Common"], ["OUTPUT", "OUTPUT"], ["NODE SKIN", "NODE SKIN"]]) { const b = mk("button", "", t); b.type = "button"; b.onclick = () => sPick(k); sbtn[k] = b; sbar.append(b); }
       { const x = mk("button", `margin-left:auto;padding:4px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};flex-shrink:0;`, "✕"); x.type = "button"; x.title = "Close settings"; x.onclick = () => gear.onclick(); sbar.append(x); }
-      const closeSettings = () => { sbar.style.display = "none"; outOv.style.display = "none"; skinOv.style.display = "none"; clearInterval(sTimer); };
+      const closeSettings = () => { sbar.style.display = "none"; outOv.style.display = "none"; skinOv.style.display = "none"; commonOv.style.display = "none"; dirtyOut = false; outChanged.clear(); clearInterval(sTimer); };
       let sTimer = 0;
       gear.onclick = () => {
         ov.style.display = "none"; menu.style.display = "none";
@@ -512,7 +564,7 @@ app.registerExtension({
       node._isSelect = (key) => {
         const m = MODELS.find((x) => x.key === key); if (!m) return;
         mount(m);
-        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); [...panes[key].querySelectorAll("button")].filter((x) => x.title === "Settings" && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("button")].filter((x) => x.textContent.trim() === "Asset").forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("div")].filter((d) => /^Output:/.test(d.textContent.trim()) && d.children.length <= 4 && d.parentElement?.style.height === "32px").forEach((d) => { d.style.marginLeft = "auto"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
+        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); trimPane(key); [...panes[key].querySelectorAll("button")].filter((x) => x.title === "Settings" && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("div")].filter((d) => /^Output:/.test(d.textContent.trim()) && d.children.length <= 4 && d.parentElement?.style.height === "32px").forEach((d) => { d.style.marginLeft = "auto"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
         hideAsset(); active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}

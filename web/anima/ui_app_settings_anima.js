@@ -1,5 +1,5 @@
 // ui_app_settings_anima.js — Settings overlay for Anima ONE STUDIO (TJ)
-import { C, el, SUBFOLDER, MANUAL_TEXT } from "./core_anima.js";
+import { C, el, SUBFOLDER } from "./core_anima.js";
 import { panel, label, button, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api_anima.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
@@ -141,10 +141,6 @@ export function createSettingsOverlay(state, ctx) {
   ov.appendChild(llmPanel);
   mountLLMSettingsSection(llmPanel, ctx);
 
-  // ── Manual / required files ───────────────────────────────────────────────
-  const manualBody = el("div", { style: { fontSize: "11px", lineHeight: "1.6", color: C.text, whiteSpace: "pre-wrap" } });
-  manualBody.textContent = MANUAL_TEXT;
-  ov.appendChild(panel([label("Manual — Model & File Requirements"), manualBody]));
 
   function saveAll() {
     ctx.persist();
