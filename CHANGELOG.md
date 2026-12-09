@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.81.0
+
+- **New node: Image Studio ONE (TJ).** One node for the image models, with a tab per model: Image Generation (Krea 2, Moss, Z-Image, Anima, SDXL) and Image Editing (Qwen 2.1, Qwen 2511, Flux 2 Klein). Each tab is that model's own ONE STUDIO UI with its own settings and result; the output slots are the same as the single nodes (`image`, `prompt`, `settings`) and return the model that generated last. The single nodes stay. Settings and gallery are still per model for now (one settings window and one gallery come next). Server restart needed. See `docs/specs/SPEC_IMAGE_STUDIO_ONE.md`.
+
 ## v1.80.6
 
 - **One wording for a missing RunningHub model.** The submit check now says "RunningHub에 없는 모델입니다: <file>. 모델 설정에서 🔎 RunningHub로 골라 주세요." like the image/music nodes, the web app and Canvers. Server restart needed.

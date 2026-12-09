@@ -25,10 +25,15 @@ const WIDGET_NAME = "tj_state";
  * @param rerender   () => void — repaint every panel from `state`
  */
 export function attachNodeState(node, { state, save, normalize, rerender }) {
-  const w = node.addWidget("text", WIDGET_NAME, "", () => {});
-  w.computeSize = () => [0, -4];   // takes no room; the DOM widget is the real UI
-  w.draw = () => {};
-  w.hidden = true;
+  // Image Studio One hosts several models on one node: each gets its own hidden widget (node._tjStateName), created up front
+  const wname = node._tjStateName || WIDGET_NAME;
+  let w = node.widgets?.find(x => x.name === wname);
+  if (!w) {
+    w = node.addWidget("text", wname, "", () => {});
+    w.computeSize = () => [0, -4];   // takes no room; the DOM widget is the real UI
+    w.draw = () => {};
+    w.hidden = true;
+  }
 
   // Repainting a restored node runs the panel builders, and those call persist as they
   // wire their fields up — some of them only after an await, so a synchronous flag round
@@ -80,7 +85,7 @@ export function attachNodeState(node, { state, save, normalize, rerender }) {
  * carrying the state in the file at all.
  */
 export function restoreNodeState(node, { preferNewerThan = 0 } = {}) {
-  const w = node.widgets?.find(x => x.name === WIDGET_NAME);
+  const w = node.widgets?.find(x => x.name === (node._tjStateName || WIDGET_NAME));
   if (!w || !w.value) return false;               // fresh node — keep what it inherited
   try {
     const stored = JSON.parse(w.value);

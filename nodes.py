@@ -1038,7 +1038,18 @@ async def fk_get_models(request):
     return web.json_response({"diffusion_models": diff, "text_encoders": te, "vaes": vaes, "loras": loras})
 
 
-_fk_last_images: dict = {}
+class _StampedDict(dict):
+    """A dict that remembers when each key was last set (Image Studio One picks the newest model's result)."""
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.stamps = {}
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        self.stamps[key] = time.time()
+
+
+_fk_last_images = _StampedDict()
 
 
 @PromptServer.instance.routes.post("/flux_klein/set_last_image")
@@ -1154,7 +1165,7 @@ async def zit_get_models(request):
     })
 
 
-_zit_last_images: dict = {}
+_zit_last_images = _StampedDict()
 
 
 @PromptServer.instance.routes.post("/z_image_turbo/set_last_image")
@@ -1269,7 +1280,7 @@ async def k2_get_models(request):
     })
 
 
-_k2_last_images: dict = {}
+_k2_last_images = _StampedDict()
 
 
 @PromptServer.instance.routes.post("/krea2_one/set_last_image")
@@ -1384,7 +1395,7 @@ async def sdxl_get_seedvr2_models(request):
     return web.json_response({"models": models})
 
 
-_sdxl_last_images: dict = {}
+_sdxl_last_images = _StampedDict()
 
 
 @PromptServer.instance.routes.post("/sdxl_one/set_last_image")
@@ -1512,7 +1523,7 @@ async def qe_get_models(request):
     })
 
 
-_qe_last_images: dict = {}
+_qe_last_images = _StampedDict()
 
 
 @PromptServer.instance.routes.post("/qwen2511_one/set_last_image")
@@ -1727,7 +1738,7 @@ async def q21_get_models(request):
     })
 
 
-_q21_last_images: dict = {}
+_q21_last_images = _StampedDict()
 
 
 @PromptServer.instance.routes.post("/qwenimage21_one/set_last_image")
@@ -4859,7 +4870,7 @@ async def anima_get_models(request):
     })
 
 
-_anima_last_images: dict = {}
+_anima_last_images = _StampedDict()
 
 
 @PromptServer.instance.routes.post("/anima_one/set_last_image")
@@ -4936,7 +4947,7 @@ async def moss_get_models(request):
     })
 
 
-_moss_last_images: dict = {}
+_moss_last_images = _StampedDict()
 
 
 @PromptServer.instance.routes.post("/moss_one/set_last_image")
@@ -7121,6 +7132,54 @@ async def studio_theme_post(request):
         return web.json_response({"ok": False, "error": str(e)}, status=400)
 
 
+class ImageStudioOneTJNode:
+    """One node for all image models: the model tabs live in the page, each model keeps its own settings and
+    result store; this node returns the result of whichever model generated last on this node."""
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {},
+            "optional": {
+                "prompt_override": ("STRING", {"default": "", "multiline": True, "forceInput": True,
+                    "tooltip": "External prompt override — replaces the node's own prompt. Takes the text of a PromptDBLoader (TJ) or any text node wired in."}),
+                "pipe": ("TJ_PROMPT_PIPE", {"tooltip": "PromptDB pipe (TJ_NODE). At generation, fields present in the pipe override this node's settings; missing fields keep the node's own values. The node's UI is never changed."}),
+            },
+            "hidden": {"unique_id": "UNIQUE_ID"},
+        }
+    RETURN_TYPES = ("IMAGE", "STRING", "STRING")
+    RETURN_NAMES = ("image", "prompt", "settings")
+    FUNCTION = "get_output_image"
+    CATEGORY = " ✨ TJ_Node/Generator"
+    OUTPUT_NODE = True
+
+    def get_output_image(self, unique_id=None, prompt_override="", **kwargs):
+        uid = str(unique_id) if unique_id else ""
+        info = {}
+        newest = -1.0
+        for store in (_k2_last_images, _moss_last_images, _zit_last_images, _anima_last_images, _sdxl_last_images,
+                      _q21_last_images, _qe_last_images, _fk_last_images):
+            if uid in store and store.stamps.get(uid, 0.0) > newest:
+                newest = store.stamps.get(uid, 0.0)
+                info = store[uid]
+        try:
+            filename = info.get("filename")
+            if filename:
+                img_type = info.get("type", "output")
+                subfolder = info.get("subfolder", "") or ""
+                base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
+                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                img = Image.open(path).convert("RGB")
+                arr = np.array(img).astype(np.float32) / 255.0
+                return (torch.from_numpy(arr)[None,], *_run_outputs(info))
+        except Exception as e:
+            print(f"[ImageStudioOne] output slot error: {e}")
+        return (torch.zeros((1, 64, 64, 3), dtype=torch.float32), *_run_outputs(info))
+
+    @classmethod
+    def IS_CHANGED(cls, **kwargs):
+        return float("nan")
+
+
 NODE_CLASS_MAPPINGS = {
     "TJ_RTXDeblur":                TJ_RTXDeblur,
     "Flux2KleinOneTJNode":         Flux2KleinOneTJNode,
@@ -7135,6 +7194,7 @@ NODE_CLASS_MAPPINGS = {
     "AnimaOneTJNode":              AnimaOneTJNode,
     "MossImageOneTJNode":          MossImageOneTJNode,
     "ItdaStudioOneTJNode":         ItdaStudioOneTJNode,
+    "ImageStudioOneTJNode":        ImageStudioOneTJNode,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "Flux2KleinOneTJNode":         "Flux.2 Klein ONE STUDIO (TJ)",
@@ -7150,6 +7210,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "AnimaOneTJNode":              "Anima ONE STUDIO (TJ)",
     "MossImageOneTJNode":          "Moss Image ONE STUDIO (TJ)",
     "ItdaStudioOneTJNode":         "ITDA ONE STUDIO (TJ)",
+    "ImageStudioOneTJNode":        "Image Studio ONE (TJ)",
 }
 
 
