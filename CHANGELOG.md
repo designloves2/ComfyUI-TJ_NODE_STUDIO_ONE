@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.82.0
+
+- **Image Studio ONE: one Settings window.** The ⚙ Settings button in the tab bar opens a window with the active model's settings, one shared LLM / Translation / Node Skin setup, and an Output section that lists every model's save folder in one place (editing it changes that model's own setting). Reload only.
+
 ## v1.81.0
 
 - **New node: Image Studio ONE (TJ).** One node for the image models, with a tab per model: Image Generation (Krea 2, Moss, Z-Image, Anima, SDXL) and Image Editing (Qwen 2.1, Qwen 2511, Flux 2 Klein). Each tab is that model's own ONE STUDIO UI with its own settings and result; the output slots are the same as the single nodes (`image`, `prompt`, `settings`) and return the model that generated last. The single nodes stay. Settings and gallery are still per model for now (one settings window and one gallery come next). Server restart needed. See `docs/specs/SPEC_IMAGE_STUDIO_ONE.md`.

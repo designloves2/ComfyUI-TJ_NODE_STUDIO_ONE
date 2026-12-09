@@ -87,6 +87,62 @@ app.registerExtension({
           buttons[m.key] = b; bar.append(b);
         }
       });
+      // ── studio settings: one place for the model settings, the common LLM, and every model's output folder ──
+      const gear = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "⚙ Settings");
+      gear.type = "button";
+      bar.append(gear);
+      const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
+      root.append(ov);
+      const ovBtn = (text, fn) => { const b = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = fn; return b; };
+      const findSaveInput = (key) => {
+        const pane = panes[key]; if (!pane) return null;
+        const lab = [...pane.querySelectorAll("div,span,label")].find((e) => e.children.length === 0 && /^(Save Folder|SAVE SUBFOLDER)/i.test(e.textContent.trim()));
+        return lab?.parentElement?.querySelector('input[type="text"]') || null;
+      };
+      const openModelOverlay = (tabName) => {
+        ov.style.display = "none";
+        const pane = panes[active]; if (!pane) return;
+        const g = [...pane.querySelectorAll("button")].find((x) => x.title === "Settings" || x.getAttribute("aria-label") === "Settings");
+        g?.click();
+        if (tabName) setTimeout(() => { [...pane.querySelectorAll("button")].find((x) => x.textContent.trim() === tabName && x.offsetParent !== null)?.click(); }, 60);
+      };
+      const renderOv = () => {
+        ov.replaceChildren();
+        const head = mk("div", "display:flex;align-items:center;gap:8px;");
+        head.append(mk("div", `flex:1;font-size:14px;font-weight:700;color:#fff;`, "⚙ Settings — Image Studio ONE (TJ)"), ovBtn("✕", () => { ov.style.display = "none"; }));
+        const sec = (title, ...kids) => { const d = mk("div", `border:1px solid ${C.border};border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;background:${C.bg1};`); d.append(mk("div", `font-size:12px;font-weight:700;color:${BRAND};`, title), ...kids); return d; };
+        const cur = MODELS.find((m) => m.key === active);
+        const row1 = mk("div", "display:flex;gap:8px;flex-wrap:wrap;");
+        row1.append(ovBtn(`${cur.label} model settings (models, LoRA, options)`, () => openModelOverlay("Model")));
+        const row2 = mk("div", "display:flex;gap:8px;flex-wrap:wrap;");
+        row2.append(ovBtn("LLM settings (shared by every model)", () => openModelOverlay("LLM")), ovBtn("Translation settings (shared)", () => openModelOverlay("Translation")), ovBtn("Node Skin", () => openModelOverlay("Node Skin")));
+        const outRows = mk("div", "display:grid;grid-template-columns:140px 1fr;gap:6px 10px;align-items:center;");
+        for (const g of GROUPS) {
+          outRows.append(mk("div", `grid-column:1/3;font-size:11px;color:${C.muted};margin-top:4px;`, g.title));
+          for (const m of g.models) {
+            outRows.append(mk("div", `font-size:12px;color:${C.text};`, m.label));
+            const inp = mk("input", `width:100%;box-sizing:border-box;background:${C.bg2};color:${C.text};border:1px solid ${C.border};border-radius:6px;padding:6px 8px;font-size:12px;font-family:inherit;`);
+            inp.type = "text";
+            const src = findSaveInput(m.key);
+            if (src) { inp.value = src.value; inp.placeholder = src.placeholder; }
+            inp.addEventListener("input", () => {
+              const t = findSaveInput(m.key); if (!t) return;
+              t.value = inp.value; t.dispatchEvent(new Event("input", { bubbles: true }));
+            });
+            outRows.append(inp);
+          }
+        }
+        ov.append(head,
+          sec("Model — the model tabs above switch models; each keeps its own settings", row1),
+          sec("LLM · Translation · Node Skin — one setup, the same for every model", row2),
+          sec("Output — save folder inside ComfyUI/output/ for each model", outRows));
+      };
+      gear.onclick = () => {
+        if (ov.style.display !== "none") { ov.style.display = "none"; return; }
+        for (const m of MODELS) mount(m);          // every model's Save Folder field has to exist to be listed
+        for (const k of Object.keys(panes)) if (k !== active) panes[k].style.display = "none";
+        renderOv(); ov.style.display = "flex";
+      };
       const paintTabs = () => {
         for (const m of MODELS) {
           const on = m.key === active;
@@ -135,7 +191,7 @@ app.registerExtension({
         const m = MODELS.find((x) => x.key === key); if (!m) return;
         mount(m);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
-        active = key; paintTabs();
+        active = key; paintTabs(); ov.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}
         const w = node.widgets?.find((x) => x.name === TAB_KEY); if (w) w.value = key;
         node._isFit();

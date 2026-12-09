@@ -13,7 +13,7 @@ Input / output widgets are the same for every image node (`prompt_override`, `pi
 
 ## Phases
 1. Skeleton: node, tabs, eight models, in/out, newest result (done, v1.81.0).
-2. One settings window: a tab per model (that model's settings only), one common LLM tab, one Output tab collecting each model's output folder and output settings. Not started.
+2. One settings window (v1.82.0, done): the ⚙ in the tab bar opens it; model settings, shared LLM/Translation/Node Skin and an Output list of every model's save folder; it drives each model's own settings window and Save Folder field.
 3. One gallery for all model folders (the node's existing folder-tree gallery). Not started.
 
 ## Known limits of phase 1
