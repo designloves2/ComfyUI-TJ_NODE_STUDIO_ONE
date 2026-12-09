@@ -535,6 +535,23 @@ async def rh_search(request):
         return web.json_response({"ok": False, "error": str(e)})
 
 
+@PromptServer.instance.routes.get("/tj_studio_one/runninghub/exists")
+async def rh_exists(request):
+    """Does RunningHub have a text encoder / VAE with this file name? (free check, nothing runs)"""
+    name = os.path.basename(request.query.get("name", "").replace("\\", "/")).strip()
+    cfg = _load()
+    if not name or not cfg.get("apiKey") or not cfg.get("workflowId"):
+        return web.json_response({"ok": False, "error": "Set the RunningHub API key and workflow ID first."})
+    try:
+        async with _session(cfg["apiKey"], 60) as s:
+            for loader, field in (CHECK_LOADERS["text_encoders"], CHECK_LOADERS["vae"]):
+                if name not in await _missing_on_rh(s, cfg, loader, field, [name]):
+                    return web.json_response({"ok": True, "exists": True, "name": name})
+        return web.json_response({"ok": True, "exists": False, "name": name})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
+
+
 @PromptServer.instance.routes.get("/tj_studio_one/runninghub/models")
 async def rh_models(request):
     try:

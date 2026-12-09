@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.80.1
+
+- **Text encoder / VAE names RunningHub has.** In the RunningHub picker, type any file name and it is checked on RunningHub for free (`/tj_studio_one/runninghub/exists`) before it is used; known RunningHub names (`qwen3vl_4b_bf16`, `qwen3.5_9b_bf16`, `ae`) are listed. Restart ComfyUI.
+
 ## v1.80.0
 
 - **Pick models from RunningHub's own library.** With RunningHub on, every model dropdown gets a 🔎 RunningHub button: UNet / LoRA / checkpoint / GGUF are searched in RunningHub's library (names, thumbnails, base model, trigger words), VAE and text encoders are picked from the known file names. The pick goes into the same setting, so a model that only exists on RunningHub works with no local file. Restart ComfyUI.

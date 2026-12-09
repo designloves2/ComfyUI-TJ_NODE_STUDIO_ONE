@@ -49,8 +49,10 @@ const guessKind = (select) => {
   const t = (select.closest("label, div")?.parentElement?.innerText || select.title || "").slice(0, 200);
   return /lora/i.test(t) ? "LORA" : /vae|clip|text encoder|텍스트/i.test(t) ? "LIST" : /checkpoint|ckpt/i.test(t) ? "CHECKPOINT" : "UNET";
 };
+// text encoder / VAE names RunningHub is known to have (SPEC_RUNNINGHUB.md section 6, tested)
+const RH_KNOWN = ["ae.safetensors", "qwen3vl_4b_bf16.safetensors", "qwen3.5_9b_bf16.safetensors"];
 const knownNames = () => {
-  const out = new Map();
+  const out = new Map(RH_KNOWN.map((n) => [n, n]));
   const add = (v) => { if (FILE.test(String(v))) out.set(base(v), base(v)); };
   document.querySelectorAll("[data-tj-node] select, [data-tj-theme] select").forEach((s) => [...s.options].forEach((o) => add(o.value)));
   Object.values(KNOWN_NAMES).forEach(add);
@@ -107,7 +109,18 @@ function openPicker(select) {
         const names = knownNames().filter((n) => n.toLowerCase().includes(f));
         list.replaceChildren(...(names.length ? names.map((n) => card(n, missing?.has(n) ? "RunningHub에 없음" : "", n, undefined, missing?.has(n)))
           : [mk("div", "color:#9aa0a6;", "찾은 파일이 없습니다. 칸에 직접 입력하세요.")]));
-        info.textContent = "RunningHub는 이 종류를 검색할 수 없어 앱이 아는 파일 목록에서 찾습니다."; more.style.display = "none";
+        const typed = q.value.trim();
+        if (FILE.test(typed) && !names.some((n) => n.toLowerCase() === base(typed).toLowerCase())) {
+          const b = card("직접 입력: " + base(typed), "RunningHub에 있는지 확인한 뒤 사용합니다", base(typed), undefined);
+          b.onclick = async () => {
+            info.textContent = "RunningHub에서 확인하는 중…";
+            const r = await api.fetchApi("/tj_studio_one/runninghub/exists?name=" + encodeURIComponent(typed)).then((x) => x.json()).catch(() => ({}));
+            if (r.ok && r.exists) { put(select, base(typed)); close(); }
+            else info.textContent = r.ok ? "RunningHub에 없는 이름입니다." : (r.error || "확인하지 못했습니다.");
+          };
+          list.prepend(b);
+        }
+        info.textContent = "RunningHub는 이 종류를 검색할 수 없어 앱이 아는 파일 목록에서 찾습니다. 다른 이름은 직접 입력하세요."; more.style.display = "none";
       } else {
         if (reset) { page = 1; list.replaceChildren(); }
         const r = await api.fetchApi(`/tj_studio_one/runninghub/search?type=${typeSel.value}&q=${encodeURIComponent(q.value)}&page=${page}`).then((x) => x.json());
