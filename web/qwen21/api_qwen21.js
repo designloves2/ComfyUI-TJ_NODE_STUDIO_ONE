@@ -141,7 +141,11 @@ export function queuePrompt(promptGraph, { onProgress, outputKey = "images" } = 
         try {
           const e = (await (await api.fetchApi(`/history/${promptId}`)).json())[promptId];
           if (!e) return;
-          if (e.status?.status_str === "error") { cleanup(); reject(new Error("generation failed")); return; }
+          if (e.status?.status_str === "error") {
+            // Stop (interrupt) also lands in the history as an "error": that one is a cancel, not a failure
+            const stopped = (e.status.messages || []).some(m => m?.[0] === "execution_interrupted");
+            cleanup(); reject(new Error(stopped ? "cancelled" : "generation failed")); return;
+          }
           const out = Object.values(e.outputs || {}).find(o => o?.[outputKey]?.length);
           if (out) { cleanup(); resolve({ prompt_id: promptId, output: out }); }
         } catch { /* try again on the next tick */ }

@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## v1.86.0
+
+- **Image Studio ONE: its own Node Skin.** The node has a skin of its own (frame, tab strip, panels) next to each model's skin; ⚙ Settings has a "Node Skin — Image Studio ONE" button. Server restart needed (the skin list on the server gets the new `image_studio` key).
+- **Fix: Send to from a gallery with few buttons.** The Model / Function dropdowns were missing in the picture viewer of galleries whose own Send to row has only two buttons (Krea 2).
+- **Fix: Outpaint targets of Send to.** Qwen 2.1, Qwen 2511 and Klein now get the picture in their outpaint source (the Outpaint tab shows it); before, Qwen 2.1 / Qwen 2511 got it in a field they do not read and Klein lost the Inpaint/Outpaint switch after a restore.
+- **Fix: Klein keeps its Inpaint/Outpaint switch and outpaint settings** (Up/Down/Left/Right, pad colour) when settings are restored; they were missing from its saved-state list.
+- **Fix: Stop in Qwen 2.1 no longer shows "Generation error: generation failed".** A stopped run is recognised as a cancel.
+
 ## v1.85.0
 
 - **Image Studio ONE: Send to from the gallery.** In the gallery's picture viewer, the model's own Send to buttons are replaced by the same Model / Function dropdowns and a Send button. The picture goes to any mode of any model, the gallery closes, and that model's tab opens in the mode. Reload only.

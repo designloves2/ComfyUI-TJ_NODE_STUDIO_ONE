@@ -23,12 +23,12 @@ export const NODE_KEYS = Object.freeze({
   Flux2KleinOneTJNode: "klein", ZImageTurboOneNode: "zimage", Krea2OneTJNode: "krea2", QwenImageEdit2511OneTJNode: "qwen2511",
   QwenImage21OneTJNode: "qwen21", SDXLOneTJNode: "sdxl", MiniMaxH3OneTJNode: "minimax_h3", MusicMakerOneTJNode: "music",
   AnimaOneTJNode: "anima", MossImageOneTJNode: "moss", ItdaStudioOneTJNode: "itda", LTX25OneTJNode: "ltx25",
-  VertexImageOneTJNode: "vertex",
+  VertexImageOneTJNode: "vertex", ImageStudioOneTJNode: "image_studio",
 });
 export const NODE_LABELS = Object.freeze({
   klein: "Flux.2 Klein", zimage: "Z-Image", krea2: "Krea 2", qwen2511: "Qwen Image Edit 2511", qwen21: "Qwen Image 2.1", sdxl: "SDXL",
   minimax_h3: "MiniMax H3", music: "MusicMaker", anima: "Anima", moss: "Moss Image", itda: "ITDA", ltx25: "LTX 2.5",
-  vertex: "Vertex Image",
+  vertex: "Vertex Image", image_studio: "Image Studio ONE",
 });
 export const keyOfClass = (cls) => NODE_KEYS[String(cls || "")] || "";
 

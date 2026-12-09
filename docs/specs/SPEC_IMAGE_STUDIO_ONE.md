@@ -19,4 +19,4 @@ Input / output widgets are the same for every image node (`prompt_override`, `pi
 ## Known limits of phase 1
 - The Model / CLIP / VAE override slots a model can add to the node are not removed when its tab is left.
 - Models can generate at the same time in the background; the output slot returns the newest result.
-- Node Skin has no entry of its own for this node yet.
+- Node Skin: the node has its own skin key (`image_studio`: frame, tab strip, panels); each model keeps its own skin for its inside (their style sheets are shared with the single nodes).

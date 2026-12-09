@@ -40,8 +40,8 @@ const SEND_TARGETS = {
   zimage:   [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("rebg", "RE-BG", "rebgImage"), T("controlnet", "ControlNet", "controlnetImage"), T("face_redraw", "Face Redraw", "faceImage"), T("upscale", "Upscale", "upscaleImage")],
   anima:    [T("inpaint", "Inpainting", "inpaintImage"), T("anycontrol", "Any Control", "anyControlImage"), T("depthcontrol", "Depth Control", "depthControlImage"), T("upscale", "Upscale", "upscaleImage")],
   sdxl:     [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("outpaint", "Outpaint", "outpaintImage"), T("upscale", "Upscale", "upscaleImage")],
-  qwen21:   [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("upscale", "Upscale", "upscaleImage"), T("pose", "Pose", "poseCharacterImage")],
-  qwen2511: [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("faceswap", "Face", "faceswapTarget"), T("angle", "Angle", "angleCameraImage"), T("upscale", "Upscale", "upscaleImage")],
+  qwen21:   [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "inpaintImage", "outpaint"), T("upscale", "Upscale", "upscaleImage"), T("pose", "Pose", "poseCharacterImage")],
+  qwen2511: [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "inpaintImage", "outpaint"), T("faceswap", "Face", "faceswapTarget"), T("angle", "Angle", "angleCameraImage"), T("upscale", "Upscale", "upscaleImage")],
   klein:    [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("faceswap", "Faceswap", "faceswapTarget"), T("upscale", "Upscale", "upscaleImage")],
 };
 
@@ -178,6 +178,7 @@ app.registerExtension({
           const w = node.widgets.find((x) => x.name === "tj_state_" + key);
           const st = JSON.parse(w?.value || "{}");
           st.mode = t.mode; st[t.field] = name; if (t.sub) st.paintSubMode = t.sub;
+          if (key === "klein" && /^(in|out)paintImage$/.test(t.field)) st.inpaintImage = st.outpaintImage = name;   // Klein keeps one source for both
           node._isSubs[key]?._tjApplyState?.(st);
           if (w) w.value = JSON.stringify(st);      // the saved workflow carries it even before the next edit
           menu.style.display = "none";
@@ -210,7 +211,7 @@ app.registerExtension({
         if (!galBar) return;
         for (const v of document.body.children) {
           if (v === galBar || v.__tjSendAdded || getComputedStyle(v).position !== "fixed") continue;
-          const rowEl = [...v.querySelectorAll("div")].find((d) => d.children.length > 3 && /^Send to:/.test(d.textContent.trim()));
+          const rowEl = [...v.querySelectorAll("div")].find((d) => d.children.length >= 2 && /^Send to:/.test(d.textContent.trim()));
           const imgEl = v.querySelector("img");
           if (!rowEl || !imgEl) continue;
           v.__tjSendAdded = true;
@@ -249,7 +250,7 @@ app.registerExtension({
         const row1 = mk("div", "display:flex;gap:8px;flex-wrap:wrap;");
         row1.append(ovBtn(`${cur.label} model settings (models, LoRA, options)`, () => openModelOverlay("Model")));
         const row2 = mk("div", "display:flex;gap:8px;flex-wrap:wrap;");
-        row2.append(ovBtn("LLM settings (shared by every model)", () => openModelOverlay("LLM")), ovBtn("Translation settings (shared)", () => openModelOverlay("Translation")), ovBtn("Node Skin", () => openModelOverlay("Node Skin")));
+        row2.append(ovBtn("LLM settings (shared by every model)", () => openModelOverlay("LLM")), ovBtn("Translation settings (shared)", () => openModelOverlay("Translation")), ovBtn(`Node Skin — ${cur.label}`, () => openModelOverlay("Node Skin")), ovBtn("Node Skin — Image Studio ONE (this node)", () => { ov.style.display = "none"; window.tjStudioTheme?.open("image_studio"); }));
         const outRows = mk("div", "display:grid;grid-template-columns:140px 1fr;gap:6px 10px;align-items:center;");
         for (const g of GROUPS) {
           outRows.append(mk("div", `grid-column:1/3;font-size:11px;color:${C.muted};margin-top:4px;`, g.title));
