@@ -369,6 +369,9 @@ async def rh_submit(request):
         prefixes = {ids[n]: node["inputs"]["filename_prefix"] for n, node in graph.items()
                     if node["class_type"] in ("VHS_VideoCombine", "SaveVideo", "SaveImage",
                                               "SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced")}
+        absent = _absent_models(graph)
+        if absent:
+            return web.json_response({"ok": False, "error": "RunningHub에 없는 모델입니다: %s. 모델 설정에서 RunningHub 목록으로 골라 주세요." % ", ".join(absent)})
         async with _session(key) as s:
             await _upload_inputs(s, key, graph)
             payload = {"apiKey": key, "workflowId": cfg["workflowId"], "workflow": json.dumps(graph)}
@@ -483,6 +486,53 @@ async def _missing_on_rh(session, cfg, loader, field, names):
         raise RuntimeError("RunningHub: %s %s" % (res.get("code"), text[:200]))
     return {e["extra_info"].get("received_value") for node in errors.values() for e in node.get("errors", [])
             if e.get("type") == "value_not_in_list" and e.get("extra_info", {}).get("input_name") == field}
+
+
+MODEL_FIELDS = ("unet_name", "model", "vae_name", "clip_name", "clip_name1", "clip_name2", "lora_name", "ckpt_name", "model_name")
+
+
+def _absent_models(graph):
+    """Model files in this graph that the last check found missing on RunningHub (empty when nothing is known)."""
+    try:
+        with open(MODEL_CACHE, encoding="utf-8") as f:
+            missing = set(json.load(f).get("missing", []))
+    except Exception:
+        return []
+    names = {str(v).replace("\\", "/").split("/")[-1] for n in graph.values() for k, v in n.get("inputs", {}).items()
+             if k in MODEL_FIELDS and isinstance(v, str)}
+    return sorted(names & missing)
+
+
+# ── search RunningHub's own model library (UNet / LoRA / checkpoint / GGUF): lookups, no points ────────────────────
+SEARCH_TYPES = ("UNET", "LORA", "CHECKPOINT", "GGUF")
+
+
+@PromptServer.instance.routes.get("/tj_studio_one/runninghub/search")
+async def rh_search(request):
+    kind = request.query.get("type", "")
+    key = _load().get("apiKey")
+    if kind not in SEARCH_TYPES:
+        return web.json_response({"ok": False, "error": "not a model type"}, status=400)
+    if not key:
+        return web.json_response({"ok": False, "error": "Set the RunningHub API key first."})
+    body = {"resourceType": kind, "resourceName": request.query.get("q", "").strip(),
+            "current": max(1, int(request.query.get("page") or 1)), "size": 30}
+    try:
+        async with _session(key, 30) as s:
+            async with s.post(HOST + "/openapi/v2/resource/list", json=body) as r:
+                if r.status == 429:
+                    return web.json_response({"ok": False, "error": "검색이 너무 잦습니다. 1분 뒤에 다시 해 주세요."})
+                res = await r.json(content_type=None)
+        if res.get("code") != 0:
+            return web.json_response({"ok": False, "error": "RunningHub %s %s" % (res.get("code"), res.get("msg"))})
+        data = res.get("data") or {}
+        items = [{"name": x.get("resourceName") or "", "file": x.get("nodeModelName") or "",
+                  "base": ((x.get("versions") or [{}])[0] or {}).get("baseModel") or "",
+                  "words": ((x.get("versions") or [{}])[0] or {}).get("triggerWords") or "",
+                  "thumb": x.get("thumbnailUrl") or x.get("posterUrl") or ""} for x in data.get("records") or []]
+        return web.json_response({"ok": True, "total": data.get("total"), "hasNext": bool(data.get("hasNext")), "items": items})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
 
 
 @PromptServer.instance.routes.get("/tj_studio_one/runninghub/models")

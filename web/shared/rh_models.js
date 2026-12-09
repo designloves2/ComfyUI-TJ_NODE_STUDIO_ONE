@@ -39,8 +39,111 @@ function mark() {
   }
 }
 
+
+// ── RunningHub's own library: a search button beside each model dropdown while RunningHub is on ───────────────────
+// UNet / LoRA / checkpoint: RunningHub's search. Text encoder / VAE: RunningHub cannot search them, so the names this
+// app already knows are listed (type to filter), marked when RunningHub has no such file. Picking puts the name in the
+// same setting the dropdown holds, so a model that only exists on RunningHub works with no local file.
+const KIND = [["UNET", "UNet"], ["LORA", "LoRA"], ["CHECKPOINT", "Checkpoint"], ["GGUF", "GGUF"], ["LIST", "VAE / 텍스트 인코더"]];
+const guessKind = (select) => {
+  const t = (select.closest("label, div")?.parentElement?.innerText || select.title || "").slice(0, 200);
+  return /lora/i.test(t) ? "LORA" : /vae|clip|text encoder|텍스트/i.test(t) ? "LIST" : /checkpoint|ckpt/i.test(t) ? "CHECKPOINT" : "UNET";
+};
+const knownNames = () => {
+  const out = new Map();
+  const add = (v) => { if (FILE.test(String(v))) out.set(base(v), base(v)); };
+  document.querySelectorAll("[data-tj-node] select, [data-tj-theme] select").forEach((s) => [...s.options].forEach((o) => add(o.value)));
+  Object.values(KNOWN_NAMES).forEach(add);
+  try { Object.values(JSON.parse(localStorage.getItem("tj_rh_model_names") || "{}")).forEach(add); } catch {}
+  return [...out.values()].sort((a, b) => a.localeCompare(b));
+};
+const put = (select, name) => {
+  if (![...select.options].some((o) => o.value === name)) {
+    const o = document.createElement("option"); o.value = name; o.text = name + " (RunningHub)"; select.add(o);
+  }
+  select.value = name;
+  select.dispatchEvent(new Event("input", { bubbles: true }));
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+};
+const mk = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+
+function openPicker(select) {
+  document.getElementById("tj-rh-picker")?.remove();
+  const ov = mk("div", "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;");
+  ov.id = "tj-rh-picker";
+  const box = mk("div", "background:#1e1f22;color:#fff;border:1px solid #444;border-radius:12px;padding:16px;width:min(560px,92vw);max-height:84vh;display:flex;flex-direction:column;gap:10px;font-size:13px;");
+  const close = () => ov.remove();
+  ov.addEventListener("pointerdown", (e) => { if (e.target === ov) close(); });
+  const onKey = (e) => { if (e.key === "Escape") { close(); document.removeEventListener("keydown", onKey, true); } };
+  document.addEventListener("keydown", onKey, true);
+  const typeSel = mk("select", "background:#2b2d31;color:#fff;border:1px solid #444;border-radius:6px;padding:6px;");
+  KIND.forEach(([v, t]) => typeSel.add(new Option(t, v)));
+  typeSel.value = guessKind(select);
+  const q = mk("input", "flex:1;background:#2b2d31;color:#fff;border:1px solid #444;border-radius:6px;padding:6px;");
+  q.placeholder = "이름 (예: turbo, qwen)";
+  const go = mk("button", "padding:6px 12px;border:none;border-radius:6px;background:#c96a00;color:#fff;cursor:pointer;font-weight:700;", "검색");
+  const info = mk("div", "font-size:11px;color:#9aa0a6;");
+  const list = mk("div", "overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:120px;");
+  const more = mk("button", "padding:6px;border:1px solid #444;border-radius:6px;background:#2b2d31;color:#fff;cursor:pointer;display:none;", "더 보기");
+  box.append(mk("div", "font-weight:700;font-size:15px;", "RunningHub 모델 고르기"),
+    mk("div", "font-size:11px;color:#9aa0a6;", "RunningHub에 공개된 모델입니다. 고르면 이 설정에 이름이 들어갑니다 (로컬에 파일이 없어도 됩니다)."),
+    Object.assign(mk("div", "display:flex;gap:6px;"), {}), info, list, more);
+  box.children[2].append(typeSel, q, go);
+  ov.append(box); document.body.appendChild(ov);
+  let page = 1, busy = false;
+  const card = (title, sub, file, thumb, off) => {
+    const b = mk("button", "display:flex;gap:10px;align-items:center;text-align:left;padding:8px;border:1px solid #444;border-radius:8px;background:#2b2d31;color:#fff;cursor:pointer;" + (off ? "opacity:.45;" : ""));
+    b.disabled = !!off;
+    if (thumb !== undefined) { const i = mk("img", "width:48px;height:48px;border-radius:8px;object-fit:cover;background:#444;flex:none;"); if (thumb) { i.src = thumb; i.loading = "lazy"; i.referrerPolicy = "no-referrer"; } b.append(i); }
+    const t = mk("div", "overflow-wrap:anywhere;"); t.append(mk("div", "font-weight:700;", title), mk("div", "font-size:11px;", file), mk("div", "font-size:11px;color:#9aa0a6;", sub));
+    b.append(t); b.onclick = () => { put(select, file); close(); };
+    return b;
+  };
+  async function run(reset) {
+    if (busy) return; busy = true; go.disabled = true; go.textContent = "찾는 중…";
+    try {
+      if (typeSel.value === "LIST") {
+        const f = q.value.trim().toLowerCase();
+        const names = knownNames().filter((n) => n.toLowerCase().includes(f));
+        list.replaceChildren(...(names.length ? names.map((n) => card(n, missing?.has(n) ? "RunningHub에 없음" : "", n, undefined, missing?.has(n)))
+          : [mk("div", "color:#9aa0a6;", "찾은 파일이 없습니다. 칸에 직접 입력하세요.")]));
+        info.textContent = "RunningHub는 이 종류를 검색할 수 없어 앱이 아는 파일 목록에서 찾습니다."; more.style.display = "none";
+      } else {
+        if (reset) { page = 1; list.replaceChildren(); }
+        const r = await api.fetchApi(`/tj_studio_one/runninghub/search?type=${typeSel.value}&q=${encodeURIComponent(q.value)}&page=${page}`).then((x) => x.json());
+        if (!r.ok) { info.textContent = r.error || "검색 실패"; }
+        else {
+          info.textContent = `${r.total ?? 0}개`;
+          if (reset && !r.items.length) list.append(mk("div", "color:#9aa0a6;", "찾은 항목이 없습니다."));
+          r.items.forEach((x) => list.append(card(x.name || x.file, [x.base, x.words && "트리거: " + x.words].filter(Boolean).join(" · "), x.file, x.thumb, !x.file)));
+          more.style.display = r.hasNext ? "" : "none"; page++;
+        }
+      }
+    } catch (e) { info.textContent = String(e.message || e); }
+    busy = false; go.disabled = false; go.textContent = "검색";
+  }
+  go.onclick = () => run(true); more.onclick = () => run(false);
+  q.addEventListener("keydown", (e) => { if (e.key === "Enter") run(true); });
+  typeSel.addEventListener("change", () => run(true));
+  run(true); q.focus();
+}
+
+function decorate() {
+  for (const select of document.querySelectorAll("[data-tj-node] select, [data-tj-theme] select")) {
+    const hasFiles = [...select.options].some((o) => FILE.test(o.value));
+    const btn = select.nextElementSibling?.dataset?.tjRhSearch ? select.nextElementSibling : null;
+    const on = hasFiles && rhOnFor(select);
+    if (on && !btn) {
+      const b = mk("button", "margin-left:4px;padding:2px 6px;border:1px solid #c96a00;border-radius:6px;background:transparent;color:#ffb347;cursor:pointer;font-size:11px;", "🔎 RunningHub");
+      b.type = "button"; b.dataset.tjRhSearch = "1"; b.title = "RunningHub 모델 목록에서 고르기";
+      b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); openPicker(select); };
+      select.after(b);
+    } else if (!on && btn) btn.remove();
+  }
+}
+
 let timer = 0;
-const later = () => { clearTimeout(timer); timer = setTimeout(mark, 150); };
+const later = () => { clearTimeout(timer); timer = setTimeout(() => { mark(); decorate(); }, 150); };
 // dropdowns are rebuilt on every render and opened by clicks, so these two moments are enough
 window.addEventListener("tj-rh-changed", later);
 document.addEventListener("pointerdown", later, true);

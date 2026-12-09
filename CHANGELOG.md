@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.80.0
+
+- **Pick models from RunningHub's own library.** With RunningHub on, every model dropdown gets a 🔎 RunningHub button: UNet / LoRA / checkpoint / GGUF are searched in RunningHub's library (names, thumbnails, base model, trigger words), VAE and text encoders are picked from the known file names. The pick goes into the same setting, so a model that only exists on RunningHub works with no local file. Restart ComfyUI.
+- **Missing model warning.** If a model in the run is not on RunningHub, nothing is sent and the message says to pick one from the RunningHub list in the model settings. Restart ComfyUI.
+
 ## v1.79.0
 
 - **Face Refine on RunningHub.** With the backend switched to RunningHub, Face Refine runs there with no local ComfyUI needed: the video is uploaded, a face is picked, and the audio lock step is left out so the source audio is saved as is. Tested with a real render (3 people, middle face only). Restart ComfyUI.
