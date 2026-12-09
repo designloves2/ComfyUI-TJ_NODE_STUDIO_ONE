@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## v1.87.0
+
+- **Image Studio ONE: All pictures gallery.** 🖼 Gallery now starts with an "All" tab that lists every model's pictures together, newest first, with a model badge and a model filter. Clicking a picture jumps to that model's tab and opens it in the model's own gallery viewer (Reuse, Send to, Delete work there). Reload only.
+- **Image Studio ONE: node height matches MiniMax H3** (1310 x 1034). The model tab strip no longer adds extra height; it is 30 px and the model UI uses the node's free bottom margin.
+- **Image Studio ONE: preview resize handle.** A grip under the preview (like MiniMax H3) shrinks the preview and gives the height to the prompt box; one value for all models, remembered.
+- **Image Studio ONE: Send to moved under the preview.** The model / function / Send controls replace each model's own "Send to: ->I2I ..." row; the top-bar button is gone.
+
 ## v1.86.0
 
 - **Image Studio ONE: its own Node Skin.** The node has a skin of its own (frame, tab strip, panels) next to each model's skin; ⚙ Settings has a "Node Skin — Image Studio ONE" button. Server restart needed (the skin list on the server gets the new `image_studio` key).

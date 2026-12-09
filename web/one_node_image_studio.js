@@ -10,9 +10,9 @@ import { labelPipeInput } from "./shared/promptdb_pipe.js";
 import { copyOutputToInput } from "./krea2/api_krea2.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 
-const TAB_H = 40;
+const TAB_H = 30;
 const UI_W = OUTER_W - 30;
-const UI_H = OUTER_H - 40 - 3 * 20;
+const UI_H = OUTER_H - 40 - 3 * 20 + 20;
 const TAB_KEY = "tj_image_studio_tab";
 
 const GROUPS = [
@@ -63,7 +63,7 @@ app.registerExtension({
       labelPipeInput(this);
       this.color = BRAND; this.bgcolor = C.bg0; this.title_color = "#ffffff";
       this.resizable = false;
-      this.size = [OUTER_W, OUTER_H + TAB_H];
+      this.size = [OUTER_W, OUTER_H];
       // one hidden state widget per model (workflow files restore widget values by position, so all exist from the start)
       for (const m of MODELS) {
         const w = this.addWidget("text", "tj_state_" + m.key, "", () => {});
@@ -89,8 +89,8 @@ app.registerExtension({
     nodeType.prototype._isBuild = function () {
       const node = this;
       node._isSubs = {};
-      const root = mk("div", `width:${UI_W}px;height:${TAB_H + UI_H}px;box-sizing:border-box;position:relative;overflow:hidden;background:${C.bg0};border-radius:8px;color:${C.text};font-family:'Segoe UI',sans-serif;`);
-      const bar = mk("div", `height:${TAB_H}px;display:flex;align-items:center;gap:6px;padding:4px 8px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};overflow:hidden;`);
+      const root = mk("div", `width:${UI_W}px;height:${UI_H}px;box-sizing:border-box;position:relative;overflow:hidden;background:${C.bg0};border-radius:8px;color:${C.text};font-family:'Segoe UI',sans-serif;`);
+      const bar = mk("div", `height:${TAB_H}px;display:flex;align-items:center;gap:6px;padding:1px 8px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};overflow:hidden;`);
       const stage = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;`);
       root.append(bar, stage);
       const panes = {}, buttons = {};
@@ -116,12 +116,70 @@ app.registerExtension({
       // 🖼 Gallery: a strip of model tabs on top; the chosen model's own gallery (folders, move, Reuse, Send to) fills the rest
       let galBar = null, galOv = null, galTimer = 0;
       const closeGal = () => {
-        clearInterval(galTimer); galBar?.remove(); galBar = null;
+        clearInterval(galTimer); galBar?.remove(); galBar = null; closeAll();
         if (galOv && galOv.style.display !== "none") [...galOv.querySelectorAll("button")].find((x) => /Close$/.test(x.textContent.trim()))?.click();
         galOv?.removeAttribute("data-tj-studio-gal"); galOv = null;
       };
       const shownNow = () => new Set([...document.body.children].filter((e) => getComputedStyle(e).position === "fixed" && getComputedStyle(e).display !== "none" && e !== galBar && /Gallery/.test(e.textContent.slice(0, 40))));
+      // "All" tab: every model's pictures in one list (newest first); a click opens that picture in its model's gallery (Reuse / Send to / Delete)
+      const GAL = { krea2: ["/krea2_one", "one_krea2"], moss: ["/moss_one", "one_moss"], zimage: ["/z_image_turbo", "one_z-image"], anima: ["/anima_one", "one_anima"], sdxl: ["/sdxl_one", "one_sdxl"], qwen21: ["/qwenimage21_one", "one_qwen21"], qwen2511: ["/qwen2511_one", "one_qwen2511"], klein: ["/flux_klein", "one_flux2-klein"] };
+      let allOv = null;
+      const closeAll = () => { allOv?.remove(); allOv = null; };
+      const showAll = async () => {
+        if (galOv && galOv.style.display !== "none") [...galOv.querySelectorAll("button")].find((x) => /Close$/.test(x.textContent.trim()))?.click();
+        if (galOv) galOv.removeAttribute("data-tj-studio-gal"); galOv = null;
+        closeAll();
+        for (const b of galBar.querySelectorAll("button[data-k]")) {
+          const on = b.dataset.k === "all";
+          b.style.cssText = `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:${on ? 700 : 500};border:1px solid ${on ? BRAND : C.border};background:${on ? BRAND : C.bg2};color:${on ? "#fff" : C.text};`;
+        }
+        allOv = mk("div", `position:fixed;left:0;right:0;top:40px;bottom:0;z-index:100000;background:${C.bg0};color:${C.text};display:flex;flex-direction:column;font-family:'Segoe UI',sans-serif;`);
+        const head = mk("div", `display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid ${C.border};`);
+        const filt = mk("select", `padding:5px 8px;border-radius:6px;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`);
+        for (const [v, t] of [["all", "All models"], ...MODELS.map((m) => [m.key, m.label])]) { const o = document.createElement("option"); o.value = v; o.textContent = t; filt.append(o); }
+        const info = mk("span", `font-size:12px;color:${C.muted};`, "Loading…");
+        head.append(mk("span", `font-size:13px;font-weight:700;color:#fff;`, "All pictures"), filt, info);
+        const grid = mk("div", `flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start;`);
+        allOv.append(head, grid); document.body.append(allOv);
+        let items = [], shown = 0;
+        const label = (k) => MODELS.find((m) => m.key === k)?.label || k;
+        const render = (more) => {
+          if (!more) { grid.replaceChildren(); shown = 0; }
+          const list = items.filter((x) => filt.value === "all" || x.k === filt.value);
+          for (const x of list.slice(shown, shown + 120)) {
+            const t = mk("div", `position:relative;width:100%;height:0;padding-top:150%;background:${C.bg1};border:1px solid ${C.border};border-radius:6px;overflow:hidden;cursor:pointer;box-sizing:border-box;`);
+            const im = document.createElement("img"); im.loading = "lazy";
+            im.src = `/view?filename=${encodeURIComponent(x.filename)}&subfolder=${encodeURIComponent(x.subfolder)}&type=output`;
+            im.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block;";
+            t.append(im, mk("div", `position:absolute;left:4px;top:4px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:${BRAND};color:#fff;`, label(x.k)));
+            t.onclick = () => openInModel(x);
+            grid.append(t);
+          }
+          shown = Math.min(list.length, shown + 120);
+          info.textContent = `${shown} / ${list.length}`;
+          if (shown < list.length) { const mb = mk("button", `grid-column:1/-1;padding:8px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "Load more"); mb.type = "button"; mb.onclick = () => { mb.remove(); render(true); }; grid.append(mb); }
+        };
+        filt.onchange = () => render(false);
+        const openInModel = async (x) => {
+          const idx = items.filter((y) => y.k === x.k).findIndex((y) => y.filename === x.filename && y.subfolder === x.subfolder);
+          closeAll(); node._isSelect(x.k); showGal(x.k);
+          // the model gallery lists newest first, like this list: open the picture at the same position (Load more until it exists)
+          for (let i = 0; i < 40; i++) {
+            await new Promise((r) => setTimeout(r, 300));
+            const g = [...document.body.children].find((e) => e.dataset.tjStudioGal && getComputedStyle(e).display !== "none");
+            if (!g) continue;
+            const tiles = [...g.querySelectorAll('button[title="Hide this item"]')].map((b) => b.parentElement);
+            if (tiles.length > idx) { (tiles[idx].querySelector("img") || tiles[idx]).click(); return; }
+            [...g.querySelectorAll("button")].find((b) => /Load more/i.test(b.textContent))?.click();
+          }
+        };
+        allOv.dataset.tjAll = "1";
+        const lists = await Promise.all(MODELS.map((m) => fetch(`${GAL[m.key][0]}/gallery?subfolder=${encodeURIComponent(GAL[m.key][1])}&limit=120`).then((r) => r.json()).then((d) => (d.images || []).map((i) => ({ ...i, k: m.key }))).catch(() => [])));
+        items = lists.flat().sort((a, b) => b.mtime - a.mtime);
+        if (allOv) render(false);
+      };
       const showGal = (key) => {
+        closeAll();
         if (galOv && galOv.style.display !== "none") [...galOv.querySelectorAll("button")].find((x) => /Close$/.test(x.textContent.trim()))?.click();
         if (galOv) galOv.removeAttribute("data-tj-studio-gal"); galOv = null;     // the timer must not take the old gallery's closing for the user's
         node._isSelect(key);
@@ -141,6 +199,7 @@ app.registerExtension({
         if (galBar) { closeGal(); return; }
         galBar = mk("div", `position:fixed;left:0;right:0;top:0;height:40px;z-index:100001;display:flex;align-items:center;gap:6px;padding:4px 10px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};`);
         galBar.append(mk("span", `color:#fff;font-size:12px;font-weight:700;margin-right:6px;`, "🖼 Gallery"));
+        { const b = mk("button", "", "All"); b.type = "button"; b.dataset.k = "all"; b.onclick = () => showAll(); galBar.append(b); }
         for (const m of MODELS) { const b = mk("button", "", m.label); b.type = "button"; b.dataset.k = m.key; b.onclick = () => showGal(m.key); galBar.append(b); }
         const x = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:#7a1f1f;color:#fff;`, "✕");
         x.type = "button"; x.onclick = closeGal; galBar.append(x);
@@ -153,7 +212,7 @@ app.registerExtension({
             seen = true; miss = 0; galOv = g;
             // the gallery sets its own full-screen box when it opens: keep it below the model strip
             g.setAttribute("data-tj-studio-gal", "1");
-          } else if (seen && ++miss > 4) { clearInterval(galTimer); galBar?.remove(); galBar = null; galOv = null; }
+          } else if (seen && !allOv && ++miss > 4) { clearInterval(galTimer); galBar?.remove(); galBar = null; galOv = null; }
         }, 150);
         showGal(active);
       };
@@ -187,8 +246,8 @@ app.registerExtension({
         } catch (e) { btn.textContent = "Error"; console.warn("[ImageStudio] send failed", e); }
       };
       // Model dropdown + Function dropdown + Send: used by the ➡ menu (picture on screen) and inside the gallery's picture viewer
-      const sendControls = (getIm, after, row) => {
-        const selCss = `width:170px;padding:6px 8px;border-radius:6px;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};font-family:inherit;`;
+      const sendControls = (getIm, after, row, inline) => {
+        const selCss = inline ? `width:130px;padding:3px 6px;border-radius:6px;font-size:11px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};font-family:inherit;` : `width:170px;padding:6px 8px;border-radius:6px;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};font-family:inherit;`;
         const modelSel = mk("select", selCss), funcSel = mk("select", selCss);
         for (const g of GROUPS) { const og = document.createElement("optgroup"); og.label = g.title; for (const m of g.models) { const o = document.createElement("option"); o.value = m.key; o.textContent = m.label; og.append(o); } modelSel.append(og); }
         const fill = () => { funcSel.replaceChildren(); SEND_TARGETS[modelSel.value].forEach((t, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = t.label; funcSel.append(o); }); };
@@ -197,7 +256,18 @@ app.registerExtension({
         const go = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700;border:1px solid ${BRAND};background:${BRAND};color:#fff;`, "Send");
         go.type = "button"; go.onclick = () => sendTo(modelSel.value, SEND_TARGETS[modelSel.value][+funcSel.value], go, getIm, after);
         const lab = (t) => mk("div", `font-size:11px;color:${C.muted};`, t);
+        if (inline) { go.style.padding = "3px 10px"; go.style.fontSize = "11px"; return [modelSel, funcSel, go]; }
         return row ? [lab("Model"), modelSel, lab("Function"), funcSel, go] : [lab("Model"), modelSel, lab("Function"), funcSel, go];
+      };
+      // each model's own "Send to: →I2I …" row (under the preview) is replaced by the model / function / Send controls
+      const placeSend = (pane) => {
+        const row = [...pane.querySelectorAll("div")].find((d) => !d._tjRep && d.children.length >= 2 && /^Send to:/.test(d.textContent.trim()) && d.querySelectorAll("div").length < 4);
+        if (!row) return false;
+        row._tjRep = true; row.style.display = "none";
+        const box = mk("div", "display:flex;align-items:center;gap:6px;");
+        box.append(mk("span", `font-size:11px;color:${C.muted};`, "Send to:"), ...sendControls(shownResult, null, true, true));
+        row.parentElement.insertBefore(box, row);
+        return true;
       };
       send.onclick = () => {
         if (menu.style.display !== "none") { menu.style.display = "none"; return; }
@@ -225,7 +295,7 @@ app.registerExtension({
         }
       });
       viewerObs.observe(document.body, { childList: true });
-      bar.append(gal, send, gear);
+      bar.append(gal, gear);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       root.append(ov);
       const ovBtn = (text, fn) => { const b = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = fn; return b; };
@@ -286,6 +356,36 @@ app.registerExtension({
         }
       };
 
+      // Drag handle under the preview (like MiniMax H3): the preview shrinks, the prompt box below takes the height. One value for every model.
+      const PV_KEY = "tj_studio_preview_h", PV_MAX = 640, PV_MIN = 220;
+      const pvPanes = [];
+      let pvH = Math.min(PV_MAX, Math.max(PV_MIN, Number(localStorage.getItem(PV_KEY)) || PV_MAX));
+      const applyPv = () => {
+        for (const { box, last, lastH, h } of pvPanes) { box.style.height = pvH + "px"; last.style.height = (lastH + PV_MAX - pvH) + "px"; h.style.top = (box.offsetTop + pvH - 10) + "px"; }
+      };
+      const addPreviewHandle = (pane) => {
+        if (pane._pvDone) return;
+        const box = [...pane.querySelectorAll("div")].find((d) => d.style.height === PV_MAX + "px" && d.style.position === "relative" && d.parentElement.children.length >= 3);
+        if (!box) return;
+        const last = box.parentElement.lastElementChild; const lastH = parseInt(last.style.height) || 0;
+        if (!lastH) return;
+        pane._pvDone = true;
+        const h = mk("div", "position:absolute;left:0;right:0;height:10px;cursor:ns-resize;z-index:7;display:flex;align-items:center;justify-content:center;");
+        h.title = "Drag to resize the preview";
+        const grip = mk("div", "width:40px;height:3px;border-radius:2px;background:rgba(255,255,255,0.35);pointer-events:none;");
+        h.append(grip);
+        h.onmouseenter = () => { grip.style.background = BRAND; }; h.onmouseleave = () => { grip.style.background = "rgba(255,255,255,0.35)"; };
+        h.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); h.setPointerCapture(e.pointerId);
+          const y0 = e.clientY, h0 = pvH; let ended = false;
+          const mv = (ev) => { if (ev.buttons === 0) { up(); return; } pvH = Math.min(PV_MAX, Math.max(PV_MIN, h0 + (ev.clientY - y0) / (window.comfyAPI?.app?.app?.canvas?.ds?.scale || 1))); applyPv(); };
+          const up = () => { if (ended) return; ended = true; try { h.releasePointerCapture(e.pointerId); } catch {} h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up); h.removeEventListener("lostpointercapture", up); window.removeEventListener("pointermove", mv, true); window.removeEventListener("pointerup", up, true); try { localStorage.setItem(PV_KEY, String(pvH)); } catch {} };
+          h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up); h.addEventListener("lostpointercapture", up);
+          window.addEventListener("pointermove", mv, true); window.addEventListener("pointerup", up, true);
+        });
+        box.parentElement.style.position = "relative"; box.parentElement.append(h); pvPanes.push({ box, last, lastH, h }); applyPv();
+      };
+
       // the model's UI is built by its own single-node code, with a stand-in for the node that keeps its per-model bits apart
       const mount = (m) => {
         if (node._isSubs[m.key]) return;
@@ -319,12 +419,14 @@ app.registerExtension({
         const pane = mk("div", "position:absolute;inset:0;display:none;");
         if (shown) pane.append(shown);
         stage.append(pane); panes[m.key] = pane;
+        addPreviewHandle(pane);
         restoreNodeState(sub);
       };
 
       node._isSelect = (key) => {
         const m = MODELS.find((x) => x.key === key); if (!m) return;
         mount(m);
+        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
         active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}
@@ -333,11 +435,11 @@ app.registerExtension({
       };
       node._isFit = () => {
         const extra = node._isSubs[active] ? (node._isSubs[active]._extraH || 0) : 0;
-        const size = [OUTER_W, OUTER_H + TAB_H + extra];
+        const size = [OUTER_W, OUTER_H + extra];
         if (node.size[0] !== size[0] || node.size[1] !== size[1]) node.size = size;
       };
 
-      node.addDOMWidget("image_studio_ui", "div", root, { serialize: false, computeSize: () => [UI_W, TAB_H + UI_H + (node._isSubs[active]?._extraH || 0)] });
+      node.addDOMWidget("image_studio_ui", "div", root, { serialize: false, computeSize: () => [UI_W, UI_H + (node._isSubs[active]?._extraH || 0)] });
       const first = savedTab();
       node._isSelect(MODELS.some((m) => m.key === first) ? first : "krea2");
     };
