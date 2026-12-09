@@ -7,7 +7,7 @@ import { app } from "../../scripts/app.js";
 import { C, BRAND } from "./krea2/core_krea2.js";
 import { restoreNodeState } from "./shared/node_state.js";
 import { labelPipeInput } from "./shared/promptdb_pipe.js";
-import { openImageGalleryPicker } from "./shared/ui_image_gallery_picker.js";
+import { copyOutputToInput } from "./krea2/api_krea2.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 
 const TAB_H = 40;
@@ -31,6 +31,26 @@ const GROUPS = [
 ];
 const MODELS = GROUPS.flatMap((g) => g.models);
 
+
+// Send to: the picture modes of each model that take an input image (mode, state field; sub = Inpaint/Outpaint switch)
+const T = (mode, label, field, sub) => ({ mode, label, field, sub });
+const SEND_TARGETS = {
+  krea2:    [T("i2i", "I2I", "i2iImage"), T("identity", "Identity", "identityImage"), T("upscale", "Upscale", "upscaleImage")],
+  moss:     [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage"), T("inpaint", "Inpaint", "inpaintImage")],
+  zimage:   [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("rebg", "RE-BG", "rebgImage"), T("controlnet", "ControlNet", "controlnetImage"), T("face_redraw", "Face Redraw", "faceImage"), T("upscale", "Upscale", "upscaleImage")],
+  anima:    [T("inpaint", "Inpainting", "inpaintImage"), T("anycontrol", "Any Control", "anyControlImage"), T("depthcontrol", "Depth Control", "depthControlImage"), T("upscale", "Upscale", "upscaleImage")],
+  sdxl:     [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("outpaint", "Outpaint", "outpaintImage"), T("upscale", "Upscale", "upscaleImage")],
+  qwen21:   [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("upscale", "Upscale", "upscaleImage"), T("pose", "Pose", "poseCharacterImage")],
+  qwen2511: [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("faceswap", "Face", "faceswapTarget"), T("angle", "Angle", "angleCameraImage"), T("upscale", "Upscale", "upscaleImage")],
+  klein:    [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("faceswap", "Faceswap", "faceswapTarget"), T("upscale", "Upscale", "upscaleImage")],
+};
+
+if (!document.getElementById("tj-studio-gal-css")) {
+  const st = document.createElement("style"); st.id = "tj-studio-gal-css";
+  // the gallery pins itself to the whole window; this keeps it under the model strip (it re-applies its own inline box, so CSS wins with !important)
+  st.textContent = '[data-tj-studio-gal]{top:40px !important;height:calc(100vh - 40px) !important;}';
+  document.head.append(st);
+}
 const mk = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
 
 app.registerExtension({
@@ -93,12 +113,92 @@ app.registerExtension({
       gear.type = "button";
       const gal = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "🖼 Gallery");
       gal.type = "button";
-      gal.onclick = () => {
-        ov.style.display = "none";
-        // the shared gallery: every model's folder in one tree (plus INPUT / OUTPUT), opened at the active model; a clicked picture opens full size
-        openImageGalleryPicker((filename) => { window.open(`/view?filename=${encodeURIComponent(filename)}&type=input`, "_blank"); }, active);
+      // 🖼 Gallery: a strip of model tabs on top; the chosen model's own gallery (folders, move, Reuse, Send to) fills the rest
+      let galBar = null, galOv = null, galTimer = 0;
+      const closeGal = () => {
+        clearInterval(galTimer); galBar?.remove(); galBar = null;
+        if (galOv && galOv.style.display !== "none") [...galOv.querySelectorAll("button")].find((x) => /Close$/.test(x.textContent.trim()))?.click();
+        galOv?.removeAttribute("data-tj-studio-gal"); galOv = null;
       };
-      bar.append(gal, gear);
+      const shownNow = () => new Set([...document.body.children].filter((e) => getComputedStyle(e).position === "fixed" && getComputedStyle(e).display !== "none" && e !== galBar && /Gallery/.test(e.textContent.slice(0, 40))));
+      const showGal = (key) => {
+        if (galOv && galOv.style.display !== "none") [...galOv.querySelectorAll("button")].find((x) => /Close$/.test(x.textContent.trim()))?.click();
+        if (galOv) galOv.removeAttribute("data-tj-studio-gal"); galOv = null;     // the timer must not take the old gallery's closing for the user's
+        node._isSelect(key);
+        const before = shownNow();
+        [...(panes[key]?.querySelectorAll("button") || [])].find((x) => x.title === "Gallery")?.click();
+        setTimeout(() => {
+          galOv = [...shownNow()].find((e) => !before.has(e)) || null;
+          if (galOv) { galOv.style.top = "40px"; galOv.style.height = "calc(100vh - 40px)"; galOv.style.inset = "40px 0 0 0"; }
+        }, 150);
+        for (const b of galBar.querySelectorAll("button[data-k]")) {
+          const on = b.dataset.k === key;
+          b.style.cssText = `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:${on ? 700 : 500};border:1px solid ${on ? BRAND : C.border};background:${on ? BRAND : C.bg2};color:${on ? "#fff" : C.text};`;
+        }
+      };
+      gal.onclick = () => {
+        ov.style.display = "none"; menu.style.display = "none";
+        if (galBar) { closeGal(); return; }
+        galBar = mk("div", `position:fixed;left:0;right:0;top:0;height:40px;z-index:100001;display:flex;align-items:center;gap:6px;padding:4px 10px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};`);
+        galBar.append(mk("span", `color:#fff;font-size:12px;font-weight:700;margin-right:6px;`, "🖼 Gallery"));
+        for (const m of MODELS) { const b = mk("button", "", m.label); b.type = "button"; b.dataset.k = m.key; b.onclick = () => showGal(m.key); galBar.append(b); }
+        const x = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:#7a1f1f;color:#fff;`, "✕");
+        x.type = "button"; x.onclick = closeGal; galBar.append(x);
+        document.body.append(galBar);
+        let seen = false, miss = 0;
+        galTimer = setInterval(() => {
+          if (!galBar) return;
+          const g = [...shownNow()][0] || null;
+          if (g) {
+            seen = true; miss = 0; galOv = g;
+            // the gallery sets its own full-screen box when it opens: keep it below the model strip
+            g.setAttribute("data-tj-studio-gal", "1");
+          } else if (seen && ++miss > 4) { clearInterval(galTimer); galBar?.remove(); galBar = null; galOv = null; }
+        }, 150);
+        showGal(active);
+      };
+      // ➡ Send to: the picture on screen goes to any mode of any model
+      const send = mk("button", `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "➡ Send to");
+      send.type = "button";
+      const menu = mk("div", `position:absolute;right:8px;top:${TAB_H}px;z-index:10000;display:none;flex-direction:column;gap:6px;padding:10px;max-height:${UI_H - 20}px;overflow-y:auto;background:${C.bg1};border:1px solid ${C.border};border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.6);`);
+      root.append(menu);
+      const shownResult = () => {
+        const imgs = [...(panes[active]?.querySelectorAll("img") || [])].filter((i) => /\/view\?/.test(i.src) && /type=output/.test(i.src) && i.getBoundingClientRect().width > 120);
+        imgs.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height);
+        const u = imgs[0] && new URL(imgs[0].src, location.href);
+        return u ? { filename: u.searchParams.get("filename"), subfolder: u.searchParams.get("subfolder") || "" } : null;
+      };
+      const sendTo = async (key, t, btn) => {
+        const im = shownResult();
+        if (!im) { btn.textContent = "No picture to send"; return; }
+        btn.textContent = "Copying…";
+        try {
+          const name = await copyOutputToInput(im.filename, im.subfolder, "output");
+          const m = MODELS.find((x) => x.key === key); mount(m);
+          const w = node.widgets.find((x) => x.name === "tj_state_" + key);
+          const st = JSON.parse(w?.value || "{}");
+          st.mode = t.mode; st[t.field] = name; if (t.sub) st.paintSubMode = t.sub;
+          node._isSubs[key]?._tjApplyState?.(st);
+          if (w) w.value = JSON.stringify(st);      // the saved workflow carries it even before the next edit
+          menu.style.display = "none";
+          node._isSelect(key);
+        } catch (e) { btn.textContent = "Error"; console.warn("[ImageStudio] send failed", e); }
+      };
+      send.onclick = () => {
+        if (menu.style.display !== "none") { menu.style.display = "none"; return; }
+        ov.style.display = "none"; menu.replaceChildren();
+        for (const g of GROUPS) for (const m of g.models) {
+          const row = mk("div", "display:flex;align-items:center;gap:5px;flex-wrap:wrap;");
+          row.append(mk("div", `width:84px;font-size:11px;color:${C.muted};`, m.label));
+          for (const t of SEND_TARGETS[m.key]) {
+            const b = mk("button", `padding:3px 9px;border-radius:12px;cursor:pointer;font-size:11px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, t.label);
+            b.type = "button"; b.onclick = () => sendTo(m.key, t, b); row.append(b);
+          }
+          menu.append(row);
+        }
+        menu.style.display = "flex";
+      };
+      bar.append(gal, send, gear);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       root.append(ov);
       const ovBtn = (text, fn) => { const b = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = fn; return b; };
@@ -199,7 +299,7 @@ app.registerExtension({
         const m = MODELS.find((x) => x.key === key); if (!m) return;
         mount(m);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
-        active = key; paintTabs(); ov.style.display = "none";
+        active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}
         const w = node.widgets?.find((x) => x.name === TAB_KEY); if (w) w.value = key;
         node._isFit();

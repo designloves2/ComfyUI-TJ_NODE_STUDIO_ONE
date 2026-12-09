@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.84.0
+
+- **Image Studio ONE: Gallery with model tabs.** 🖼 Gallery opens a strip of model tabs; the chosen model's own gallery (folders, move, tools, Reuse, Send to) fills the rest of the window. This replaces the v1.83.1 picker-style gallery.
+- **Image Studio ONE: Send to between all models.** ➡ Send to takes the picture on screen and sends it to any mode of any model (e.g. Moss result → Qwen 2511 Edit, Krea 2 → Klein Upscale); the target model's tab opens in that mode with the picture loaded. Reload only.
+
 ## v1.83.1
 
 - **Image Studio ONE: 🖼 Gallery is now the shared gallery.** It opens the one folder-tree gallery (every image model, INPUT / OUTPUT, H3, Vertex) at the active model, instead of that model's own gallery. Clicking a picture opens it full size. Reload only.
