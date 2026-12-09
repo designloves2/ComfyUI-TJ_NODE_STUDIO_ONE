@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.83.1
+
+- **Image Studio ONE: 🖼 Gallery is now the shared gallery.** It opens the one folder-tree gallery (every image model, INPUT / OUTPUT, H3, Vertex) at the active model, instead of that model's own gallery. Clicking a picture opens it full size. Reload only.
+
 ## v1.83.0
 
 - **Image Studio ONE: Gallery button in the tab bar.** 🖼 Gallery opens the active model's full-screen gallery (folder tree, move, tools, Reuse / Send to). Each model still lists its own folder; the INPUT/OUTPUT trees of the picture picker cover browsing across models. Reload only.
