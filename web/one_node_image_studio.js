@@ -5,6 +5,7 @@
 // The single nodes stay as they are.
 import { app } from "../../scripts/app.js";
 import { C, BRAND } from "./krea2/core_krea2.js";
+import { mountAssetBrowser } from "./shared/reflib_browser.js";
 import { restoreNodeState } from "./shared/node_state.js";
 import { labelPipeInput } from "./shared/promptdb_pipe.js";
 import { copyOutputToInput } from "./krea2/api_krea2.js";
@@ -98,6 +99,21 @@ app.registerExtension({
 
       const savedTab = () => { try { return localStorage.getItem(TAB_KEY) || ""; } catch { return ""; } };
 
+      // "Asset" is the first tab of the node: the image Asset Library fills the stage; picking a model tab brings that model back exactly as it was
+      let assetOv = null, assetBrowser = null, assetOn = false;
+      const assetBtn = mk("button", "", "Asset");
+      assetBtn.type = "button";
+      bar.append(assetBtn, mk("div", `width:1px;height:20px;background:${C.border};margin:0 6px;`));
+      const showAsset = () => {
+        if (!assetOv) {
+          assetOv = mk("div", `position:absolute;left:0;right:0;top:0;bottom:0;z-index:5;background:${C.bg0};overflow:auto;display:none;`);
+          assetBrowser = mountAssetBrowser({ height: UI_H - TAB_H - 4, imageOnly: true });
+          assetOv.append(assetBrowser.el); stage.append(assetOv);
+        }
+        assetOv.style.display = "block"; assetOn = true; assetBrowser.reload(); paintTabs();
+      };
+      const hideAsset = () => { if (!assetOn) return; assetOv.style.display = "none"; assetOn = false; assetBrowser?.stop(); };
+      assetBtn.onclick = () => { if (!assetOn) showAsset(); };
       GROUPS.forEach((g, gi) => {
         if (gi) bar.append(mk("div", `width:1px;height:20px;background:${C.border};margin:0 6px;`));
         bar.append(mk("span", `color:${C.muted};font-size:11px;margin-right:2px;`, g.title));
@@ -295,11 +311,7 @@ app.registerExtension({
         }
       });
       viewerObs.observe(document.body, { childList: true });
-      // one Asset button for the whole node: opens the Asset Library of the model you are on (the per-model "Asset" pills are hidden)
-      const assetBtn = mk("button", `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "📦 Asset");
-      assetBtn.type = "button";
-      assetBtn.onclick = () => { const pane = panes[active]; [...(pane?.querySelectorAll("button") || [])].find((x) => x.textContent.trim() === "Asset")?.click(); };
-      bar.append(gal, assetBtn, gear);
+      bar.append(gal, gear);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       root.append(ov);
       const ovBtn = (text, fn) => { const b = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = fn; return b; };
@@ -377,8 +389,10 @@ app.registerExtension({
         sTimer = setInterval(() => { if (outOv.style.display === "none" && !innerOpen(active)) closeSettings(); }, 400);
       };
       const paintTabs = () => {
+        assetBtn.style.cssText = `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:${assetOn ? 700 : 500};` +
+          `border:1px solid ${assetOn ? BRAND : C.border};background:${assetOn ? BRAND : C.bg2};color:${assetOn ? "#fff" : C.text};`;
         for (const m of MODELS) {
-          const on = m.key === active;
+          const on = m.key === active && !assetOn;
           buttons[m.key].style.cssText = `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:${on ? 700 : 500};` +
             `border:1px solid ${on ? BRAND : C.border};background:${on ? BRAND : C.bg2};color:${on ? "#fff" : C.text};`;
         }
@@ -456,7 +470,7 @@ app.registerExtension({
         mount(m);
         for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); [...panes[key].querySelectorAll("button")].filter((x) => x.title === "Settings" && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("button")].filter((x) => x.textContent.trim() === "Asset").forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("div")].filter((d) => /^Output:/.test(d.textContent.trim()) && d.children.length <= 4 && d.parentElement?.style.height === "32px").forEach((d) => { d.style.marginLeft = "auto"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
-        active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
+        hideAsset(); active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}
         const w = node.widgets?.find((x) => x.name === TAB_KEY); if (w) w.value = key;
         node._isFit();
