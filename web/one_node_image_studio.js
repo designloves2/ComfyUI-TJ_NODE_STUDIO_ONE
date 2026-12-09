@@ -88,9 +88,12 @@ app.registerExtension({
         }
       });
       // ── studio settings: one place for the model settings, the common LLM, and every model's output folder ──
-      const gear = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "⚙ Settings");
+      const gear = mk("button", `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "⚙ Settings");
       gear.type = "button";
-      bar.append(gear);
+      const gal = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "🖼 Gallery");
+      gal.type = "button";
+      gal.onclick = () => { ov.style.display = "none"; [...(panes[active]?.querySelectorAll("button") || [])].find((x) => x.title === "Gallery")?.click(); };
+      bar.append(gal, gear);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       root.append(ov);
       const ovBtn = (text, fn) => { const b = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = fn; return b; };

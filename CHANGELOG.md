@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.83.0
+
+- **Image Studio ONE: Gallery button in the tab bar.** 🖼 Gallery opens the active model's full-screen gallery (folder tree, move, tools, Reuse / Send to). Each model still lists its own folder; the INPUT/OUTPUT trees of the picture picker cover browsing across models. Reload only.
+
 ## v1.82.0
 
 - **Image Studio ONE: one Settings window.** The ⚙ Settings button in the tab bar opens a window with the active model's settings, one shared LLM / Translation / Node Skin setup, and an Output section that lists every model's save folder in one place (editing it changes that model's own setting). Reload only.
