@@ -294,3 +294,25 @@ export function createInputImageSlot(state, fieldName, uploadFn, ctx, { label = 
     get value() { return state[fieldName]; },
   };
 }
+
+export const MANUAL_TEXT = `SDXL ONE STUDIO runs any SDXL checkpoint (and its LoRAs) in five modes. Prompt style: tags with weights, e.g. (masterpiece:1.2), 1girl, ...
+
+MODELS (⚙ Settings → Model)
+• Checkpoint — one SDXL checkpoint file (models/checkpoints). Optional Refiner: a second checkpoint takes over at the chosen step fraction (default 0.8).
+• UNet + DualCLIP + VAE — load the three parts separately instead of a checkpoint.
+
+MODES
+• T2I — prompt to image. Default 1024 x 1024, 20 steps, CFG 7, euler_ancestral / karras.
+• I2I — source image + prompt. DENOISE sets how far the result may leave the source (default 0.75).
+• INPAINT — paint the mask on the source (purple = regenerate, black = keep). Denoise default 0.85, Grow Mask 6 px.
+• OUTPAINT — expand the canvas by Top / Bottom / Left / Right pixels (default 256 up and down); Feathering blends the seam (default 32 px).
+• UPSCALE — pick a method: ESRGAN (model upscale), Refiner (I2I pass with the refiner checkpoint, default denoise 0.35), VOSR, or SEEDVR2 (DiT + VAE model).
+
+LORA
+Up to 5 LoRAs, each with its own strength and an optional trigger word. Turbo Mode (above SEED) adds the Turbo LoRA picked in Settings in front of the list while it is on.
+
+PROMPTS
+The negative prompt and a prompt suffix are set in ⚙ Settings. Prompt Enhance / Refine / Write use the LLM set in Settings → LLM; Auto Enhance runs Enhance right before Generate.
+
+OUTPUT
+Save writes to ComfyUI/output/<save folder> (set in the settings strip → OUTPUT); Preview shows the result without saving.`;

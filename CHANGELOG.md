@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.89.4
+
+- **SDXL gets the ? Manual button** (it was the only model without one): a manual page covering the checkpoint / UNet+DualCLIP+VAE loaders, the five modes, LoRA, Turbo Mode and output.
+- **Opening a model panel no longer rewrites `studio_llm_settings.json`.** A node's own default Model Format was saved to the shared LLM settings whenever its panel was built, so whichever model loaded last overwrote the file and Save in any model changed it again. The default is now only shown, not stored; Enhance, Refine and Image-to-Prompt send the format shown in that model's own panel. Only a Model Format the user picks by hand is saved. No server restart needed.
+
 ## v1.89.3
 
 - **Image Studio ONE: new Common tab** (after Translation) holds what every model repeated in its own Model tab: **Language**, **Model Override** (pushed to every model that has it in its settings), and the shared **RunningHub** settings. The same rows are hidden inside each model's Model tab.

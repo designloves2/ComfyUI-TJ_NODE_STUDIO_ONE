@@ -2,7 +2,7 @@
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, el, clear, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, BRAND,
-         randomSeed, loadState, saveState, defaultState } from "./core_sdxl.js";
+         randomSeed, loadState, saveState, defaultState, MANUAL_TEXT } from "./core_sdxl.js";
 import { panel, label, button, select, numberField, row, col,
          modeBar, iconBtn, openFullscreen } from "../klein/ui_common.js";
 import { queuePrompt, interrupt, setLastImage, saveMeta, copyOutputToInput, getModels } from "./api_sdxl.js";
@@ -235,7 +235,7 @@ app.registerExtension({
       }
       applyCompareBtnStyle();
 
-      let settingsOv, galleryOv;
+      let settingsOv, galleryOv, helpOv;
 
       topBar.appendChild(pillsWrap);
       topBar.appendChild(modeIndicator);
@@ -244,6 +244,7 @@ app.registerExtension({
       topBar.appendChild(compareBtn);
       topBar.appendChild(iconBtn("⚙", "Settings", () => settingsOv?.show()));
       topBar.appendChild(iconBtn("🖼", "Gallery",  () => galleryOv?.show()));
+      topBar.appendChild(iconBtn("?", "Manual", () => helpOv?.show()));
       root.appendChild(topBar);
 
       // ── Main row ─────────────────────────────────────────────────────────────
@@ -643,6 +644,18 @@ app.registerExtension({
       };
 
       // ── Overlays ───────────────────────────────────────────────────────────────
+      // ── Manual overlay ───────────────────────────────────────────────────────
+      const helpEl = el("div",{style:{position:"absolute",inset:"0",zIndex:"9998",background:"rgba(11,11,11,0.98)",borderRadius:"inherit",display:"none",flexDirection:"column",padding:"14px",gap:"0",boxSizing:"border-box"}});
+      const helpTop = el("div",{style:{display:"flex",alignItems:"center",gap:"8px",flexShrink:"0",marginBottom:"10px"}});
+      helpTop.appendChild(el("div",{text:"Manual — SDXL ONE STUDIO",style:{color:"#fff",fontSize:"14px",fontWeight:"700",flex:"1"}}));
+      helpTop.appendChild(button("✕",()=>helpEl.style.display="none","danger"));
+      helpEl.appendChild(helpTop);
+      const helpBody=el("div",{style:{flex:"1",overflowY:"auto",fontSize:"11.5px",lineHeight:"1.7",color:C.text,whiteSpace:"pre-wrap"}});
+      helpBody.textContent = MANUAL_TEXT;
+      helpEl.appendChild(helpBody);
+      helpOv={el:helpEl,show(){helpEl.style.display="flex";}};
+      root.appendChild(helpEl);
+
       settingsOv = createSettingsOverlay(state, ctx);
       root.appendChild(settingsOv.el);
       root.dataset.tjNode = "sdxl";

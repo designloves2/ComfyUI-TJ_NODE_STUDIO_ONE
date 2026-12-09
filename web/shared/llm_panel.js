@@ -597,7 +597,7 @@ function _askRefineInstruction() {
   });
 }
 
-async function _callRefine(prompt, instruction, route = null) {
+async function _callRefine(prompt, instruction, route = null, modelFormat = null) {
   const l = loadLLMSettings();
   const routed = route?.text?.() || null;   // a node's own LLM route (only Vertex passes one); null = the shared setting
   const mode = l.seed_mode || "randomize";
@@ -615,7 +615,7 @@ async function _callRefine(prompt, instruction, route = null) {
       gguf_model: l.gguf_model, text_encoder_name: l.text_encoder_name, clip_loader_type: l.clip_loader_type,
       n_gpu_layers: l.n_gpu_layers, n_ctx: l.n_ctx, max_tokens: l.max_tokens,
       temperature: l.temperature, seed: l.seed,
-      model_format: l.model_format, aesthetic: l.aesthetic, extra_instructions: l.extra_instructions,
+      model_format: modelFormat || l.model_format, aesthetic: l.aesthetic, extra_instructions: l.extra_instructions,
       ...nativeNums(l.backend_text || l.backend || DEFAULT_BACKEND),
       ...(routed || {}),
     }),
@@ -699,7 +699,7 @@ function _showRefineResult(refined, protect, withKo = true, route = null) {
  * Whole Refine flow on `getText()`'s prompt. `setBusy(on)` lets the caller show its own busy state;
  * `onApply(text)` receives the accepted prompt. Returns once the user applies or closes.
  */
-async function runRefine({ getText, onApply, setBusy, protect, withKo, route = null, camera = null }) {
+async function runRefine({ getText, onApply, setBusy, protect, withKo, route = null, camera = null, modelFormat = null }) {
   const current = (getText() || "").trim();
   if (!current) { alert("Nothing to refine yet — write a prompt first."); return; }
   const refineCfg = loadLLMSettings();
@@ -711,7 +711,7 @@ async function runRefine({ getText, onApply, setBusy, protect, withKo, route = n
     setBusy?.(true);
     try {
       const cam = (await camera?.llmText()) || "";
-      refined = await _callRefine(cam ? `${current}\n\n${cam}` : current, instruction, route);
+      refined = await _callRefine(cam ? `${current}\n\n${cam}` : current, instruction, route, modelFormat);
     }
     catch (e) { alert(t("llm_err_prefix") + e.message); return; }
     finally { setBusy?.(false); }
@@ -906,9 +906,13 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   //    Instructions — these describe THIS prompt, not the LLM backend, so
   //    they live here rather than in ⚙ Settings. ───────────────────────────
   const llmForOptions = loadLLMSettings();
+  // A node's own default Model Format is applied to its select when the panel is built; that is not a choice, so it is
+  // never written to the shared settings (it used to be: whichever model panel was built last overwrote the file, and
+  // every other model then asked the LLM with that model's format). Each call below sends the select's own value.
+  let applyingDefault = false;
   function optSelect(key, current, placeholder) {
     const sel = selectStyle(makeSelect([current || placeholder], current,
-      v => { const l = loadLLMSettings(); l[key] = v; saveLLMSettings(l); }));
+      v => { if (applyingDefault) return; saveLLMSettings({ [key]: v }); }));
     return sel;
   }
   const vtSel = optSelect("vision_task", llmForOptions.vision_task, "Caption + Format (apply model_format below)");
@@ -1022,10 +1026,10 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     const want = typeof defaultModelFormat === "function" ? defaultModelFormat() : defaultModelFormat;
     if (want && (force || !modelFormatTouched)
         && [...modelFmtSel.options].some(o => o.value === want)) {
-      suppressModelFormatTouch = true;
+      suppressModelFormatTouch = true; applyingDefault = true;
       modelFmtSel.value = want;
       modelFmtSel.dispatchEvent(new Event("change", { bubbles: true }));
-      suppressModelFormatTouch = false;
+      suppressModelFormatTouch = false; applyingDefault = false;
     }
   }
   fetchModels().then(fillOptionSelects);
@@ -1224,7 +1228,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
           text_encoder_name: llm.text_encoder_name,
           clip_loader_type: llm.clip_loader_type,
           vision_task: llm.vision_task,
-          model_format: llm.model_format,
+          model_format: modelFmtSel.value || llm.model_format,
           aesthetic: llm.aesthetic,
           custom_instruction: contextInstruction,
           n_gpu_layers: llm.n_gpu_layers,
@@ -1277,7 +1281,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
           max_tokens: llm.max_tokens,
           temperature: llm.temperature,
           seed: llm.seed,
-          model_format: llm.model_format,
+          model_format: modelFmtSel.value || llm.model_format,
           aesthetic: llm.aesthetic,
           extra_instructions: llm.extra_instructions,
           ...nativeNums(llm.backend_text || llm.backend || DEFAULT_BACKEND),
@@ -1298,6 +1302,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
 
   // Refine inside Prompt Edit works on the popup's own text; the accepted result lands back in it.
   btnRefine.addEventListener("click", () => { recordUser(); runRefine({
+    modelFormat: modelFmtSel.value,
     getText: () => existingTA.value,
     onApply: (text, ko) => { setResult(text, ko); syncButtons(); },
     protect: () => bilingual?.protect?.() || [],
@@ -1323,7 +1328,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
   function refineMain() {
     recordUser();
     return runRefine({
-      route, camera,
+      route, camera, modelFormat: modelFmtSel.value,
       setBusy: setMainBusy,
       protect: () => bilingual?.protect?.() || [],
       withKo: () => useKoFor(promptExpandEl),
