@@ -3,39 +3,12 @@
 import { rhConfig, rhRun, rhLocalReason, rhCoins, rhLabel } from "../minimax/runninghub.js";
 import { KNOWN_NAMES } from "./rh_models.js";
 
-// Local file name -> the name the same model has on RunningHub, typed by the user when a run is refused.
+// Local file name -> the name the same model has on RunningHub (known names + older saved ones).
 const ALIAS = "tj_rh_model_names";
 const aliases = () => { try { return { ...KNOWN_NAMES, ...JSON.parse(localStorage.getItem(ALIAS) || "{}") }; } catch { return { ...KNOWN_NAMES }; } };
 const baseName = (v) => v.replaceAll("\\", "/").split("/").pop();
 
-function askName(previewBox, missing, job) {
-  return new Promise((resolve) => {
-    const box = document.createElement("div");
-    box.style.cssText = "position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center;" +
-      "justify-content:center;padding:20px;background:rgba(0,0,0,0.92);color:#fff;font-size:13px;text-align:center;white-space:pre-line;";
-    const text = document.createElement("div");
-    text.textContent = ["RunningHub에 이 파일이 없습니다:", missing, "",
-      "RunningHub에 있는 같은 모델의 파일 이름을 적어 주세요 (기억해 둡니다)."].join("\n");
-    const input = document.createElement("input");
-    input.style.cssText = "width:90%;padding:6px;background:#222;color:#fff;border:1px solid #666;border-radius:4px;";
-    input.addEventListener("keydown", (e) => e.stopPropagation());
-    const row = document.createElement("div");
-    row.style.cssText = "display:flex;gap:8px;";
-    const done = (v) => { clearInterval(stopped); box.remove(); resolve(v); };
-    const stopped = setInterval(() => { if (job?.cancelled) done(""); }, 300);   // the node's Stop closes the question too
-    for (const [label, fn] of [["저장하고 다시 실행", () => done(input.value.trim())], ["취소", () => done("")]]) {
-      const b = document.createElement("button");
-      b.textContent = label;
-      b.style.cssText = "padding:6px 14px;cursor:pointer;";
-      b.onclick = fn;
-      row.appendChild(b);
-    }
-    box.append(text, input, row);
-    previewBox.appendChild(box);
-  });
-}
-
-/** rhRun with the user's file names; asks for a name when RunningHub does not have a file. `box` shows the question. */
+/** rhRun with the names the app knows (picked from RunningHub); a file RunningHub lacks stops with a message to pick it. */
 export async function rhRunNamed(graph, box, opts) {
   const g = JSON.parse(JSON.stringify(graph));
   const named = aliases();
@@ -50,10 +23,8 @@ export async function rhRunNamed(graph, box, opts) {
       /_name\d?: '([^']+\.(?:safetensors|ckpt|gguf|pt|pth))' not in|Model not found in [^:]+: ([^"\\]+?\.(?:safetensors|ckpt|gguf|pt|pth))|with filename '([^']+)' not found/
     )?.slice(1).find(Boolean);
     if (!missing || opts?.job?.cancelled) throw e;
-    const name = await askName(box, missing, opts?.job);
-    if (!name) throw new Error("cancelled");
-    localStorage.setItem(ALIAS, JSON.stringify({ ...aliases(), [baseName(missing)]: name }));
-    return rhRunNamed(graph, box, opts);
+    // the user never types a model name: pick it with the 🔎 RunningHub button in the model setting
+    throw new Error("RunningHub에 없는 모델입니다: " + missing + ". 모델 설정에서 🔎 RunningHub로 골라 주세요.");
   }
 }
 

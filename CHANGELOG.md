@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.80.5
+
+- **No more typing a model name on RunningHub.** When a run was refused because RunningHub lacked a model file, the image and music nodes opened a box asking the user to type the RunningHub file name. It is gone: the run stops with "RunningHub에 없는 모델입니다: <file>. 모델 설정에서 🔎 RunningHub로 골라 주세요." Names come from the 🔎 RunningHub picker (and its checked direct-entry card for text encoders and VAEs). Reload only.
+
 ## v1.80.4
 
 - **SeedVR2 only offers names RunningHub accepts.** RunningHub's library search lists SeedVR2 files (for example `seedvr2_3b_fp16.safetensors`) that its SeedVR2 loaders refuse (433 `value_not_in_list`), so the SeedVR2 DiT / VAE settings now open a SeedVR2 list instead of the library search: new `GET /tj_studio_one/runninghub/seedvr2` probes candidate names with the free validation trick (nothing runs, no points) and returns only the accepted DiT and VAE names (cached for a day). Submit also checks SeedVR2 model names the same way and stops with "RunningHub에 없는 모델입니다" before sending. Server restart needed.
