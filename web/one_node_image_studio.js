@@ -168,8 +168,8 @@ app.registerExtension({
         const u = imgs[0] && new URL(imgs[0].src, location.href);
         return u ? { filename: u.searchParams.get("filename"), subfolder: u.searchParams.get("subfolder") || "" } : null;
       };
-      const sendTo = async (key, t, btn) => {
-        const im = shownResult();
+      const sendTo = async (key, t, btn, getIm = shownResult, after = null) => {
+        const im = getIm();
         if (!im) { btn.textContent = "No picture to send"; return; }
         btn.textContent = "Copying…";
         try {
@@ -181,12 +181,12 @@ app.registerExtension({
           node._isSubs[key]?._tjApplyState?.(st);
           if (w) w.value = JSON.stringify(st);      // the saved workflow carries it even before the next edit
           menu.style.display = "none";
+          after?.();
           node._isSelect(key);
         } catch (e) { btn.textContent = "Error"; console.warn("[ImageStudio] send failed", e); }
       };
-      send.onclick = () => {
-        if (menu.style.display !== "none") { menu.style.display = "none"; return; }
-        ov.style.display = "none"; menu.replaceChildren();
+      // Model dropdown + Function dropdown + Send: used by the ➡ menu (picture on screen) and inside the gallery's picture viewer
+      const sendControls = (getIm, after, row) => {
         const selCss = `width:170px;padding:6px 8px;border-radius:6px;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};font-family:inherit;`;
         const modelSel = mk("select", selCss), funcSel = mk("select", selCss);
         for (const g of GROUPS) { const og = document.createElement("optgroup"); og.label = g.title; for (const m of g.models) { const o = document.createElement("option"); o.value = m.key; o.textContent = m.label; og.append(o); } modelSel.append(og); }
@@ -194,12 +194,36 @@ app.registerExtension({
         modelSel.value = active === "krea2" ? "moss" : "krea2"; fill();
         modelSel.onchange = fill;
         const go = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700;border:1px solid ${BRAND};background:${BRAND};color:#fff;`, "Send");
-        go.type = "button"; go.onclick = () => sendTo(modelSel.value, SEND_TARGETS[modelSel.value][+funcSel.value], go);
+        go.type = "button"; go.onclick = () => sendTo(modelSel.value, SEND_TARGETS[modelSel.value][+funcSel.value], go, getIm, after);
         const lab = (t) => mk("div", `font-size:11px;color:${C.muted};`, t);
+        return row ? [lab("Model"), modelSel, lab("Function"), funcSel, go] : [lab("Model"), modelSel, lab("Function"), funcSel, go];
+      };
+      send.onclick = () => {
+        if (menu.style.display !== "none") { menu.style.display = "none"; return; }
+        ov.style.display = "none"; menu.replaceChildren();
         menu.style.maxHeight = "none"; menu.style.gap = "8px";
-        menu.append(lab("Model"), modelSel, lab("Function"), funcSel, go);
+        menu.append(...sendControls(shownResult, null));
         menu.style.display = "flex";
       };
+      // inside the gallery's picture viewer: add the same controls next to the viewer's own "Send to:" row
+      const viewerObs = new MutationObserver(() => {
+        if (!galBar) return;
+        for (const v of document.body.children) {
+          if (v === galBar || v.__tjSendAdded || getComputedStyle(v).position !== "fixed") continue;
+          const rowEl = [...v.querySelectorAll("div")].find((d) => d.children.length > 3 && /^Send to:/.test(d.textContent.trim()));
+          const imgEl = v.querySelector("img");
+          if (!rowEl || !imgEl) continue;
+          v.__tjSendAdded = true;
+          const box = mk("div", `display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px;`);
+          box.append(mk("div", `font-size:12px;color:#fff;font-weight:700;`, "➡ Send to:"));
+          const getIm = () => { const u = new URL(v.querySelector("img").src, location.href); return { filename: u.searchParams.get("filename"), subfolder: u.searchParams.get("subfolder") || "" }; };
+          const after = () => { [...v.querySelectorAll("button")].find((b) => /Close|✕/.test(b.textContent))?.click(); closeGal(); };
+          const items = sendControls(getIm, after, true);
+          for (const it of items) { if (it.tagName === "DIV") it.style.display = "none"; box.append(it); }
+          rowEl.after(box); rowEl.style.display = "none";     // one Model / Function picker instead of that model's own button row
+        }
+      });
+      viewerObs.observe(document.body, { childList: true });
       bar.append(gal, send, gear);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       root.append(ov);
