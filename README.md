@@ -1,13 +1,13 @@
 > 📖 **사용 설명서 / User Manual — [https://designloves2.github.io/ComfyUI-TJ_NODE_STUDIO_ONE/manual/](https://designloves2.github.io/ComfyUI-TJ_NODE_STUDIO_ONE/manual/)**  
-> 노드 12종 전체의 사용법을 한/영 전환·검색으로 설치 전에 먼저 볼 수 있습니다(스크린샷 포함). Browse the full manual for all 12 nodes with English / Korean switching and search — before you install (screenshots included). 이 저장소의 [`manual/`](manual/) 폴더를 받아 `index.html`을 열어도 됩니다 / or download the [`manual/`](manual/) folder and open `index.html`.
+> 노드 전체의 사용법을 한/영 전환·검색으로 설치 전에 먼저 볼 수 있습니다(스크린샷 포함). Browse the full manual for all the nodes with English / Korean switching and search — before you install (screenshots included). 이 저장소의 [`manual/`](manual/) 폴더를 받아 `index.html`을 열어도 됩니다 / or download the [`manual/`](manual/) folder and open `index.html`.
 
 # TJ NODE STUDIO ONE (통합 패키지)
 # TJ NODE STUDIO ONE (Integrated Package)
 
 ![TJ NODE STUDIO ONE - 6 nodes: Image Studio ONE · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image](docs/six-nodes.png)
 
-> **ComfyUI 올인원 생성 UI 패키지** — Z-Image ONE STUDIO, Flux.2 Klein ONE STUDIO, Qwen Image Edit 2511 ONE STUDIO, **Qwen Image 2.1 ONE STUDIO**, Krea 2 ONE STUDIO, **SDXL ONE STUDIO**, Minimax H3 ONE STUDIO, **Anima ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO** 열 가지 노드를 단일 패키지로 제공합니다.  
-> **ComfyUI all-in-one generation UI package** — Z-Image ONE STUDIO, Flux.2 Klein ONE STUDIO, Qwen Image Edit 2511 ONE STUDIO, **Qwen Image 2.1 ONE STUDIO**, Krea 2 ONE STUDIO, **SDXL ONE STUDIO**, Minimax H3 ONE STUDIO, **Anima ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO** — ten nodes in a single package.
+> **ComfyUI 올인원 생성 UI 패키지** — 노드 6종: **Image Studio ONE (TJ)**(이미지 8개 모델: Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein), **MiniMax H3 ONE STUDIO**, **LTX 2.5 ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO**, **Vertex Image ONE STUDIO**를 단일 패키지로 제공합니다.  
+> **ComfyUI all-in-one generation UI package** — six nodes: **Image Studio ONE (TJ)** (8 image models: Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein), **MiniMax H3 ONE STUDIO**, **LTX 2.5 ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO** and **Vertex Image ONE STUDIO** in a single package.
 >
 > 워크플로우 배선 없이 노드 하나에서 T2I · I2I · Inpaint · Outpaint · ControlNet · Edit · Faceswap · ANGLE · Upscale(SeedVR2) 등 다양한 모드를 전환합니다.
 > switch between modes in a single node without workflow wiring T2I · I2I · Inpaint · Outpaint · ControlNet · Edit · Faceswap · ANGLE · Upscale(SeedVR2) etc. switch between various modes.
@@ -15,6 +15,8 @@
 ### 📝 업데이트 히스토리 (Update & New)
 
 > 🆕 **이미지 노드 8개가 "Image Studio ONE (TJ)" 하나로 통합되었습니다.** 위쪽 탭으로 Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein을 바꿔 쓰며, 모델별 설정·LLM·번역·갤러리·Reuse는 그대로입니다. 새로 생긴 것: **🖼 Gallery의 "All" 탭**(8개 모델 그림을 시간순으로 한곳에, 클릭하면 해당 모델 탭에서 열림), **➡ Send to**(모델 드롭다운 + 기능 드롭다운 + Send로 모든 모델의 모든 모드로 전송), 미리보기 아래 **크기 조절 핸들**, 노드 전용 **Node Skin**. 기존 단일 이미지 노드는 노드 목록에서 숨겨졌고(기존 워크플로는 그대로 열립니다), 목록에는 Image Studio ONE만 나옵니다. H3·LTX·MusicMaker·ITDA는 그대로입니다. (v1.87.0~v1.88.0, ComfyUI 재시작). ⚙ Settings는 `[모델 8개] LLM · Translation · OUTPUT · NODE SKIN` 탭 한 줄로 바로 열립니다.
+>
+> ![Image Studio ONE (TJ)](docs/image-studio-one.png)
 >
 > 🆕 **The 8 image nodes are now one: "Image Studio ONE (TJ)".** Switch between Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein with the tabs on top; each model keeps its own settings, LLM, translation, gallery and Reuse. New: the **"All" tab in 🖼 Gallery** (every model's pictures in one list, a click opens it on the right model tab), **➡ Send to** (model dropdown + function dropdown + Send, to any mode of any model), a **preview resize handle**, and a node-specific **Node Skin**. The old single image nodes are hidden from the node list (existing workflows still open); only Image Studio ONE shows up. H3, LTX, MusicMaker and ITDA are unchanged. (v1.87.0–v1.88.0, restart ComfyUI). ⚙ Settings opens directly as one tab strip: `[8 models] LLM · Translation · OUTPUT · NODE SKIN`.
 >
@@ -180,11 +182,44 @@
 
 ---
 
-## ☁ RunningHub backend (test)
+## ☁ RunningHub 백엔드 / RunningHub Backend
 
-Generate on [RunningHub](https://www.runninghub.ai) instead of your own GPU: H3 video, the eight image nodes and MusicMaker.
-Enter your API key and a workflow ID once, then click the **backend** line above Generate.
-Setup guide (upload a workflow, find its ID): [workflows/runninghub/README.md](workflows/runninghub/README.md). RunningHub charges points per run.
+내 GPU 대신 [RunningHub](https://www.runninghub.ai) 클라우드에서 생성합니다. 노드의 모델·설정·갤러리·에셋은 그대로 쓰고, **생성이 도는 곳만** 바꿉니다. RunningHub는 실행마다 포인트가 차감됩니다.
+Generate on the [RunningHub](https://www.runninghub.ai) cloud instead of your own GPU. Models, settings, gallery and assets of the node stay the same; only **where the generation runs** changes. RunningHub charges points per run.
+
+**설정 (한 번만) / Setup (once)**
+
+1. RunningHub에 가입하고 API Key를 확인합니다. / Sign up at RunningHub and get an API key.
+2. RunningHub **내 워크플로우**에서 **가져오기**로 [`workflows/runninghub/h3_ref_basic.json`](workflows/runninghub/h3_ref_basic.json)을 올리고 열어 둡니다(**실행할 필요 없음**). 주소 끝 숫자가 Workflow ID입니다. / In **My Workflows** import [`workflows/runninghub/h3_ref_basic.json`](workflows/runninghub/h3_ref_basic.json) and open it (**no need to run it**); the number at the end of the URL is the Workflow ID.
+3. **MiniMax H3 ONE STUDIO → ⚙ Settings → Output**에 API Key와 Workflow ID를 입력합니다(모든 노드 공통, 키는 이 PC의 `config_runninghub.json`에만 저장되고 화면에 다시 나오지 않습니다). / Enter the API key and Workflow ID in **MiniMax H3 ONE STUDIO → ⚙ Settings → Output** (shared by every node; the key is stored only in this PC's `config_runninghub.json` and is never shown again).
+4. 각 노드의 Generate 위 **백엔드** 줄을 눌러 **로컬 ⇄ RunningHub**를 바꿉니다. / Click the **backend** line above Generate to switch **Local ⇄ RunningHub**.
+
+ID 하나로 모든 노드·모드가 실행됩니다(노드가 생성할 때마다 그래프 전체를 함께 보냅니다). 자세한 안내: [workflows/runninghub/README.md](workflows/runninghub/README.md), 동작 원리·API: [docs/specs/SPEC_RUNNINGHUB.md](docs/specs/SPEC_RUNNINGHUB.md).
+One ID is enough for every node and mode (the node sends the whole graph with each run). Details: [workflows/runninghub/README.md](workflows/runninghub/README.md); how it works and the API: [docs/specs/SPEC_RUNNINGHUB.md](docs/specs/SPEC_RUNNINGHUB.md).
+
+**RunningHub에서 실행되는 것 / What runs on RunningHub**
+
+| 노드<br><sub>Node</sub>| 지원 범위<br><sub>Coverage</sub>|
+|---|---|
+| **MiniMax H3** | T2V · First/Last · Reference(7+1 하이레스 포함) · 영상 후처리(RTX VSR · Deblur · Denoise · FlashVSR · RelayVSR · RIFE · Resize …) · **Face Refine**(구간 Start/Length, 끝난 뒤 원본에 이어 붙이기) · **Image Generator** T2I/R2I(Character Sheet는 로컬) · 에셋 라이브러리 참조<br><sub>T2V · First/Last · Reference (incl. 7+1 hi-res) · post-processing · **Face Refine** (range Start/Length, splice back into the original) · **Image Generator** T2I / R2I (Character Sheet stays local) · Asset Library references</sub>|
+| **Image Studio ONE** | 8개 모델의 모든 모드 + LoRA, Krea 2 Enhance<br><sub>every mode of all 8 models + LoRAs, Krea 2 Enhance</sub>|
+| **MusicMaker** | Ace-Step 1.5 · MiniMax Music 3 · YuE2 + 앨범 커버<br><sub>Ace-Step 1.5 · MiniMax Music 3 · YuE2 + album cover</sub>|
+| LTX 2.5 · ITDA · Vertex Image | RunningHub 대상이 아닙니다(로컬/각자의 백엔드).<br><sub>not RunningHub targets (local / their own backends).</sub>|
+
+**알아둘 점 / Good to know**
+
+- **모델 고르기** — RunningHub 모드에서는 모델 칸마다 **🔎 RunningHub** 버튼으로 RunningHub 라이브러리에서 직접 고릅니다(로컬에 없는 RunningHub 전용 모델·LoRA도 사용 가능). 로컬로 되돌리면 로컬에서 고른 값으로 돌아갑니다. RunningHub에 없는 모델이면 보내기 전에 멈추고 안내합니다. SeedVR2는 RunningHub가 받아 주는 DiT·VAE 목록만 보여 줍니다. 모델 이름을 손으로 적지 않습니다.
+- **Models** — in RunningHub mode every model box has a **🔎 RunningHub** button that picks from the RunningHub library (RunningHub-only models and LoRAs work even if the file is not local). Switching back to local restores your local choice. A model RunningHub does not have stops the run before sending, with a notice. SeedVR2 lists only the DiT / VAE files RunningHub accepts. You never type a model name by hand.
+- **로컬로 하는 기능** — 생성에 끼워 넣어야 하는데 RunningHub에서 안 되는 옵션은 비활성화됩니다. 통째로 로컬에서 할 수 있는 작업(이 PC에 그 기능이 있을 때)은 납작한 연두색 점으로 "로컬"이 표시되고 그 작업만 로컬로 실행됩니다.
+- **Local-only features** — options that would have to be woven into the generation but do not work on RunningHub are disabled. Jobs that can run as a whole locally (when this PC has the feature) show a flat green dot for "local" and only that job runs locally.
+- **H3 GPU** — 영상은 24GB / 48GB 중 선택합니다(예: 15초 2.0MP는 24GB에서 메모리 부족, 48GB에서 성공). H3 외 노드는 24GB로 고정입니다.
+- **H3 GPU** — pick 24 GB or 48 GB for video (e.g. 15 s at 2.0 MP runs out of memory on 24 GB and succeeds on 48 GB). Other nodes always use 24 GB.
+- **포인트 · 계정** — 남은 포인트와 계정 유형이 표시되고 작업 중 갱신됩니다. 포인트가 부족하거나(1000P 미만 안내) 작업 한도에 걸리면 충전/구독 안내창이 뜹니다. 구독 여부·만료일은 API가 알려 주지 않아 표시하지 않습니다.
+- **Points and account** — remaining points and account type are shown and refreshed during a run. A low-balance notice (below 1000 P) or a job-limit error opens a top-up / subscribe dialog. The API does not report subscription status or expiry, so they are not shown.
+- **취소 · 새로고침** — Stop은 RunningHub 작업을 즉시 취소하고, 생성 중 새로고침하면 결과를 받거나 취소할 수 있습니다.
+- **Cancel and refresh** — Stop cancels the RunningHub task right away; after a refresh during a run you can fetch the result or cancel it.
+- **LLM** — `:free` OpenRouter 모델은 유료로 넘어가지 않습니다. ComfyUI 프로세스는 켜져 있어야 하고(화면이 그 안에 있음) 생성에는 GPU를 쓰지 않습니다. 웹 버전 AI ONE STUDIO는 ComfyUI 없이도 RunningHub만으로 생성합니다.
+- **LLM** — a `:free` OpenRouter model never falls through to a paid one. ComfyUI itself must be running (the UI lives in it) but its GPU is not used for generation. The web version AI ONE STUDIO can generate through RunningHub alone, without ComfyUI.
 
 ## ⚠️ 설치 후 필수 단계 — 의존성 노드 설치
 ## ⚠️ Required step after install — install the dependency nodes
@@ -235,28 +270,24 @@ Setup guide (upload a workflow, find its ID): [workflows/runninghub/README.md](w
 2. [Installation](#설치-방법)
 3. [필수 커스텀 노드](#필수-커스텀-노드)
 3. [Required Custom Nodes](#필수-커스텀-노드)
-4. [Z-Image ONE STUDIO — 기능 상세](#z-image-one-studio--기능-상세)
-4. [Z-Image ONE STUDIO — Feature Details](#z-image-one-studio--기능-상세)
-5. [Flux.2 Klein ONE STUDIO — 기능 상세](#flux2-klein-one-studio--기능-상세)
-5. [Flux.2 Klein ONE STUDIO — Feature Details](#flux2-klein-one-studio--기능-상세)
-6. [Qwen Image Edit 2511 ONE STUDIO — 기능 상세](#qwen-image-edit-2511-one-studio--기능-상세)
-6. [Qwen Image Edit 2511 ONE STUDIO — Feature Details](#qwen-image-edit-2511-one-studio--기능-상세)
-7. [Krea 2 ONE STUDIO — 기능 상세](#krea-2-one-studio--기능-상세)
-7. [Krea 2 ONE STUDIO — Feature Details](#krea-2-one-studio--기능-상세)
-8. [SDXL ONE STUDIO — 기능 상세 🧪](#sdxl-one-studio--기능-상세-)
-8. [SDXL ONE STUDIO — Feature Details 🧪](#sdxl-one-studio--기능-상세-)
-9. [공통 기능](#공통-기능)
-9. [Common Features](#공통-기능)
-10. [MiniMax H3 ONE STUDIO — 기능 상세 🧪](#minimax-h3-one-studio--기능-상세-)
-10. [MiniMax H3 ONE STUDIO — Feature Details 🧪](#minimax-h3-one-studio--기능-상세-)
-11. [MusicMaker ONE STUDIO — 기능 상세 🧪](#musicmaker-one-studio--기능-상세-)
-11. [MusicMaker ONE STUDIO — Feature Details 🧪](#musicmaker-one-studio--기능-상세-)
-12. [ITDA ONE STUDIO — 기능 상세](#itda-one-studio--기능-상세)
-12. [ITDA ONE STUDIO — Feature Details](#itda-one-studio--기능-상세)
-13. [버그 수정 이력](#버그-수정-이력)
-13. [Bug Fix History](#버그-수정-이력)
-14. [라이선스](#라이선스)
-14. [License](#라이선스)
+4. [Image Studio ONE (TJ) — 기능 상세](#image-studio-one-tj--기능-상세)
+4. [Image Studio ONE (TJ) — Feature Details](#image-studio-one-tj--기능-상세)
+5. [MiniMax H3 ONE STUDIO — 기능 상세 🧪](#minimax-h3-one-studio--기능-상세-)
+5. [MiniMax H3 ONE STUDIO — Feature Details 🧪](#minimax-h3-one-studio--기능-상세-)
+6. [LTX 2.5 ONE STUDIO — 기능 상세 🧪](#ltx-25-one-studio--기능-상세-)
+6. [LTX 2.5 ONE STUDIO — Feature Details 🧪](#ltx-25-one-studio--기능-상세-)
+7. [MusicMaker ONE STUDIO — 기능 상세 🧪](#musicmaker-one-studio--기능-상세-)
+7. [MusicMaker ONE STUDIO — Feature Details 🧪](#musicmaker-one-studio--기능-상세-)
+8. [ITDA ONE STUDIO — 기능 상세](#itda-one-studio--기능-상세)
+8. [ITDA ONE STUDIO — Feature Details](#itda-one-studio--기능-상세)
+9. [Vertex Image ONE STUDIO — 기능 상세](#vertex-image-one-studio--기능-상세)
+9. [Vertex Image ONE STUDIO — Feature Details](#vertex-image-one-studio--기능-상세)
+10. [버그 수정 이력](#버그-수정-이력)
+10. [Bug Fix History](#버그-수정-이력)
+11. [감사의 말](#감사의-말-acknowledgements)
+11. [Acknowledgements](#감사의-말-acknowledgements)
+12. [라이선스](#라이선스)
+12. [License](#라이선스)
 
 ---
 
@@ -265,18 +296,12 @@ Setup guide (upload a workflow, find its ID): [workflows/runninghub/README.md](w
 
 | 노드 이름<br><sub>Node Name</sub>| 대상 모델<br><sub>Target Model</sub>| 지원 모드<br><sub>Supported Modes</sub>|
 |---|---|---|
-| **Image Studio ONE (TJ)** 🆕 | 이미지 모델 8종을 탭으로 통합: Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein<br><sub>All 8 image models in one tabbed node</sub>| 모델별 모든 모드 · 통합 갤러리(All) · Send to · Node Skin (아래 모델별 상세는 각 모델 섹션 참고) |
-| **Z-Image ONE STUDIO (TJ)** | Z-Image Turbo (flow-matching) | T2I · I2I · Inpaint · Outpaint · RE-BG · ControlNet · Face Redraw · **Upscale** |
-| **Flux.2 Klein ONE STUDIO (TJ)** | Flux.2-Klein (9B / 4B) | T2I · I2I · Edit · **Inpaint · Outpaint** · Faceswap · **Upscale** |
-| **Qwen Image Edit 2511 ONE STUDIO (TJ)** | Qwen2.5-VL 기반 Image Edit 모델<br><sub>Qwen2.5-VL based Image Edit model</sub>| T2I · I2I · Edit(최대 3장) · Inpaint · **Outpaint** · Faceswap · **Angle** · **Upscale**<br><sub>T2I · I2I · Edit(up to 3 images) · Inpaint · **Outpaint** · Faceswap · **Angle** · **Upscale**</sub>|
-| **Qwen Image 2.1 ONE STUDIO (TJ)** 🆕 | Qwen Image 2.1 모델 계열<br><sub>Qwen Image 2.1 model family</sub>| T2I · I2I · Ref to Image(최대 10장) · Edit(최대 10장) · Inpaint · Outpaint · Upscale · **POSE(VNCCS PoseStudio LoRA)**<br><sub>T2I · I2I · Ref to Image(up to 10 images) · Edit(up to 10 images) · Inpaint · Outpaint · Upscale · **POSE (VNCCS PoseStudio LoRA)**</sub>|
-| **Krea 2 ONE STUDIO (TJ)** | Krea.ai 이미지 생성 모델<br><sub>Krea.ai image generation model</sub>| T2I · I2I · **ControlNet(depth/canny 🧪)** · **IDENTITY 🧪** · **Upscale** |
-| **SDXL ONE STUDIO (TJ)** 🧪 | SDXL Checkpoint / Separate UNET 모델<br><sub>SDXL Checkpoint / Separate UNET model</sub>| T2I · I2I · Inpaint · Outpaint · Upscale *(테스트 버전 / Test Version)* |
+| **Image Studio ONE (TJ)** 🆕 | 이미지 모델 8종을 탭으로 통합: **생성** Krea 2 · Moss · Z-Image · Anima · SDXL / **편집** Qwen 2.1 · Qwen 2511 · Flux 2 Klein<br><sub>All 8 image models in one tabbed node: **generate** Krea 2 · Moss · Z-Image · Anima · SDXL / **edit** Qwen 2.1 · Qwen 2511 · Flux 2 Klein</sub>| 모델별 모드: T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale 등 (아래 모델별 상세 참고) · 통합 갤러리(All) · Send to · Camera Control · Turbo · Node Skin<br><sub>per-model modes (T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale … see the per-model details below) · unified gallery (All) · Send to · Camera Control · Turbo · Node Skin</sub>|
 | **MiniMax H3 ONE STUDIO (TJ)** 🧪 | MiniMax H3 영상+오디오 생성 모델<br><sub>MiniMax H3 video + audio model</sub>| Text / First-Last / Reference · **클립 릴레이 + 자동 합본** · 라이브 프리뷰 · **Postprocess** · **Image Generator** · **Character Sheet** *(실험적 / Experimental)* |
-| **Anima ONE STUDIO (TJ)** 🆕 | Anima (ComfyUI 네이티브 애니메이션풍 이미지 모델)<br><sub>Anima (ComfyUI-native anime-style image model)</sub>| T2I · Inpainting · Any Control to Image · Depth Control to Image · **Turbo LoRA** · **인라인 마스크 페인터**<br><sub>T2I · Inpainting · Any Control to Image · Depth Control to Image · **Turbo LoRA** · **inline mask painter**</sub>|
-| **Moss Image ONE STUDIO (TJ)** 🆕 | MOSS-Image (오픈 ~5B 텍스트→이미지 모델, 영·중 문자 렌더링과 레이아웃 제어)<br><sub>MOSS-Image (open ~5B text-to-image model, strong English / Chinese text rendering and layout control)</sub>| T2I · I2I · INPAINT · R2I (bboxes)<br><sub>R2I = 박스를 그려 오브젝트·텍스트 위치 지정 / draw boxes for objects and exact text</sub>|
+| **LTX 2.5 ONE STUDIO (TJ)** 🆕🧪 | LTX 2.5 영상+오디오 (Lightricks)<br><sub>LTX 2.5 video + audio (Lightricks)</sub>| Text To Video · Image to Video (F/L) · **LTX Director**(세그먼트 타임라인) · 2단계 렌더 · Last Frame Chain · Postprocess · Asset<br><sub>Text To Video · Image to Video (F/L) · **LTX Director** (segment timeline) · two-stage render · Last Frame Chain · Postprocess · Asset</sub>|
 | **MusicMaker ONE STUDIO (TJ)** 🆕🧪 | Ace-Step 1.5 · MiniMax Music 3 · YuE2 (음악 생성)<br><sub>Ace-Step 1.5 / MiniMax Music 3 / YuE2 music model</sub>| 노래 / 연주곡 · 3 엔진 · **Melody Editor(피아노롤 + MIDI 건반)** · **앨범 커버 복사/붙여넣기/업로드/갤러리** · **대기 큐** · 캡션·가사 LLM (로컬 / OpenRouter / TextGenerate / Connect Custom) · 태그가 박힌 파일<br><sub>song / instrumental · 3 engines · **Melody Editor (piano roll + MIDI keyboard)** · **album cover copy / paste / upload / gallery** · **generation queue** · caption+lyric LLM (local / OpenRouter / TextGenerate / Connect Custom) · tags embedded in the file</sub>|
 | **ITDA ONE STUDIO (TJ)** 🆕 | 영상·오디오 스티치 타임라인 (ffmpeg)<br><sub>video / audio stitch timeline (ffmpeg)</sub>| 3-레인 타임라인 · 분할 / 그룹 / 스티치 / 스냅 · 웨이브폼 · Auto Stitch · 장면/비트 감지 · 내보내기 · H3 영상 갤러리·MusicMaker 플레이리스트에서 불러오기<br><sub>3-lane timeline · split / group / stitch / snap · waveforms · Auto Stitch · scene/beat detect · export · import from the H3 video gallery and MusicMaker playlist</sub>|
+| **Vertex Image ONE STUDIO (TJ)** 🆕 | Google Vertex AI (Nano Banana) — 로컬 Vertex OpenAI Proxy 경유<br><sub>Google Vertex AI (Nano Banana) through the local Vertex OpenAI Proxy</sub>| 채팅식 이미지 생성·수정 · 참조 이미지 최대 14장 · 갤러리 · Continue from this<br><sub>chat-style image generation and editing · up to 14 reference images · gallery · Continue from this</sub>|
 
 > **언어 지원**: 모든 노드의 Settings에서 한국어 / English 전환 가능
 > **Language Support**: Korean / English can be selected in Settings for every node
@@ -396,104 +421,31 @@ chmod +x install_requirements.sh
 
 ---
 
-## Z-Image ONE STUDIO — 기능 상세
-## Z-Image ONE STUDIO — Feature Details
+## Image Studio ONE (TJ) — 기능 상세
+## Image Studio ONE (TJ) — Feature Details
 
-### 지원 모드
-### Supported Modes
+이미지 노드 8개를 위쪽 탭으로 바꿔 쓰는 노드 하나입니다. 탭 순서: **이미지 생성** Krea 2 · Moss · Z-Image · Anima · SDXL / **이미지 편집** Qwen 2.1 · Qwen 2511 · Flux 2 Klein. 모델마다 자기 모드·설정·LoRA·갤러리를 그대로 가지며, 마지막으로 생성한 모델의 이미지가 노드 출력(`image` · `prompt` · `settings`)으로 나갑니다. 예전 단일 노드 8종은 노드 목록에서 숨겨졌고(기존 워크플로는 그대로 열림) 이 노드 하나만 나옵니다.
+One node with a tab per image model. Tab order: **Image Generation** Krea 2 · Moss · Z-Image · Anima · SDXL / **Image Editing** Qwen 2.1 · Qwen 2511 · Flux 2 Klein. Every model keeps its own modes, settings, LoRAs and gallery; the picture of the model that generated last goes to the node outputs (`image` · `prompt` · `settings`). The old single nodes are hidden from the node list (existing workflows still open); only this node shows up.
 
-| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
+### 노드 위쪽 · 아래쪽 기능
+### What the node itself adds
+
+| 기능<br><sub>Feature</sub>| 설명<br><sub>Description</sub>|
 |---|---|
-| **T2I** | 텍스트 → 이미지 기본 생성<br><sub>basic text-to-image generation</sub>|
-| **I2I** | 소스 이미지 기반 변형 생성<br><sub>source image-based transformation</sub>|
-| **INPAINT** | 내장 마스크 에디터로 특정 영역만 재생성 (DifferentialDiffusion)<br><sub>regenerate only selected areas using the built-in mask editor (DifferentialDiffusion)</sub>|
-| **OUTPAINT** | 이미지 캔버스 확장 후 빈 영역 인페인트<br><sub>extend the image canvas and inpaint empty areas</sub>|
-| **RE-BG** | RMBG로 서브젝트 분리 → 배경 완전 재생성 (경계선 없음)<br><sub>RMBGseparate the subject with RMBG and completely regenerate the background (without boundary artifacts)</sub>|
-| **CONTROLNET** | Depth / Canny / Pose / HED / MLSD 레퍼런스 가이드 생성<br><sub>Depth / Canny / Pose / HED / MLSD generate a reference guide</sub>|
-| **FACE REDRAW** | 얼굴 자동 감지 → 크롭 → LoRA 재생성 → 원본에 블렌드<br><sub>automatically detect the face, crop it, regenerate with LoRA, and blend it into the original</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일 — DiT 모델 기반 초고해상도 변환<br><sub>SeedVR2 AI — DiT ultra-high-resolution conversion using a DiT model</sub>|
-
-### 필수 모델
-### Required Models
-
-| 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 다운로드<br><sub>Download</sub>|
-|---|---|---|
-| Diffusion Model | `models/diffusion_models/` | [z_image_turbo_bf16](https://huggingface.co/Comfy-Org/z_image_turbo) |
-| Text Encoder | `models/text_encoders/` | [qwen_3_4b](https://huggingface.co/Comfy-Org/z_image_turbo) |
-| VAE | `models/vae/` | [ae.safetensors](https://huggingface.co/Comfy-Org/z_image_turbo) |
-| ControlNet (선택)<br><sub>ControlNet (selection)</sub>| `models/controlnet/` | [Z-Image-Turbo-Fun-Controlnet-Union](https://huggingface.co/alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union) |
+| **⚙ Settings** | 누르면 지금 보고 있는 모델의 설정 창이 바로 열립니다. 위쪽에 `[모델 8개] LLM · Translation · OUTPUT · NODE SKIN` 탭 한 줄이 나오고, 모델·LLM·번역·Node Skin 탭은 그 모델의 설정을 그대로 보여 줍니다. **OUTPUT** 탭은 8개 모델의 저장 폴더를 한곳에서 고칩니다. Save All이나 ✕로 닫습니다.<br><sub>opens the settings of the model you are on, straight away. One tab strip `[8 models] LLM · Translation · OUTPUT · NODE SKIN`; the model / LLM / Translation / Node Skin tabs show that model's own settings; **OUTPUT** edits the save folder of all 8 models in one place. Close with Save All or ✕.</sub>|
+| **🖼 Gallery → All** | 맨 앞 **All** 탭은 8개 모델의 그림을 시간순으로 한 목록에 모읍니다(모델 배지 · 모델 필터 · Load more). 그림을 누르면 그 모델 탭으로 이동해 그 모델 갤러리 뷰어에서 열립니다(Reuse · Send to 사용). 나머지 탭은 모델별 갤러리입니다.<br><sub>the first **All** tab lists the pictures of all 8 models by time (model badge · model filter · Load more). Clicking one jumps to that model's tab and opens it in the model's gallery viewer (Reuse · Send to work). The other tabs are the per-model galleries.</sub>|
+| **➡ Send to** | 미리보기 아래의 **모델 드롭다운 + 기능 드롭다운 + Send**. 지금 화면의 그림을 8개 모델의 어느 모드로든 보냅니다(갤러리 뷰어 안에서도 같은 방식).<br><sub>**model dropdown + function dropdown + Send** under the preview. Sends the picture on screen to any mode of any of the 8 models (the gallery viewer has the same control).</sub>|
+| **미리보기 크기 핸들**<br><sub>Preview resize handle</sub>| 미리보기 아래 핸들을 끌어 높이를 줄이면 프롬프트 칸이 그만큼 커집니다(모든 모델 공통으로 기억).<br><sub>drag the handle under the preview to shorten it; the prompt box grows by the same amount (remembered for every model).</sub>|
+| **Node Skin** | 이 노드 전용 프레임·탭 줄 색(`image_studio`). 모델 안쪽은 각 모델의 Node Skin을 따릅니다.<br><sub>node-specific frame and tab-strip colours (`image_studio`); the inside of each model follows that model's own Node Skin.</sub>|
+| **Stop** | 8개 모델 모두 Generate 옆 Stop으로 중단됩니다.<br><sub>every model stops with the Stop button next to Generate.</sub>|
 
 ---
 
-## Flux.2 Klein ONE STUDIO — 기능 상세
-## Flux.2 Klein ONE STUDIO — Feature Details
+### Krea 2 — 기능 상세
+### Krea 2 — Feature Details
 
-### 지원 모드
-### Supported Modes
-
-| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
-|---|---|
-| **T2I** | 텍스트 → 이미지 기본 생성<br><sub>basic text-to-image generation</sub>|
-| **I2I** | 소스 이미지 기반 변형 생성<br><sub>source image-based transformation</sub>|
-| **EDIT** | 레퍼런스 이미지 1~5장 기반 멀티 레퍼런스 편집<br><sub>multi-reference editing based on 1–5 reference images</sub>|
-| **PAINT** | 내장 마스크 에디터로 특정 영역 재생성 + Outpaint 지원<br><sub>built-in mask editor regenerate selected areas with Outpaint support</sub>|
-| **FACESWAP** | BFS 얼굴 LoRA를 사용한 얼굴 교체·재생성<br><sub>BFS face replacement and regeneration using a BFS face LoRA</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일 — DiT 모델 기반 초고해상도 변환<br><sub>SeedVR2 AI — DiT ultra-high-resolution conversion using a DiT model</sub>|
-
-### 필수 모델
-### Required Models
-
-| 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 다운로드<br><sub>Download</sub>|
-|---|---|---|
-| Diffusion Model | `models/diffusion_models/` | [BFL FLUX.2 Collection](https://huggingface.co/collections/black-forest-labs/flux2) |
-| Text Encoder (9B) | `models/text_encoders/` | [Comfy-Org 9B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) |
-| Text Encoder (4B) | `models/text_encoders/` | [Comfy-Org 4B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-4b) |
-| VAE | `models/vae/` | [Comfy-Org 9B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) |
-| BFS LoRA (Faceswap) | `models/loras/` | [BFS-Best-Face-Swap](https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap) |
-
-> **KV Cache**: 파일명에 `kv`가 포함된 모델은 자동으로 FluxKVCache 노드를 활성화합니다.
-> **KV Cache**: Models whose filenames contain `kv` automatically FluxKVCache enable the node.
-
----
-
-## Qwen Image Edit 2511 ONE STUDIO — 기능 상세
-## Qwen Image Edit 2511 ONE STUDIO — Feature Details
-
-### 지원 모드
-### Supported Modes
-
-| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
-|---|---|
-| **T2I** | 텍스트로 이미지 생성<br><sub>generate an image from text</sub>|
-| **I2I** | 소스 이미지 기반 변형 생성<br><sub>source image-based transformation</sub>|
-| **EDIT** | 텍스트 프롬프트로 이미지 편집. 원본 + 참조 이미지 최대 3장 지원<br><sub>edit images using a text prompt. supports the original plus up to three reference images</sub>|
-| **PAINT** | 마스크 영역 인페인트. Outpaint(캔버스 확장) 포함<br><sub>inpaint masked areas. Outpaint(canvas expansion) included</sub>|
-| **FACESWAP** | BFS LoRA를 활용한 얼굴 교체. 자동 기본 프롬프트 제공<br><sub>BFS LoRAface replacement using BFS LoRA. provides an automatic default prompt</sub>|
-| **ANGLE** | 3D 씬에서 카메라 앵글(H/V/Z) 드래그 조절. Camera Angle LoRA는 ⚙ Settings에서 설정<br><sub>3D scene camera angle(H/V/Z) drag control. Camera Angle LoRAis configured in ⚙ Settings</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>|
-
-### 필수 모델
-### Required Models
-
-| 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 다운로드<br><sub>Download</sub>|
-|---|---|---|
-| Diffusion Model | `models/diffusion_models/` | [Comfy-Org QE2511](https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/tree/main/split_files/diffusion_models) |
-| Text Encoder | `models/text_encoders/` | [Comfy-Org QE2511](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/tree/main/split_files/text_encoders) |
-| VAE | `models/vae/` | [Comfy-Org QE2511](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/tree/main/split_files/vae) |
-| Lightning LoRA (선택)<br><sub>Lightning LoRA (selection)</sub>| `models/loras/` | [Qwen-Image-Edit-2511-Lightning](https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/tree/main) |
-| Camera Angle LoRA (선택)<br><sub>Camera Angle LoRA (selection)</sub>| `models/loras/` | [Multi Angle LoRa](https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA) |
-| BFS LoRA (Faceswap 필수)<br><sub>BFS LoRA (Faceswap required)</sub>| `models/loras/` | [BFS-Best-Face-Swap](https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap) |
-
-> **내부 의존 노드**: `FluxKontextImageScale` · `TextEncodeQwenImageEditPlus` · `FluxKontextMultiReferenceLatentMethod` — ComfyUI-KJNodes에 포함
-> **Internal Dependency Nodes**: `FluxKontextImageScale` · `TextEncodeQwenImageEditPlus` · `FluxKontextMultiReferenceLatentMethod` — ComfyUI-KJNodesincluded in
-
----
-
-## Krea 2 ONE STUDIO — 기능 상세
-## Krea 2 ONE STUDIO — Feature Details
-
-### 지원 모드
-### Supported Modes
+#### 지원 모드
+#### Supported Modes
 
 | 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
 |---|---|
@@ -502,8 +454,8 @@ chmod +x install_requirements.sh
 | **IDENTITY** 🧪 | 지시문 기반 인물 정체성/외형 편집<br><sub>instruction-based identity / appearance editing</sub>|
 | **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>|
 
-### 필수 모델
-### Required Models
+#### 필수 모델
+#### Required Models
 
 | 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 다운로드<br><sub>Download</sub>|
 |---|---|---|
@@ -511,8 +463,8 @@ chmod +x install_requirements.sh
 | Text Encoder | `models/text_encoders/` | [Comfy-Org Krea2](https://huggingface.co/Comfy-Org/Krea-2/tree/main/text_encoders) |
 | VAE | `models/vae/` | [Comfy-Org Krea2](https://huggingface.co/Comfy-Org/Krea-2/tree/main/vae) |
 
-### 🧪 IDENTITY · ControlNet (depth / canny) — 실험적 기능
-### 🧪 IDENTITY · ControlNet (depth / canny) — Experimental Features
+#### 🧪 IDENTITY · ControlNet (depth / canny) — 실험적 기능
+#### 🧪 IDENTITY · ControlNet (depth / canny) — Experimental Features
 
 > ⚠️ **실험적 기능 · 오류 가능성 있음 (Experimental — may produce errors or unexpected results)**  
 > IDENTITY 탭과 ControlNet(depth/canny)은 외부 커스텀 노드 + 별도 LoRA에 의존하는 실험적 기능입니다. 결과 품질이 일정하지 않을 수 있고, 노드/모델 미설치 시 생성이 실패합니다. depth·canny는 **LoRA 기반**이라 픽셀 단위로 정확하지 않습니다.  
@@ -547,17 +499,116 @@ chmod +x install_requirements.sh
 3. ⚙ **Settings** 에서 IDENTITY LoRA, Depth/Canny Control LoRA **파일만 등록** / register only the LoRA **files** in Settings  
 4. 조절값(strength·임계값·depth 모델·해상도 등)은 **사이드 메뉴 CONTROLNET 패널**에서 직접 조절 / adjust all tuning values in the **side-menu CONTROLNET panel**
 
+
 ---
 
-## SDXL ONE STUDIO — 기능 상세 🧪
-## SDXL ONE STUDIO — Feature Details 🧪
+### Moss — 기능 상세
+### Moss — Feature Details
+
+MOSS-Image(오픈 ~5B 텍스트→이미지 모델, 영·중 문자 렌더링과 레이아웃 제어).
+MOSS-Image (open ~5B text-to-image model, strong English / Chinese text rendering and layout control).
+
+#### 지원 모드
+#### Supported Modes
+
+| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
+|---|---|
+| **T2I** | 텍스트 → 이미지<br><sub>text-to-image</sub>|
+| **R2I (bboxes)** | 캔버스에 박스를 그려 각 박스를 오브젝트 또는 정확한 글자로 지정 → 순서대로 레이아웃 프롬프트로 만들어 생성<br><sub>draw boxes on a canvas, set each as an object or exact text, and generate from the resulting layout prompt</sub>|
+| **I2I** | 소스 이미지 기반 변형. 왼쪽 맨 위 **Basic / Depth** 탭 — Depth는 MoGe 3로 깊이를 뽑아 color/depth control LoRA로 제어<br><sub>source-image variation; **Basic / Depth** tab on top of the left menu — Depth extracts depth with MoGe 3 and steers with the color/depth control LoRA</sub>|
+| **EDIT** | 참조 이미지 최대 3장으로 편집 (edit LoRA)<br><sub>edit with up to 3 reference images (edit LoRA)</sub>|
+| **INPAINT** | 마스크 영역 재생성<br><sub>regenerate a masked area</sub>|
+
+#### 필수 모델
+#### Required Models
+
+| 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 파일 · 다운로드<br><sub>File · Download</sub>|
+|---|---|---|
+| Diffusion Model | `models/diffusion_models/` | `moss_image_sft_*` ([Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image)) |
+| Text Encoder | `models/text_encoders/` | `qwen3.5_9b_*` (CLIP type moss_image) |
+| VAE | `models/vae/` | `flux2-vae` |
+| Depth / Edit LoRA (선택)<br><sub>(optional)</sub>| `models/loras/` | `moss_image_color_depth_control` · `moss_image_edit_lora_rank_64_bf16` |
+| MoGe 3 (I2I Depth) | `models/geometry_estimation/` | `moge_3_vitg_fp16` (Comfy-Org/MoGe) |
+
+---
+
+### Z-Image — 기능 상세
+### Z-Image — Feature Details
+
+#### 지원 모드
+#### Supported Modes
+
+| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
+|---|---|
+| **T2I** | 텍스트 → 이미지 기본 생성<br><sub>basic text-to-image generation</sub>|
+| **I2I** | 소스 이미지 기반 변형 생성<br><sub>source image-based transformation</sub>|
+| **INPAINT** | 내장 마스크 에디터로 특정 영역만 재생성 (DifferentialDiffusion)<br><sub>regenerate only selected areas using the built-in mask editor (DifferentialDiffusion)</sub>|
+| **OUTPAINT** | 이미지 캔버스 확장 후 빈 영역 인페인트<br><sub>extend the image canvas and inpaint empty areas</sub>|
+| **RE-BG** | RMBG로 서브젝트 분리 → 배경 완전 재생성 (경계선 없음)<br><sub>RMBGseparate the subject with RMBG and completely regenerate the background (without boundary artifacts)</sub>|
+| **CONTROLNET** | Depth / Canny / Pose / HED / MLSD 레퍼런스 가이드 생성<br><sub>Depth / Canny / Pose / HED / MLSD generate a reference guide</sub>|
+| **FACE REDRAW** | 얼굴 자동 감지 → 크롭 → LoRA 재생성 → 원본에 블렌드<br><sub>automatically detect the face, crop it, regenerate with LoRA, and blend it into the original</sub>|
+| **UPSCALE** | SeedVR2 AI 업스케일 — DiT 모델 기반 초고해상도 변환<br><sub>SeedVR2 AI — DiT ultra-high-resolution conversion using a DiT model</sub>|
+
+#### 필수 모델
+#### Required Models
+
+| 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 다운로드<br><sub>Download</sub>|
+|---|---|---|
+| Diffusion Model | `models/diffusion_models/` | [z_image_turbo_bf16](https://huggingface.co/Comfy-Org/z_image_turbo) |
+| Text Encoder | `models/text_encoders/` | [qwen_3_4b](https://huggingface.co/Comfy-Org/z_image_turbo) |
+| VAE | `models/vae/` | [ae.safetensors](https://huggingface.co/Comfy-Org/z_image_turbo) |
+| ControlNet (선택)<br><sub>ControlNet (selection)</sub>| `models/controlnet/` | [Z-Image-Turbo-Fun-Controlnet-Union](https://huggingface.co/alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union) |
+
+
+---
+
+### Anima — 기능 상세
+### Anima — Feature Details
+
+Anima(ComfyUI 네이티브 2B 애니메이션풍 이미지 모델). 현실감은 일부러 낮은 모델입니다.
+Anima (ComfyUI-native 2B anime-style image model); realism is intentionally weak.
+
+#### 지원 모드
+#### Supported Modes
+
+| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
+|---|---|
+| **T2I** | 텍스트 → 이미지 (Base 1.0 또는 Preview3)<br><sub>text-to-image (Base 1.0 or Preview3)</sub>|
+| **Inpainting** | 인라인 마스크 페인터 + LLLite 인페인트 패치<br><sub>inline mask painter + LLLite inpainting patch</sub>|
+| **Any Control to Image** | 참조 이미지를 가이드로 쓰는 LLLite 컨트롤<br><sub>LLLite control using a guide image</sub>|
+| **Depth Control to Image** | Depth-Anything 3로 깊이를 뽑아 LLLite depth 컨트롤<br><sub>Depth-Anything 3 depth map → LLLite depth control</sub>|
+| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI upscale</sub>|
+
+**Turbo LoRA**: Base 1.0 위에 LoRA를 얹고 8스텝 / CFG 1로 바꿉니다(별도 체크포인트가 아님).
+**Turbo LoRA**: a LoRA on top of Base 1.0 that switches sampling to 8 steps / CFG 1 (not a separate checkpoint).
+
+#### 필수 모델
+#### Required Models
+
+| 파일<br><sub>File</sub>| 경로<br><sub>Path</sub>|
+|---|---|
+| `qwen_3_06b_base.safetensors` (텍스트 인코더) | `models/text_encoders/` |
+| `qwen_image_vae.safetensors` | `models/vae/` |
+| `anima-base-v1.0.safetensors` | `models/diffusion_models/` |
+| `anima-preview3-base.safetensors` (선택, T2I 전용) | `models/diffusion_models/` |
+| `anima-turbo-lora-v0.2.safetensors` (선택) | `models/loras/` |
+| `anima-lllite-inpainting-v2` · `anima-lllite-any-test-like-v2` · `anima-lllite-depth-1` | `models/model_patches/` |
+| `depth_anything_3_mono_large.safetensors` (Depth Control) | `models/geometry_estimation/` |
+
+모델 출처: `circlestone-labs/Anima` · `circlestone-labs/Anima-Official-LoRAs` · `Comfy-Org/Anima-LLLite`.
+Sources: `circlestone-labs/Anima` · `circlestone-labs/Anima-Official-LoRAs` · `Comfy-Org/Anima-LLLite`.
+
+---
+
+### SDXL 🧪 — 기능 상세
+### SDXL 🧪 — Feature Details
 
 > 🧪 **테스트 버전 (Test / Beta Version)**  
 > SDXL ONE STUDIO는 현재 테스트 단계입니다. 핵심 기능은 동작하지만 UI 및 옵션이 향후 변경될 수 있습니다.  
 > SDXL ONE STUDIO is currently in the test stage. Core features are functional, but the UI and options may change in future versions.
 
-### 지원 모드
-### Supported Modes
+#### 지원 모드
+#### Supported Modes
 
 | 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
 |---|---|
@@ -567,8 +618,8 @@ chmod +x install_requirements.sh
 | **OUTPAINT** | 이미지 캔버스 확장 후 빈 영역 인페인트. 비교 슬라이더에서 패딩된 원본 미리보기 제공<br><sub>extend the image canvas and inpaint empty areas. padded original preview in compare slider</sub>|
 | **UPSCALE** | ESRGAN AI 업스케일 (latent 확대 → Refiner KSampler 정제)<br><sub>ESRGAN AI upscale (latent upscale → Refiner KSampler refinement)</sub>|
 
-### 모델 로딩 방식
-### Model Loading Mode
+#### 모델 로딩 방식
+#### Model Loading Mode
 
 SDXL ONE STUDIO는 Settings에서 두 가지 로딩 방식을 지원합니다.  
 SDXL ONE STUDIO supports two model loading modes in Settings.
@@ -581,8 +632,8 @@ SDXL ONE STUDIO supports two model loading modes in Settings.
 > **Refiner**: CKPT / Separate 방식 모두 별도 Refiner Checkpoint를 항상 설정할 수 있습니다. Refiner는 `CheckpointLoaderSimple`로 독립 로딩됩니다.  
 > **Refiner**: In both CKPT and Separate modes, a separate Refiner Checkpoint can always be configured. The Refiner is loaded independently via `CheckpointLoaderSimple`.
 
-### 주요 기능
-### Key Features
+#### 주요 기능
+#### Key Features
 
 | 기능<br><sub>Feature</sub>| 설명<br><sub>Description</sub>|
 |---|---|
@@ -592,8 +643,8 @@ SDXL ONE STUDIO supports two model loading modes in Settings.
 | **⇌ 비교 슬라이더**<br><sub>⇌ Compare Slider</sub>| Outpaint: 패딩된 원본 vs 결과 / Inpaint: 원본 vs 마스킹 결과<br><sub>Outpaint: padded original vs result / Inpaint: original vs masked result</sub>|
 | **마스크 에디터**<br><sub>Mask Editor</sub>| 팝업 풀스크린 에디터 — 줌·팬·브러시/지우개·크기 슬라이더 내장<br><sub>popup fullscreen editor — zoom · pan · brush/eraser · size slider built-in</sub>|
 
-### 필수 모델
-### Required Models
+#### 필수 모델
+#### Required Models
 
 | 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 비고<br><sub>Notes</sub>|
 |---|---|---|
@@ -605,73 +656,181 @@ SDXL ONE STUDIO supports two model loading modes in Settings.
 | **Refiner Checkpoint** (선택)<br><sub>Refiner Checkpoint (optional)</sub>| `models/checkpoints/` | SDXL-Refiner 계열 모델<br><sub>SDXL-Refiner series model</sub>|
 | **ESRGAN Upscale** (Upscale 시 필수)<br><sub>ESRGAN Upscale (required for Upscale)</sub>| `models/upscale_models/` | 4x-UltraSharp 등<br><sub>4x-UltraSharp etc.</sub>|
 
+
 ---
 
-## 공통 기능
-## Common Features
+### Qwen 2.1 — 기능 상세
+### Qwen 2.1 — Feature Details
 
-### 설정 패널 (⚙ Settings)
-### Settings Panel (⚙ Settings)
+Qwen Image 2.1 모델 계열. 2511의 구성(T2I · I2I · Edit · Inpaint · Upscale)을 따르면서 마스크 없는 인라인 드로잉 도구(펜/선/원/사각형, 단축키, 오른쪽 클릭 지우개)를 씁니다.
+The Qwen Image 2.1 model family. Follows the 2511 layout while using a mask-less inline drawing tool (pen / line / circle / rectangle, shortcuts, right-click eraser).
 
-- **Diffusion Model / Text Encoder / VAE** 드롭다운 선택
-- **Diffusion Model / Text Encoder / VAE** dropdown selection
-- **↻ Refresh Models** — 모델 폴더 재스캔 (ComfyUI 재시작 없이 새 파일 인식)
-- **↻ Refresh Models** — rescan model folders (recognize new files without restarting ComfyUI)
-- **언어 / Language** — 한국어 / English 전환 (페이지 새로고침 적용)
-- ** / Language** — Korean / English before (applied after page refresh)
-- **Negative Prompt** — 전체 모드 공통 적용
-- **Negative Prompt** — applied to all modes
-- **Prompt Suffix** — 프롬프트 뒤에 자동 추가
-- **Prompt Suffix** — automatically appended to the prompt
-- **Save Folder** — `ComfyUI/output/` 내부 하위 저장 폴더 지정
-- **Save Folder** — `ComfyUI/output/` specify a subfolder under ComfyUI/output
-- **모델 오버라이드 슬롯** — Primitive(String) 노드 연결로 설정 드롭다운 우선 적용
-- **Model Override Slots** — Primitive(String) connect a Primitive(String) node to override the Settings dropdown
+#### 지원 모드
+#### Supported Modes
 
-### SeedVR2 Upscale 모델 (전체 노드 공용)
-### SeedVR2 Upscale model (shared by all nodes)
+| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
+|---|---|
+| **T2I** | 텍스트 → 이미지<br><sub>text-to-image</sub>|
+| **I2I** | 소스 이미지 기반 변형 (Ref to Image: 참조 최대 10장)<br><sub>source-image variation (Ref to Image: up to 10 references)</sub>|
+| **EDIT** | 텍스트로 편집, 이미지 최대 10장. **Folder Sequence(시험)** — 폴더의 그림을 차례로 같은 지시로 편집(원본 크기 유지, Limit 긴 변 px 초과만 축소)<br><sub>edit by text with up to 10 images. **Folder Sequence (trial)** — apply the same instruction to every picture of a folder (original size kept; only pictures above the Limit long-side px are shrunk)</sub>|
+| **PAINT** | 인페인트 + Outpaint<br><sub>inpaint + outpaint</sub>|
+| **POSE** | VNCCS PoseStudio LoRA와 SAM3D Body로 한 이미지의 포즈를 다른 캐릭터에게 옮김(비율 프리셋이 있는 크롭 도구 포함)<br><sub>move the pose of one picture onto another character with the VNCCS PoseStudio LoRA and SAM3D Body (crop tool with ratio presets)</sub>|
+| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI upscale</sub>|
+
+#### 필수 모델
+#### Required Models
+
+모델은 ⚙ Settings의 Model 탭에서 고릅니다: Diffusion Model → `models/diffusion_models/` · Text Encoder → `models/text_encoders/` · VAE → `models/vae/`. POSE는 `VNCCS_QI2_PoseStudioV1.1.safetensors`(`models/loras/`)와 `sam_3d_body_dinov3_bf16.safetensors`가 필요합니다.
+Pick the models in ⚙ Settings → Model: Diffusion Model → `models/diffusion_models/` · Text Encoder → `models/text_encoders/` · VAE → `models/vae/`. POSE needs `VNCCS_QI2_PoseStudioV1.1.safetensors` (`models/loras/`) and `sam_3d_body_dinov3_bf16.safetensors`.
+
+---
+
+### Qwen 2511 — 기능 상세
+### Qwen 2511 — Feature Details
+
+#### 지원 모드
+#### Supported Modes
+
+| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
+|---|---|
+| **T2I** | 텍스트로 이미지 생성<br><sub>generate an image from text</sub>|
+| **I2I** | 소스 이미지 기반 변형 생성<br><sub>source image-based transformation</sub>|
+| **EDIT** | 텍스트 프롬프트로 이미지 편집. 원본 + 참조 이미지 최대 3장 지원<br><sub>edit images using a text prompt. supports the original plus up to three reference images</sub>|
+| **PAINT** | 마스크 영역 인페인트. Outpaint(캔버스 확장) 포함<br><sub>inpaint masked areas. Outpaint(canvas expansion) included</sub>|
+| **FACESWAP** | BFS LoRA를 활용한 얼굴 교체. 자동 기본 프롬프트 제공<br><sub>BFS LoRAface replacement using BFS LoRA. provides an automatic default prompt</sub>|
+| **ANGLE** | 3D 씬에서 카메라 앵글(H/V/Z) 드래그 조절. Camera Angle LoRA는 ⚙ Settings에서 설정<br><sub>3D scene camera angle(H/V/Z) drag control. Camera Angle LoRAis configured in ⚙ Settings</sub>|
+| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>|
+
+#### 필수 모델
+#### Required Models
+
+| 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 다운로드<br><sub>Download</sub>|
+|---|---|---|
+| Diffusion Model | `models/diffusion_models/` | [Comfy-Org QE2511](https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/tree/main/split_files/diffusion_models) |
+| Text Encoder | `models/text_encoders/` | [Comfy-Org QE2511](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/tree/main/split_files/text_encoders) |
+| VAE | `models/vae/` | [Comfy-Org QE2511](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/tree/main/split_files/vae) |
+| Lightning LoRA (선택)<br><sub>Lightning LoRA (selection)</sub>| `models/loras/` | [Qwen-Image-Edit-2511-Lightning](https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/tree/main) |
+| Camera Angle LoRA (선택)<br><sub>Camera Angle LoRA (selection)</sub>| `models/loras/` | [Multi Angle LoRa](https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA) |
+| BFS LoRA (Faceswap 필수)<br><sub>BFS LoRA (Faceswap required)</sub>| `models/loras/` | [BFS-Best-Face-Swap](https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap) |
+
+> **내부 의존 노드**: `FluxKontextImageScale` · `TextEncodeQwenImageEditPlus` · `FluxKontextMultiReferenceLatentMethod` — ComfyUI-KJNodes에 포함
+> **Internal Dependency Nodes**: `FluxKontextImageScale` · `TextEncodeQwenImageEditPlus` · `FluxKontextMultiReferenceLatentMethod` — ComfyUI-KJNodesincluded in
+
+
+---
+
+### Flux 2 Klein — 기능 상세
+### Flux 2 Klein — Feature Details
+
+#### 지원 모드
+#### Supported Modes
+
+| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
+|---|---|
+| **T2I** | 텍스트 → 이미지 기본 생성<br><sub>basic text-to-image generation</sub>|
+| **I2I** | 소스 이미지 기반 변형 생성<br><sub>source image-based transformation</sub>|
+| **EDIT** | 레퍼런스 이미지 1~5장 기반 멀티 레퍼런스 편집<br><sub>multi-reference editing based on 1–5 reference images</sub>|
+| **PAINT** | 내장 마스크 에디터로 특정 영역 재생성 + Outpaint 지원<br><sub>built-in mask editor regenerate selected areas with Outpaint support</sub>|
+| **FACESWAP** | BFS 얼굴 LoRA를 사용한 얼굴 교체·재생성<br><sub>BFS face replacement and regeneration using a BFS face LoRA</sub>|
+| **UPSCALE** | SeedVR2 AI 업스케일 — DiT 모델 기반 초고해상도 변환<br><sub>SeedVR2 AI — DiT ultra-high-resolution conversion using a DiT model</sub>|
+
+#### 필수 모델
+#### Required Models
+
+| 종류<br><sub>Type</sub>| 경로<br><sub>Path</sub>| 다운로드<br><sub>Download</sub>|
+|---|---|---|
+| Diffusion Model | `models/diffusion_models/` | [BFL FLUX.2 Collection](https://huggingface.co/collections/black-forest-labs/flux2) |
+| Text Encoder (9B) | `models/text_encoders/` | [Comfy-Org 9B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) |
+| Text Encoder (4B) | `models/text_encoders/` | [Comfy-Org 4B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-4b) |
+| VAE | `models/vae/` | [Comfy-Org 9B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) |
+| BFS LoRA (Faceswap) | `models/loras/` | [BFS-Best-Face-Swap](https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap) |
+
+> **KV Cache**: 파일명에 `kv`가 포함된 모델은 자동으로 FluxKVCache 노드를 활성화합니다.
+> **KV Cache**: Models whose filenames contain `kv` automatically FluxKVCache enable the node.
+
+---
+
+### 공통 기능 (이미지 모델 8개)
+### Common Features (all 8 image models)
+
+#### 프롬프트 줄
+#### Prompt row
+
+- **✨ Prompt Enhance · Refine · ✏ Prompt Edit · ⌨ Save Prompt · 📋 Prompt Preset · 🕘 History** — 메인 프롬프트 칸에서 바로 LLM으로 향상·다듬기·작성, 프리셋 저장/불러오기. **History**는 내가 입력한 원본만 기억합니다(LLM 결과 제외, 설정에서 개수 조절).
+- **✨ Prompt Enhance · Refine · ✏ Prompt Edit · ⌨ Save Prompt · 📋 Prompt Preset · 🕘 History** — enhance, refine or write with the LLM right from the main prompt box, save/load presets. **History** remembers only what you typed (not LLM output; the count is set in Settings).
+- **Auto Enhance** — Generate 직전에 자동 향상. **EN / 한** 버튼 — 영어(모델로 가는 원문)와 한국어 보기를 오가며, 한국어만 고친 칸은 Generate 직전에 영어로 번역됩니다(노드별 "한글 번역 사용"으로 자동 번역만 끌 수 있음).
+- **Auto Enhance** — enhance automatically right before Generate. **EN / 한** — switch between the English text (what the model gets) and the Korean view; a box edited only in Korean is translated to English right before Generate (the per-node "use Korean translation" switch turns off only the automatic translation).
+- **job.json Download** — 현재 설정을 헤드리스 작업 파일로 저장.
+- **job.json Download** — save the current setup as a headless job file.
+
+#### 카메라 · 터보 · 에셋
+#### Camera, Turbo, Assets
+
+- **카메라 컨트롤** — SEED 위 스위치를 켜면 왼쪽 메뉴에 카메라 패널(앵글 호 · 높이 바 · 피사체 · 문장 수치 옵션)이 열리고, 카메라 문장이 프롬프트에 붙습니다. 업스케일·얼굴·ANGLE·POSE 같은 모드에서는 숨겨집니다. (ComfyUI-TJ_NODE v2.34.0 이상 권장)
+- **Camera Control** — the switch above SEED opens a camera panel in the left menu (angle arc · height bar · subject · numbers in the sentence) and the camera sentence is added to the prompt. Hidden in modes where it makes no sense (upscale, face, ANGLE, POSE). (ComfyUI-TJ_NODE v2.34.0+ recommended)
+- **Turbo Mode** — Settings → Model에서 Turbo LoRA와 강도를 정해 두면 SEED 위 스위치로 켜고 끕니다(켜진 동안 LoRA 목록 맨 앞에 들어감). Anima는 8스텝 / CFG 1 동작.
+- **Turbo Mode** — pick a Turbo LoRA and strength in Settings → Model, then toggle it with the switch above SEED (added in front of your LoRA list while on). Anima uses 8 steps / CFG 1.
+- **Asset 탭 · 📦 To Asset** — 입력 칸의 🖼 갤러리 창 왼쪽 위에 Asset Library(카테고리 · 검색, 이미지 에셋만). 결과는 📦 To Asset으로 에셋에 등록(이름 중복 경고, 태그·메모).
+- **Asset tab · 📦 To Asset** — the 🖼 gallery window of an input box has the Asset Library at its top-left (categories · search, image assets only). Register a result with 📦 To Asset (duplicate-name warning, tags and notes).
+- **Prompt/pipe Override · 출력** — `pipe`(PromptDBLoader) · `prompt_override` 입력, `image` · `prompt` · `settings` 출력은 [포함 노드](#포함-노드) 설명 참고.
+- **Prompt/pipe Override · outputs** — the `pipe` (PromptDBLoader) and `prompt_override` inputs and the `image` · `prompt` · `settings` outputs are described under [Included Nodes](#included-nodes).
+
+#### 설정 패널 (⚙ Settings)
+#### Settings Panel (⚙ Settings)
+
+- **Model** — Diffusion Model / Text Encoder / VAE 드롭다운 + 🔎 검색, **↻ Refresh Models**(ComfyUI 재시작 없이 새 파일 인식, 창으로 돌아오면 목록이 자동 갱신), Turbo LoRA, Negative Prompt, Prompt Suffix, 모델 오버라이드 슬롯(Primitive(String) 연결)
+- **Model** — Diffusion Model / Text Encoder / VAE dropdowns + 🔎 search, **↻ Refresh Models** (new files are recognised without a restart; the lists refresh by themselves when you come back to the window), Turbo LoRA, Negative Prompt, Prompt Suffix, model override slots (connect a Primitive(String))
+- **LLM** — 프롬프트 작성·향상용 LLM: 로컬 GGUF · ComfyUI Native · OpenRouter · Connect Custom(Ollama/LM Studio). 모델을 고르지 않으면 "모델을 선택하세요" 안내만 나오고 요청은 보내지 않습니다(숨은 기본 모델 없음). 로컬 GGUF의 컨텍스트(n_ctx)는 설정값이 최소이고 필요하면 자동으로 늘어납니다. 로컬 LLM이 도는 동안 생성은 대기하고, 생성 중에는 로컬 LLM이 거절됩니다(GPU 상호 배제). 아래 가운데의 실시간 줄에 모델·토큰 수가 보입니다.
+- **LLM** — the LLM for writing/enhancing prompts: local GGUF · ComfyUI Native · OpenRouter · Connect Custom (Ollama / LM Studio). With no model chosen you only get a "pick a model" notice and nothing is sent (no hidden default model). The local GGUF context (n_ctx) is a minimum and grows automatically when needed. While a local LLM runs, generation waits, and a local LLM is refused during generation (GPU exclusion). The live line at the bottom centre shows model and token count.
+- **Translation** — 번역 모델은 서버에 하나만 저장되어 모든 노드가 공유합니다.
+- **Translation** — one translation model is stored on the server and shared by every node.
+- **Node Skin** — 제목 · 노드 · 하이라이트 색과 세부 역할 색. 이름 붙인 스킨은 전체 노드가 공유.
+- **Node Skin** — title · node · highlight colours and detailed role colours; a named skin is shared by all nodes.
+- **언어 / Language** — 한국어 / English (새로고침 적용).
+- **언어 / Language** — Korean / English (applied after a page refresh).
+
+#### SeedVR2 Upscale 모델 (전체 노드 공용)
+#### SeedVR2 Upscale model (shared by all nodes)
 
 | 경로<br><sub>Path</sub>| 파일<br><sub>File</sub>| 다운로드<br><sub>Download</sub>|
 |---|---|---|
 | `models/SEEDVR2/` | DiT + VAE 모델<br><sub>DiT + VAE model</sub>| [SeedVR2-models](https://huggingface.co/numz/SeedVR2_comfyUI/tree/main) |
 
-### LoRA
+#### LoRA
 
-- 최대 3개 LoRA 체인 (Faceswap 모드는 1개)
-- up to three LoRA chains (Faceswap one in Faceswap mode)
-- `.safetensors` 헤더에서 트리거 워드 자동 추출 및 표시
-- `.safetensors` automatically extract and display trigger words from the .safetensors header
-- LoRA 교체 시 트리거 워드 자동 초기화 후 새 LoRA 트리거 워드 재로드
-- when changing LoRA, clear the old trigger word and reload the new LoRA trigger word
-- ON/OFF 토글로 개별 활성화
-- ON/OFF individually enable with the ON/OFF toggle
-- Strength 0~2 조절 (0 값 정상 저장)
-- Strength 0~2 adjustment (0 value is saved correctly)
+- 최대 3개 LoRA 체인 (Faceswap 모드는 1개), ON/OFF 토글, Strength 0~2
+- up to three LoRA chains (one in Faceswap mode), ON/OFF toggle, Strength 0–2
+- `.safetensors` 헤더에서 트리거 워드 자동 추출 · LoRA 교체 시 새 트리거 워드로 갱신
+- trigger words are read from the `.safetensors` header and refreshed when the LoRA changes
 
-### 갤러리 (🖼 Gallery)
-### Gallery (🖼 Gallery)
+#### 갤러리 (🖼 Gallery)
+#### Gallery (🖼 Gallery)
 
-- 저장된 이미지 타일 보기 (무한 스크롤, 정사각형 그리드)
-- view saved images as tiles (infinite scrolling, square grid)
-- 즐겨찾기(★) / 삭제 / 폴더 열기 / Send to(모드에 이미지 전달)
-- favorite(★) / delete / open folder / Send to(send image to a mode)
-- 왼쪽 폴더 트리: 서브 폴더 만들기 / 이름 변경 / 삭제(합치기 또는 휴지통) / 새로고침, 폭은 드래그로 조절
-- left folder tree: create / rename / delete (merge or Trash) / refresh sub-folders; drag its edge to resize
-- Select → 📂 Move to… 또는 타일을 폴더로 드래그해서 이동 (메타·썸네일·즐겨찾기가 따라감)
-- Select → 📂 Move to… or drag tiles onto a folder to move them (metadata, thumbnails and favorites follow)
-- 브라우저 창 전체를 채우는 갤러리, 노드 위에서 P 키로 열기, ESC 키로 닫기
-- full-window gallery; press P over a node to open it, ESC to close
-- 🔍 썸네일 크기 슬라이더 (Grid·Masonry 공통, 저장됨), 눈 아이콘 ◍ 보임 / ◯ 숨김
-- 🔍 thumbnail-size slider (Grid and Masonry, remembered), eye icon ◍ visible / ◯ hidden
+- 모델별 갤러리(무한 스크롤 · Grid / Masonry) + 맨 앞 **All** 탭. ★ 즐겨찾기 / 삭제 / 폴더 열기 / **Reuse** / **Send to**
+- per-model galleries (infinite scroll · Grid / Masonry) plus the **All** tab. ★ favorite / delete / open folder / **Reuse** / **Send to**
+- 왼쪽 폴더 트리: 서브 폴더 만들기 · 이름 변경 · 삭제(합치기 또는 휴지통) · 새로고침, 폭은 드래그. **Select → 📂 Move to…** 또는 타일을 폴더로 끌어 이동(메타·썸네일·즐겨찾기가 따라감)
+- left folder tree: create / rename / delete (merge or Trash) / refresh sub-folders, drag its edge to resize. **Select → 📂 Move to…** or drag tiles onto a folder (metadata, thumbnails and favourites follow)
+- **🧹 Tools** — 고아 메타·썸네일 정리 · 폴더 병합 · 휴지통(복원/비우기)
+- **🧹 Tools** — clean orphan metadata/thumbnails · merge folders · Trash (restore / empty)
+- **🔒 Privacy** — 켜면 가리기한 그림 타일이 목록에서 사라지고, 👁 Show로 다시 보입니다. 🔍 썸네일 크기 슬라이더, 눈 아이콘 ◍ 보임 / ◯ 숨김
+- **🔒 Privacy** — when on, tiles you hid disappear from the list and 👁 Show brings them back. 🔍 thumbnail-size slider, eye icon ◍ visible / ◯ hidden
+- 브라우저 창 전체를 채우는 갤러리, 노드 위에서 **P** 키로 열기, **ESC**로 닫기
+- full-window gallery; press **P** over the node to open it, **ESC** to close
 
-### 비교 슬라이더 (⇌ Compare)
-### Comparison Slider (⇌ Compare)
+#### 미리보기 · 비교
+#### Preview and compare
 
-- 생성 전 원본과 생성 후 결과를 드래그로 나란히 비교
-- drag the slider to compare the original and generated result side by side
+- 미리보기 배경색 상자(체커보드 포함), 라이브 KSampler 미리보기, **⇌ Compare** 슬라이더(생성 전후를 나란히)
+- preview background colour box (with checkerboard), live KSampler preview, **⇌ Compare** slider (before / after)
 
-### 단축키
-### Keyboard Shortcuts
+#### RunningHub · 로컬 백엔드
+#### RunningHub and the local backend
+
+- Generate 위의 **로컬 ⇄ RunningHub** 스위치로 생성 위치만 바꿉니다. RunningHub에서는 모델 칸의 **🔎 RunningHub** 버튼으로 RunningHub 라이브러리에서 모델을 고릅니다. 자세한 설정은 위쪽 [RunningHub backend](#-runninghub-백엔드--runninghub-backend) 참고.
+- the **Local ⇄ RunningHub** switch above Generate changes only where the generation runs. In RunningHub mode the **🔎 RunningHub** button next to a model box picks from the RunningHub library. See [RunningHub backend](#-runninghub-백엔드--runninghub-backend) above.
+
+#### 단축키
+#### Keyboard Shortcuts
 
 | 키<br><sub>Key</sub>| 동작<br><sub>Action</sub>|
 |---|---|
@@ -741,6 +900,10 @@ MiniMax H3 only accepts frame counts on a **17k+5 grid** and a single pass is VR
 | **갤러리 Load more** 🆕<br><sub>Gallery Load more</sub>| 갤러리·레퍼런스 비디오 피커가 Settings → Output의 **Gallery — items per load**(기본 50, 10–300)만큼 먼저 불러오고 *Load more*로 이어 불러옵니다. 새로고침·삭제 후에도 불러온 개수를 유지합니다<br><sub>galleries and the reference-video picker load the first page (Settings → Output → Gallery — items per load, default 50, 10–300) and more on demand; refresh / delete keep what was loaded</sub>|
 | **설정 저장**<br><sub>Settings persistence</sub>| 노드 설정이 **워크플로우에 함께 저장**됩니다. 다른 PC에서 열거나 남에게 파일을 넘겨도 그대로 재현되고, 한 그래프에 노드를 여러 개 둬도 각자 값을 유지합니다<br><sub>settings are saved inside the workflow, so the file reproduces on another machine and multiple nodes keep separate values</sub>|
 | **텍스트 인코더 VRAM 명시적 해제**<br><sub>Explicit text-encoder VRAM release</sub>| conditioning 계산이 끝난 직후, 샘플링 시작 직전에 텍스트 인코더를 강제로 언로드(`TJ_FreeTextEncoderVRAM`, 설치돼 있을 때만 자동 적용). 아래 "왜 이걸 만들었는가" 참고<br><sub>force-unloads the text encoder right after conditioning is built and before sampling starts (`TJ_FreeTextEncoderVRAM`, applied automatically only when installed). See "Why this exists" below</sub>|
+| **Image Generator — 카메라 · Enhance · Next Gen** 🆕<br><sub>Image Generator — camera, Enhance, Next Gen</sub>| T2I/R2I에 **Camera Control**(앵글 호 · 높이 · 피사체 · 문장 수치), ✨ **Prompt Enhance**, ⌨ **Save Prompt**. R2I의 🔍 Prompt Edit은 전용 창(T2I/R2I 전환, 참조 줄을 눌러 `<Picture N>`/`@토큰` 삽입, Files 또는 Asset Library 참조 이미지 최대 9장, Write는 참조 이미지를 실제로 보냄 — OpenRouter/Connect Custom). Generate 중 **⏭ Next Gen**으로 다음 작업을 대기열에 넣습니다<br><sub>Camera Control (angle arc, height, subject, numbers in the sentence), ✨ Prompt Enhance and ⌨ Save Prompt on T2I/R2I. R2I has its own 🔍 Prompt Edit window (T2I/R2I switch, click a reference row to insert `<Picture N>` / `@token`, up to 9 reference images from Files or the Asset Library, Write really sends the reference images — OpenRouter / Connect Custom). **⏭ Next Gen** queues the next run while one is generating</sub>|
+| **프롬프트 히스토리 · LLM GPU 보호**<br><sub>Prompt history · LLM GPU guard</sub>| 내가 입력한 원본 프롬프트만 기억하는 History(LLM 결과 제외). 로컬 LLM이 도는 동안 `/prompt`가 거절되고 생성 중에는 로컬 LLM이 거절됩니다(GPU 상호 배제; OpenRouter·Vertex는 제한 없음)<br><sub>History remembers only what you typed (not LLM output). While a local LLM runs, `/prompt` is refused and a local LLM is refused during generation (GPU exclusion; OpenRouter and Vertex are not limited)</sub>|
+| **갤러리 폴더 · Tools · Privacy** 🆕<br><sub>Gallery folders, Tools, Privacy</sub>| 왼쪽 폴더 트리(만들기 · 이름 변경 · 삭제 · 이동 · 끌어서 이동), 🧹 Tools(정리 · 병합 · 휴지통), 🔒 Privacy, 🔍 썸네일 슬라이더, **P** 키 전체 창 갤러리<br><sub>left folder tree (create / rename / delete / move / drag-move), 🧹 Tools (cleanup / merge / Trash), 🔒 Privacy, 🔍 thumbnail slider, full-window gallery with the **P** key</sub>|
+| **RunningHub 실행** 🆕<br><sub>RunningHub backend</sub>| Generate 위 **로컬 ⇄ RunningHub** 스위치. 영상·후처리·이미지·Face Refine(구간 Start/Length, 끝난 뒤 원본에 이어 붙이기)를 RunningHub에서 실행하고, 남은 포인트·계정 유형이 표시됩니다. 영상 GPU는 24/48GB 중 선택. 로컬 전용 기능은 이 PC에 있으면 "로컬"로 표시되고 그 작업만 로컬 실행됩니다. 설정은 [RunningHub backend](#-runninghub-백엔드--runninghub-backend) 참고<br><sub>a **Local ⇄ RunningHub** switch above Generate. Video, post-processing, images and Face Refine (range Start/Length, splice back into the original afterwards) can run on RunningHub; remaining points and account type are shown. Pick 24 / 48 GB GPU for video. Local-only features show as "local" when this PC has them and only that job runs locally. See [RunningHub backend](#-runninghub-백엔드--runninghub-backend)</sub>|
 
 ### 왜 텍스트 인코더를 명시적으로 내리는가 / Why explicit text-encoder unload
 
@@ -842,6 +1005,39 @@ only `BasicGuider` (positive-only), like MiniMax H3, don't have this problem.
 
 ---
 
+## LTX 2.5 ONE STUDIO — 기능 상세 🧪
+## LTX 2.5 ONE STUDIO — Feature Details 🧪
+
+> 🧪 실험적 — LTX 2.5(Lightricks) 영상+오디오 생성 노드. H3 노드와 같은 화면 구성에 LTX 전용 부분만 새로 만들었습니다.
+> 🧪 Experimental — LTX 2.5 (Lightricks) video + audio node. It copies the H3 layout and rewrites only the LTX-specific parts.
+
+**모드 / Modes**
+
+| 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>|
+|---|---|
+| **Text To Video** | 클립당 프롬프트 한 칸으로 생성<br><sub>one prompt box per clip</sub>|
+| **Image to Video (F/L)** | 첫/마지막 프레임 1~2장(마지막 이미지는 첫 이미지 모양으로 중앙 크롭)<br><sub>one or two frames (the last image is centre-cropped to the first)</sub>|
+| **LTX Director** | 클립마다 **세그먼트 타임라인**(텍스트·이미지 세그먼트, 프롬프트 릴레이). 타임라인 편집기는 LTX Director 코드를 복사해 온 것입니다(GPL-3.0, 아래 출처)<br><sub>a **segment timeline** per clip (text and image segments, prompt relay). The editor is copied from the LTX Director (GPL-3.0, credits below)</sub>|
+| **Postprocess** · **Asset** | H3와 같은 후처리 체인, Asset Library<br><sub>the same post-processing chain and Asset Library as H3</sub>|
+
+**주요 기능 / Key features**
+
+- **2단계 렌더** — 절반 크기 → 2배 latent 업스케일 → 정제. 프레임은 8n+1, 24fps, 최종 크기는 64의 배수.
+- **two-stage render** — half size → 2x latent upscale → refine. Frames are 8n+1 at 24 fps, final size snaps to multiples of 64.
+- **Prompt Write / Refine** — LTX-2.5 프롬프트 가이드로 클립과 세그먼트를 계획하고, 글로벌 프롬프트도 Refine 할 수 있습니다. 프롬프트 세트는 H3와 완전히 분리되어 있습니다.
+- **Prompt Write / Refine** — plan clips and segments with the LTX-2.5 prompt guide; the global prompt can be refined too. Prompt sets are fully separate from H3.
+- **Last Frame Chain** — 이전 클립의 마지막 프레임이 다음 클립의 첫 프레임. 갤러리는 **Extend / Reuse**, ⏭ Next Gen, 폴더 트리·Tools·Privacy를 H3와 같이 지원합니다.
+- **Last Frame Chain** — the previous clip's last frame becomes the next first frame. The gallery has **Extend / Reuse**, ⏭ Next Gen, the folder tree, Tools and Privacy like H3.
+- **모델 설정** — ⚙ Settings → LTX Model에서 한 번만 지정(LTX 모델 · 텍스트 인코더 · 비디오/오디오 VAE · latent 업스케일러, distilled LoRA 스위치는 non-distilled 모델 전용). 레퍼런스 기능(`@ref`, MSR)은 원본처럼 숨겨져 있습니다.
+- **Model settings** — set once in ⚙ Settings → LTX Model (LTX model · text encoder · video / audio VAE · latent upscaler; the distilled LoRA switch is for a non-distilled model only). Reference features (`@ref`, MSR) stay hidden, as in the original.
+- **프롬프트 히스토리** — 입력한 원본만 기억(`ltx25`). **H3 영상 → LTX Upscale**: H3 클립을 LTX로 업스케일하는 H3의 4번째 모드가 있습니다.
+- **Prompt history** — remembers only what you typed (`ltx25`). **H3 → LTX Upscale**: H3 has a fourth mode that upscales an H3 clip with LTX.
+
+> **출처 / Credits** — LTX Director 코드는 CGlide의 [LTX-2.5-Director](https://github.com/CGlide/LTX-2.5-Director)(WhatDreamsCost의 [LTX Director](https://github.com/WhatDreamsCost/WhatDreamsCost-ComfyUI) 포크, 둘 다 GPL-3.0)에서 가져왔고, LTX 모델은 [Lightricks](https://github.com/Lightricks)의 것입니다. 자세한 변경 사항은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). 이 폴더(`ltx25_studio_backend/director/`, `web/ltx25/director/`)는 GPL-3.0 전용이라 다른 비 GPL 프로젝트로 복사하지 마세요.
+> **Credits** — the LTX Director code comes from CGlide's [LTX-2.5-Director](https://github.com/CGlide/LTX-2.5-Director) (a fork of WhatDreamsCost's [LTX Director](https://github.com/WhatDreamsCost/WhatDreamsCost-ComfyUI), both GPL-3.0); the LTX models are by [Lightricks](https://github.com/Lightricks). Changes are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Those folders (`ltx25_studio_backend/director/`, `web/ltx25/director/`) are GPL-3.0 only — do not copy them into a non-GPL project.
+
+---
+
 ## MusicMaker ONE STUDIO — 기능 상세 🧪
 ## MusicMaker ONE STUDIO — Feature Details 🧪
 
@@ -898,6 +1094,15 @@ only `BasicGuider` (positive-only), like MiniMax H3, don't have this problem.
 - **눈가리기** — 각 커버에 👁 토글(서버 공유 목록).
 - **iOS Safari** — 탭 시 동기 재생(제스처 스코프), FLAC은 브라우저가 못 읽으면 `/music_one/download` MP3로 대체.
 
+**그 밖의 기능 / More**
+
+- **프롬프트 히스토리** — Style과 Lyrics 각각 입력한 원본만 기억(`music_style` · `music_lyrics`).
+- **Prompt history** — remembers only what you typed, separately for Style and Lyrics (`music_style`, `music_lyrics`).
+- **RunningHub** — 세 엔진과 커버 생성을 RunningHub에서 실행할 수 있습니다(Generate 위 스위치).
+- **RunningHub** — the three engines and the cover can run on RunningHub (switch above Generate).
+- **로컬 LLM 컨텍스트** — 로컬 GGUF의 n_ctx는 기본 16000이고 필요하면 자동으로 늘어납니다.
+- **Local LLM context** — the local GGUF n_ctx defaults to 16000 and grows automatically when needed.
+
 **필수 · 선택 노드 / Required & Optional Custom Nodes**
 
 | 노드<br><sub>Node</sub>| 용도<br><sub>Purpose</sub>| 없으면<br><sub>If missing</sub>|
@@ -929,6 +1134,26 @@ Download the Ace-Step 1.5 / MiniMax Music 3 model files from their own distribut
 | **자동화 / Automation** | Auto Stitch · 장면 감지 · 비트 감지 · 버전 · Pre-render<br><sub>Auto Stitch · scene detect · beat detect · versions · pre-render</sub>|
 | **미디어 빈 / Media bin** | 로컬 영상·오디오 업로드, 그리고 **H3 영상 갤러리 · MusicMaker 플레이리스트에서 바로 불러오기**<br><sub>local video / audio upload, plus **import straight from the H3 video gallery and the MusicMaker playlist**</sub>|
 | **내보내기 / Export** | 실제 ffmpeg로 스티치 적용·내보내기 (ffmpeg 필요)<br><sub>real ffmpeg stitch apply / export (needs ffmpeg)</sub>|
+
+---
+
+## Vertex Image ONE STUDIO — 기능 상세
+## Vertex Image ONE STUDIO — Feature Details
+
+> Google Vertex AI(Nano Banana)로 **채팅식** 이미지 생성·수정을 하는 노드입니다. 로컬 **Vertex OpenAI Proxy**(기본 3000번 포트)에 연결합니다. 유료 서비스이므로 같은 요청은 캐시에서 재사용하고, **↻ New variation**을 눌렀을 때만 새로 호출합니다.
+> A node for **chat-style** image generation and editing with Google Vertex AI (Nano Banana), connected to the local **Vertex OpenAI Proxy** (port 3000 by default). Vertex is a paid service: an identical request is served from a cache, and only **↻ New variation** makes a new call.
+
+| 기능<br><sub>Feature</sub>| 설명<br><sub>Description</sub>|
+|---|---|
+| **채팅 · 후속 수정**<br><sub>Chat and follow-ups</sub>| 새 채팅을 만들고, 이어서 말로 수정합니다(한국어는 자동 번역). 채팅 이름 변경 · 삭제 · Compact<br><sub>start a chat and keep editing by talking (Korean is translated automatically); rename, delete and Compact a chat</sub>|
+| **참조 이미지**<br><sub>Reference images</sub>| 왼쪽 메뉴 슬롯에 최대 14장(Add from gallery 포함)<br><sub>up to 14 images in the left-menu slots (including Add from gallery)</sub>|
+| **모델 · 이미지 설정**<br><sub>Model and image settings</sub>| Nano Banana 모델 선택, 비율 · 해상도 · 형식 · 출력, Generation / Grounding, Celebrities Deny/Allow<br><sub>Nano Banana model, aspect · resolution · format · output, Generation / Grounding, Celebrities Deny / Allow</sub>|
+| **LLM · 번역**<br><sub>LLM and translation</sub>| 기존 백엔드 목록에 **Vertex** 항목이 추가됩니다(이 노드에서만 보임). Enhance · Refine · Write · 번역에 사용<br><sub>a **Vertex** entry in the usual backend list (shown only in this node), used for Enhance, Refine, Write and translation</sub>|
+| **갤러리 · Continue**<br><sub>Gallery and Continue</sub>| H3 이미지 갤러리와 같은 구성(Reuse 포함), **↪ Continue from this**로 결과를 이어서 수정. 이미지는 원본 바이트 그대로 저장하고 메타는 별도 json<br><sub>the same layout as the H3 image gallery (with Reuse), **↪ Continue from this** keeps editing a result. Images are saved byte for byte, metadata goes to a side json</sub>|
+| **Node Skin**<br><sub>Node Skin</sub>| 노드 전용 색 설정(`vertex`), 탭 Model / LLM / Translation / Node Skin<br><sub>node-specific colours (`vertex`), tabs Model / LLM / Translation / Node Skin</sub>|
+
+> 출처: Vertex AI Studio 앱([designloves2/Vertex-AI-Studio](https://github.com/designloves2/Vertex-AI-Studio))을 이 노드로 옮겼고, Google Vertex AI를 사용합니다. 프록시 연결이 없으면 Generate 위에 설치 링크가 보입니다.
+> Credits: ported from the Vertex AI Studio app ([designloves2/Vertex-AI-Studio](https://github.com/designloves2/Vertex-AI-Studio)); uses Google Vertex AI. Without the proxy connection an install link is shown above Generate.
 
 ---
 
@@ -1597,6 +1822,9 @@ Settings → **Model Override** enable the checkbox to expose input slots on the
 ## 5. 모드별 간략 설명
 ## 5. Mode Overview
 
+> 아래 이미지 모델(Z-Image · Klein · Qwen · Krea 2 · SDXL …)은 이제 모두 **Image Studio ONE (TJ)** 한 노드의 탭입니다. 모드 설명은 그대로 유효하고, 최신 상세는 [Image Studio ONE — 기능 상세](#image-studio-one-tj--기능-상세)를 보세요.
+> The image models below (Z-Image · Klein · Qwen · Krea 2 · SDXL …) are now tabs of the single **Image Studio ONE (TJ)** node. The mode descriptions still apply; for the latest details see [Image Studio ONE — Feature Details](#image-studio-one-tj--기능-상세).
+
 ### Z-Image ONE STUDIO (TJ)
 
 | 모드<br><sub>Mode</sub>| 설명<br><sub>Description</sub>| 주요 설정<br><sub>Key Settings</sub>|
@@ -1829,8 +2057,8 @@ The core idea and basic structure of this package were inspired by **[yanokusnir
 > — 단일 노드에서 Flux.2 Klein을 올인원으로 다루는 핵심 아이디어의 원작
 > — the original project behind the core idea of handling Flux.2 Klein as an all-in-one solution within a single node
 
-TJ NODE STUDIO ONE 패밀리(Z-Image · Klein · QE2511 · Krea2)는 이 아이디어를 기반으로 다중 모델·다중 모드로 확장한 파생 작업입니다.  
-TJ NODE STUDIO ONE family(Z-Image · Klein · QE2511 · Krea2) is a derivative work that expands this idea to multiple models and multiple modes.
+TJ NODE STUDIO ONE 패밀리(Image Studio ONE의 8개 모델 · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image)는 이 아이디어를 기반으로 다중 모델·다중 모드로 확장한 파생 작업입니다.  
+The TJ NODE STUDIO ONE family (the 8 models of Image Studio ONE · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image) is a derivative work that expands this idea to multiple models and multiple modes.
 원작자의 기여와 오픈소스 정신에 진심으로 감사드립니다. 🙏
 We sincerely thank the original author for their contribution and open-source spirit.. 🙏
 
@@ -1878,6 +2106,28 @@ Several nodes were heavily reworked and integrated into the TJ wireless workflow
 - [Krea-2-controlnet](https://github.com/Tanmaypatil123/Krea-2-controlnet) — Thanks to Tanmaypatil123 for documenting the reference Krea2 control-LoRA inference pipeline.
 - [Patil/Krea-2-depth-controlnet](https://huggingface.co/Patil/Krea-2-depth-controlnet) — Thanks for providing the public depth Control LoRA weights.
 - [facok/comfyui-krea2-controlnet](https://github.com/facok/comfyui-krea2-controlnet) — Thanks for the ComfyUI Krea2 Control LoRA node implementation used in this project.
+
+### 이미지 모델별 모델 · LoRA · 노드 / Image models, LoRAs and nodes
+
+- **Z-Image** — [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo) · [alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union](https://huggingface.co/alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union)
+- **Flux 2 Klein** — [Black Forest Labs FLUX.2](https://huggingface.co/collections/black-forest-labs/flux2) · [Comfy-Org 9B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) · [4B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-4b)
+- **Qwen Image Edit 2511 / Qwen Image 2.1** — [Comfy-Org Qwen-Image-Edit_ComfyUI](https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI) · [Comfy-Org Qwen-Image_ComfyUI](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI) · [lightx2v/Qwen-Image-Edit-2511-Lightning](https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning) · [fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA](https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA) · [MIUProject/VNCCS_PoseStudio_QI2.1](https://huggingface.co/MIUProject/VNCCS_PoseStudio_QI2.1) (POSE) · [Comfy-Org/sam-3d-body](https://huggingface.co/Comfy-Org/sam-3d-body) (SAM3D Body)
+- **Faceswap (Klein · Qwen)** — [Alissonerdx/BFS-Best-Face-Swap](https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap)
+- **Krea 2** — [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) · [conradlocke/krea2-identity-edit](https://huggingface.co/conradlocke/krea2-identity-edit) (IDENTITY) · [nynxz/NK2E](https://huggingface.co/nynxz/NK2E) (canny LoRA)
+- **Anima** — [circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) · [circlestone-labs/Anima-Official-LoRAs](https://huggingface.co/circlestone-labs/Anima-Official-LoRAs) · [Comfy-Org/Anima-LLLite](https://huggingface.co/Comfy-Org/Anima-LLLite) · Depth-Anything 3 (depth control)
+- **Moss** — [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image) · [Comfy-Org/MoGe](https://huggingface.co/Comfy-Org/MoGe) (I2I Depth)
+- **SeedVR2** — [numz/SeedVR2_comfyUI](https://huggingface.co/numz/SeedVR2_comfyUI) (models)
+
+### 영상 · 음악 · 기타 / Video, music and others
+
+- **영상 업스케일 모델 / Video upscalers** — [JunhaoZhuang/FlashVSR](https://huggingface.co/JunhaoZhuang/FlashVSR) · [PedroMarinhoDev/ReCaVSR-ComfyUI](https://huggingface.co/PedroMarinhoDev/ReCaVSR-ComfyUI) · [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR)
+- **H3 Latent Upscale Tiled (TJ)** — [designloves2/H3-Latent-Upscale-Tiled-TJ-](https://github.com/designloves2/H3-Latent-Upscale-Tiled-TJ-), a modified copy of ComfyUI-Kimchy-Minimax-H3-Suite (Kimchy, Apache-2.0); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- **MusicMaker** — MiniMax Music 3 (MiniMax) · [ACE-Step](https://github.com/ace-step/ACE-Step-1.5) · [YuE](https://github.com/multimodal-art-projection/YuE) (multimodal-art-projection)
+- **Vertex Image** — Vertex AI Studio ([designloves2/Vertex-AI-Studio](https://github.com/designloves2/Vertex-AI-Studio)) and the local Vertex OpenAI Proxy; Google Vertex AI (Nano Banana)
+- **RunningHub** — [RunningHub](https://www.runninghub.ai) cloud backend (optional)
+- **LLM** — [llama.cpp](https://github.com/ggml-org/llama.cpp) · [OpenRouter](https://openrouter.ai) · Ollama · LM Studio (optional backends)
+- **번들 라이브러리 / Bundled library** — [three.js](https://threejs.org) r170 (MIT, `web/vendor/three/`; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
+- **ffmpeg** — 영상·오디오 처리(ITDA · 후처리) / video and audio processing (ITDA, post-processing)
 
 ### 함께 쓰는 핵심 노드 · 모델 / Core nodes and models we build on
 

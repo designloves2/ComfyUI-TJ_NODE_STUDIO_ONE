@@ -1,6 +1,6 @@
 # RunningHub workflows / RunningHub 워크플로
 
-ComfyUI TJ NODE STUDIO ONE에서 생성을 RunningHub로 보내는 방법입니다. (테스트 기능, RunningHub 포인트가 차감됩니다.)
+ComfyUI TJ NODE STUDIO ONE에서 생성을 RunningHub로 보내는 방법입니다. (RunningHub 포인트가 차감됩니다.)
 
 ## 설정 (한 번만)
 1. [RunningHub](https://www.runninghub.ai)에 가입하고 API Key를 확인합니다. (이 기능은 Consumer-Member 키로 시험했습니다.)
@@ -11,13 +11,13 @@ ComfyUI TJ NODE STUDIO ONE에서 생성을 RunningHub로 보내는 방법입니�
    `https://www.runninghub.ai/ko/workflow/1234567890123456789` → `1234567890123456789`
 4. ComfyUI에서 **MiniMax H3 ONE STUDIO → ⚙ Settings → Output 탭**에 API Key와 Workflow ID를 입력합니다.
    키는 이 PC의 `config_runninghub.json`에만 저장되며 화면으로 다시 보이지 않습니다.
-5. 각 노드의 Generate 위 **`🖥 백엔드: 로컬 GPU ⇄`**를 눌러 `☁ RunningHub`로 바꿉니다. (H3 영상, 이미지 8종, MusicMaker)
+5. 각 노드의 Generate 위 **`🖥 백엔드: 로컬 GPU ⇄`**를 눌러 `☁ RunningHub`로 바꿉니다. (H3 영상, Image Studio ONE의 8개 모델, MusicMaker)
 
 ID는 하나면 됩니다. 노드가 생성할 때마다 그래프 전체를 함께 보내기 때문에, 노드나 모드마다 따로 올릴 필요가 없습니다.
 
 ## 알아둘 점
-- RunningHub에 없는 모델 파일을 쓰면 이름을 묻는 창이 뜹니다. RunningHub에 있는 파일 이름을 입력하면 기억합니다.
-- 지원하지 않음: Asset Library 참조, RefMod, Audio Lock, One-Take, Deblur, Krea2 Enhance 샘플러·GGUF, LTX 2.5, ITDA, Vertex. ACE-Step은 샘플러를 `euler` 등으로 바꿔야 합니다.
+- 모델은 이름을 적지 않고, RunningHub 모드에서 모델 칸마다 있는 **🔎 RunningHub** 버튼으로 RunningHub 라이브러리에서 고릅니다. RunningHub에 없는 모델이면 보내기 전에 멈춥니다.
+- RunningHub 대상이 아님: LTX 2.5, ITDA, Vertex. RunningHub에서 안 되는 옵션은 비활성화되고, 이 PC에서 통째로 할 수 있는 작업은 "로컬" 점이 표시되며 그 작업만 로컬로 실행됩니다. 에셋 라이브러리 참조는 지원합니다. ACE-Step은 샘플러를 `euler` 등으로 바꿔야 합니다.
 - 설치된 PC에도 ComfyUI는 켜져 있어야 합니다(GPU는 생성에 쓰지 않음). 모델 선택 목록은 PC의 파일을 읽습니다.
 
 ## 이 폴더의 파일
