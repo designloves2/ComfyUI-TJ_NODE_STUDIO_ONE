@@ -1574,18 +1574,21 @@ export function buildFaceRefineGraph(state, avail, opts = {}) {
   // not repeat the detection pass. Ranking-rule modes (largest_face etc.) skip this node
   // entirely — the tracker does its own detection using `select` directly.
   let imagesLink, audioLink, facePickLink = null;
+  // range to refine (both loaders trim the audio with it); the result is that range only
+  const skip = Math.max(0, Math.round((state.frStart || 0) * FPS));
+  const cap = Math.max(0, Math.round((state.frLength || 0) * FPS));
   if (isManual && has(avail, "H3FaceSelect")) {
     g[FR.select] = { class_type: "H3FaceSelect", inputs: {
       video: sourceFile, detector: state.faceDetector, confidence: state.frConfidence ?? 0.35,
       select: "manual", select_index: 0, confirmed_pick: confirmedPick || "",
       cut_detection: cutMode, cut_threshold: state.frCutThreshold ?? 3.0,
-      skip_first_frames: 0, frame_load_cap: 0, select_every_nth: 1,
+      skip_first_frames: skip, frame_load_cap: cap, select_every_nth: 1,
     }};
     imagesLink = [FR.select, 0]; audioLink = [FR.select, 1]; facePickLink = [FR.select, 2];
   } else {
     g[FR.load] = { class_type: "VHS_LoadVideo", inputs: {
-      video: sourceFile, force_rate: 0, custom_width: 0, custom_height: 0,
-      frame_load_cap: 0, skip_first_frames: 0, select_every_nth: 1, format: "AnimateDiff",
+      video: sourceFile, force_rate: skip || cap ? FPS : 0, custom_width: 0, custom_height: 0,
+      frame_load_cap: cap, skip_first_frames: skip, select_every_nth: 1, format: "AnimateDiff",
     }};
     imagesLink = [FR.load, 0]; audioLink = [FR.load, 2];
   }

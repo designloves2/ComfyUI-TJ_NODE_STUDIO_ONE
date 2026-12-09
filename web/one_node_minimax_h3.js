@@ -65,7 +65,7 @@ import { reflib } from "./shared/reflib_api.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
 import { normalizeRefMod, refModAvailable, refModNames, listRefMods, tokensOf, REFMOD_MAX_SLOTS, REFMOD_REPO } from "./minimax/refmod.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
-import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, rhBusy, RH_LOCAL, RH_NA, rhGpu, rhSetGpu } from "./minimax/runninghub.js";
+import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, rhBusy, RH_LOCAL, RH_NA, rhGpu, rhSetGpu, rhCoins, rhLabel } from "./minimax/runninghub.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
 import { resolvePipeOverrides, applyOverridesTemp } from "./shared/promptdb_pipe.js";
@@ -2609,6 +2609,7 @@ app.registerExtension({
       // Manual Select pick (those shots no longer describe this clip — see
       // SPEC_MINIMAX_H3_FACE_REFINE.md §6-B).
       function setFrSource(inputFilename, kind, item) {
+        state.frStart = 0; state.frLength = 0;   // a new clip starts with the whole range
         state.frSource = inputFilename; state.frSourceKind = kind;
         state.frConfirmedPick = ""; state.frChainPicks = [];   // a different video/skip/cap invalidates any prior pick
         let m = (item && item.meta) || {};
@@ -3179,7 +3180,8 @@ app.registerExtension({
             video: state.frSource, detector: state.faceDetector, confidence: state.frConfidence ?? 0.35,
             cut_detection: state.frCutDetection ? "auto (pyscenedetect)" : "none",
             cut_threshold: state.frCutThreshold ?? 3.0,
-            skip_first_frames: 0, frame_load_cap: scanFrameCap, select_every_nth: 1,
+            skip_first_frames: Math.round((state.frStart || 0) * FPS), select_every_nth: 1,
+            frame_load_cap: Math.min(...[scanFrameCap, Math.round((state.frLength || 0) * FPS)].filter(Boolean), 100000) % 100000,
             // Numbering MUST match H3FaceSelect's own numbering at render time, or a pick
             // here refines a different face there. picker_api.py defaults `select` to
             // "largest_face" (ranks boxes by size) when it's left out — but H3FaceSelect's
@@ -3426,6 +3428,12 @@ app.registerExtension({
         galBtn.style.flex = "1"; upBtn.style.flex = "1";
         srcKids.push(el("div", { style: { display: "flex", gap: "8px" } }, [galBtn, upBtn]));
         srcKids.push(fileInp);
+        // range to refine; a new range invalidates faces picked on the old one
+        const setRange = (key, v) => { state[key] = Math.max(0, v || 0); state.frConfirmedPick = ""; state.frChainPicks = []; persist(); renderLeft(); };
+        srcKids.push(row([
+          col([label("Start (sec)"), numberField(state.frStart || 0, v => setRange("frStart", v), 0.5)]),
+          col([label("Length (sec, 0 = all)"), numberField(state.frLength || 0, v => setRange("frLength", v), 0.5)]),
+        ]));
         srcKids.push(el("div", {
           text: "Tracks the face per frame, crops it to fill a canvas, re-renders it through H3, "
               + "then stitches it back onto the original frames.",
@@ -6527,7 +6535,7 @@ app.registerExtension({
       imgPreviewBtn.addEventListener("click", () => runImageGen({ final: false }));
       seedGenWrap.appendChild(imgPreviewBtn);
       // Where Generate runs, always visible above the button (video modes and Image Generator T2I / R2I can use RunningHub).
-      const rhCapable = () => ["t2v", "firstlast", "reference"].includes(state.generationMode)
+      const rhCapable = () => ["t2v", "firstlast", "reference", "facerefine"].includes(state.generationMode)
         || (state.generationMode === "imagegen" && state.imageGenMode !== "charsheet")
         || (state.generationMode === "postprocess" && !(state.ppUpscaleOn && ["ltx", "h3lat"].includes(state.upscaleMode)));
       const backendLine = el("div", { style: { fontSize: "11px", fontWeight: "700", textAlign: "center",
@@ -6545,7 +6553,8 @@ app.registerExtension({
         if (!!ctx.rhNow !== !!rh) { ctx.rhNow = !!rh; renderLeft(); }
         const canToggle = rhCapable();
         const here = rh && ctx.rhWhy;
-        backendLine.textContent = (here ? "🖥 이번 생성은 로컬 GPU (RunningHub 불가 항목 포함)" : rh ? "☁ 백엔드: RunningHub (포인트 차감)" : "🖥 백엔드: 로컬 GPU") + (canToggle ? "  ⇄" : "");
+        backendLine.textContent = (here ? "🖥 이번 생성은 로컬 GPU (RunningHub 불가 항목 포함)" : rh ? rhLabel() : "🖥 백엔드: 로컬 GPU") + (canToggle ? "  ⇄" : "");
+        if (rh && !here) rhCoins().then(n => { if (n != null && backendLine.textContent.startsWith("☁")) backendLine.textContent = rhLabel() + "  ⇄"; });
         backendLine.style.cursor = canToggle ? "pointer" : "default";
         backendLine.title = here ? ctx.rhWhy : canToggle ? "클릭하면 로컬 GPU ↔ RunningHub 전환" : "이 모드는 로컬 GPU에서만 실행됩니다";
         backendLine.style.background = rh ? "#c96a00" : "transparent";
@@ -6563,6 +6572,7 @@ app.registerExtension({
         await rhSetEnabled(!c.enabled);
       });
       window.addEventListener("tj-rh-changed", showBackend);
+      window.addEventListener("tj-rh-coins", () => { if (backendLine.textContent.startsWith("☁")) backendLine.textContent = rhLabel() + "  ⇄"; });
       ctx.paintBackend = showBackend;
       // the "this job runs locally" note ends with the job
       queueMicrotask(() => [genBtn, ppGenBtn].forEach(b => new MutationObserver(() => {
@@ -7167,13 +7177,18 @@ app.registerExtension({
                   chain ? `pass ${i + 1}/${chain.length}${m ? " — " + m : ""}` : m);
               };
 
-              const built = buildFaceRefineGraph(rs, ctx.availability, {
+              // later passes read the previous pass's output, which is already cut to the range
+              const built = buildFaceRefineGraph(i ? { ...rs, frStart: 0, frLength: 0 } : rs, ctx.availability, {
                 nodeId: self.id, sourceFile, promptText: rs.frPrompt, seed: rs.seed,
                 refImages: rs.refImages,
                 confirmedPickOverride: steps[i] != null ? String(steps[i]) : undefined,
               });
               lastMeta = built.meta;
-              const r = await queuePrompt(built.graph, { onProgress: prog, samplerNode: "MM:sampler" });
+              let r;
+              if ((await rhConfig()).enabled && await onRh(built.graph)) {
+                rhReset();
+                r = await rhRun(built.graph, { onStatus: (t) => setStatus(`Face Refine${passLabel} · ${t}`) });
+              } else r = await queuePrompt(built.graph, { onProgress: prog, samplerNode: "MM:sampler" });
               out = firstOutput(r.byNode, "FR:save");
               if (!out) throw new Error(`Face Refine${passLabel} produced no output.`);
 
@@ -7210,6 +7225,19 @@ app.registerExtension({
           };
           try { await reconcileGeometry?.(clipMeta, out); } catch {}
           saveMeta(out.filename, out.subfolder || "", clipMeta);
+
+          // a refined range goes back into the whole clip; both files stay in the gallery
+          if (rs.frStart || rs.frLength) {
+            setStatus("Face Refine · putting the range back into the clip…");
+            const res = await fetch("/minimax_h3_one/splice", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ source: rs.frSource, clip: out, fps: FPS,
+                start_frame: Math.round((rs.frStart || 0) * FPS), frames: Math.round((rs.frLength || 0) * FPS) }) }).then(r => r.json());
+            if (!res.ok) showPopup(`The refined range is saved, but joining it back failed: ${res.error}`, true);
+            else if (!res.skipped) {
+              out = { filename: res.filename, subfolder: res.subfolder, type: "output" };
+              saveMeta(out.filename, out.subfolder, { ...clipMeta, range: { start: rs.frStart || 0, length: rs.frLength || 0 } });
+            }
+          }
 
           const url = `/view?filename=${encodeURIComponent(out.filename)}&subfolder=${encodeURIComponent(out.subfolder || "")}&type=output`;
           lastResultURL = url;

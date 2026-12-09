@@ -4441,6 +4441,51 @@ async def _run_ffmpeg(cmd, timeout):
 _X264_IOS = ["-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "5.1"]
 
 
+@PromptServer.instance.routes.post("/minimax_h3_one/splice")
+async def mmh3_splice(request):
+    """Put a refined range back into its source: source[:start] + clip + source[start+frames:], with the source's audio.
+    Body: {source (input file), clip: {filename, subfolder}, start_frame, frames (0 = to the end), fps}"""
+    try:
+        data = await request.json()
+        ffmpeg, ffprobe = _ffmpeg_exe(), _ffprobe_exe()
+        clip = data.get("clip") or {}
+        src = _safe_resolve_path(folder_paths.get_input_directory(), "", data.get("source") or "")
+        part = _safe_resolve_output_path(_get_output_dir(), clip.get("subfolder", "") or "", clip.get("filename", "") or "")
+        if not (ffmpeg and ffprobe and src and os.path.isfile(src) and part and os.path.isfile(part)):
+            return web.json_response({"ok": False, "error": "ffmpeg or a video file is missing"}, status=400)
+        fps = int(data.get("fps") or 24)
+        start, frames = max(0, int(data.get("start_frame") or 0)), max(0, int(data.get("frames") or 0))
+        info = json.loads((await _run_ffmpeg_probe([ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", src])))
+        total = round(float(info["format"]["duration"]) * fps)
+        tail = frames > 0 and start + frames < total
+        if not start and not tail:
+            return web.json_response({"ok": True, "skipped": True})
+        chains, labels = [], []
+        if start:
+            chains.append(f"[0:v]fps={fps},trim=end_frame={start},setpts=PTS-STARTPTS,setsar=1[a]"); labels.append("[a]")
+        chains.append(f"[1:v]fps={fps},setpts=PTS-STARTPTS,setsar=1[b]"); labels.append("[b]")
+        if tail:
+            chains.append(f"[0:v]fps={fps},trim=start_frame={start + frames},setpts=PTS-STARTPTS,setsar=1[c]"); labels.append("[c]")
+        chains.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[v]")
+        audio = any(s.get("codec_type") == "audio" for s in info.get("streams", []))
+        if audio:
+            chains.append("[0:a]anull[au]")
+        name = os.path.splitext(os.path.basename(part))[0] + "_full.mp4"
+        cmd = [ffmpeg, "-y", "-i", src, "-i", part, "-filter_complex", ";".join(chains), "-map", "[v]"]
+        cmd += (["-map", "[au]", "-c:a", "aac", "-b:a", "192k"] if audio else []) + _X264_IOS + [os.path.join(os.path.dirname(part), name)]
+        proc = await _run_ffmpeg(cmd, 900)
+        if proc.returncode != 0:
+            return web.json_response({"ok": False, "error": (proc.stderr or "")[-400:]}, status=500)
+        return web.json_response({"ok": True, "filename": name, "subfolder": clip.get("subfolder", "") or ""})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+async def _run_ffmpeg_probe(cmd):
+    loop = asyncio.get_running_loop()
+    return (await loop.run_in_executor(None, lambda: subprocess.run(cmd, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL))).stdout
+
+
 @PromptServer.instance.routes.post("/minimax_h3_one/stitch")
 async def mmh3_stitch(request):
     """Concatenate the per-clip video files into one file (stream copy, no re-encode).

@@ -1331,6 +1331,8 @@ export function defaultState(saved) {
     // same as Reference mode), not a separate model set like LTX Upscale.
     frSource:     saved.frSource     || "",       // source video filename (gallery pick or upload)
     frSourceKind: saved.frSourceKind || "gallery", // "gallery" | "upload"
+    frStart:      saved.frStart      || 0,        // range to refine, seconds
+    frLength:     saved.frLength     || 0,        // 0 = to the end
     frSourceMeta: saved.frSourceMeta || null,      // { w, h, fps, frames, duration }
     frPrompt:     saved.frPrompt     || "",        // conditioning prompt (MiniMaxH3ReferenceToVideo)
     // H3FaceTrackCrop / H3FaceSelect params

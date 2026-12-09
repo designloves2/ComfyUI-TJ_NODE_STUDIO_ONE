@@ -1,6 +1,6 @@
 // Image nodes: run Generate on RunningHub instead of the local GPU. On/off is kept per node;
 // the API key and workflow ID are the shared ones (entered in any node's settings).
-import { rhConfig, rhRun, rhLocalReason } from "../minimax/runninghub.js";
+import { rhConfig, rhRun, rhLocalReason, rhCoins, rhLabel } from "../minimax/runninghub.js";
 import { KNOWN_NAMES } from "./rh_models.js";
 
 // Local file name -> the name the same model has on RunningHub, typed by the user when a run is refused.
@@ -63,8 +63,11 @@ export function rhSwitch(nodeKey, popup) {
   const isOn = () => localStorage.getItem(store) === "1";
   const line = document.createElement("div");
   line.style.cssText = "cursor:pointer;font-size:11px;text-align:center;padding:2px;user-select:none;";
+  const coins = () => { if (line.textContent.startsWith("☁")) line.textContent = rhLabel() + " ⇄"; };
+  window.addEventListener("tj-rh-coins", coins);
   const paint = () => {
-    line.textContent = isOn() ? "☁ 백엔드: RunningHub (포인트 차감) ⇄" : "🖥 백엔드: 로컬 GPU ⇄";
+    if (isOn()) rhCoins().then(coins);
+    line.textContent = isOn() ? rhLabel() + " ⇄" : "🖥 백엔드: 로컬 GPU ⇄";
     line.style.color = isOn() ? "#ffb347" : "#9aa0a6";
   };
   line.onclick = async () => {
@@ -115,7 +118,7 @@ export function createRhImage(nodeKey, { previewBox, genBtn, stopBtn, popup }) {
   async function use(graph) {
     if (!isOn()) return false;
     const why = await rhLocalReason(graph);
-    line.textContent = why ? "🖥 이번 생성은 로컬 GPU (RunningHub 불가 항목 포함) ⇄" : "☁ 백엔드: RunningHub (포인트 차감) ⇄";
+    line.textContent = why ? "🖥 이번 생성은 로컬 GPU (RunningHub 불가 항목 포함) ⇄" : rhLabel() + " ⇄";
     line.title = why;
     return !why;
   }

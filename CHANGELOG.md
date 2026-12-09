@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## v1.79.0
+
+- **Face Refine on RunningHub.** With the backend switched to RunningHub, Face Refine runs there with no local ComfyUI needed: the video is uploaded, a face is picked, and the audio lock step is left out so the source audio is saved as is. Tested with a real render (3 people, middle face only). Restart ComfyUI.
+- **Face Refine range.** Start and Length (seconds) refine only that part; the result is joined back into the whole clip with the original audio, and both files stay in the gallery (`/minimax_h3_one/splice`). Restart ComfyUI.
+- **RunningHub points and account.** The backend line shows the remaining points and the account type, updated while a job runs and after it ends (`/tj_studio_one/runninghub/account`). Restart ComfyUI.
+- **RunningHub money notices.** Below 1000 points, or when a job is refused for balance (416) or membership (801, 436), a popup links to the recharge or subscription page. Other error codes are shown as they are. Restart ComfyUI.
+
 ## v1.78.0
 
 - **Asset tab in the image nodes.** All image nodes have an Asset tab that shows image assets only. Refresh the page.

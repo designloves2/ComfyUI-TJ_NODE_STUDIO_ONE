@@ -22,6 +22,65 @@ export const rhSetEnabled = async (enabled) => {
 export const rhLocalReason = (graph) => call("check", { graph }).then((r) => r.local || "").catch(() => "");
 
 /** H3's own GPU pick: "" = 24GB (default), "plus" = 48GB. No other node can ask for 48GB. */
+// ── money notices: low or empty balance -> recharge page; no membership -> subscribe page ────────────────────────
+const LOW_POINTS = 1000;
+const RECHARGE_URL = "https://www.runninghub.ai/ko/vip-rights/9";
+const SUBSCRIBE_URL = "https://www.runninghub.ai/ko/vip-rights/2?defaultPlan=year_top&trackSource=nav_pricing";
+const PAGES = {
+  low: ["RunningHub 포인트가 부족합니다", "포인트 충전하기", RECHARGE_URL],
+  sub: ["RunningHub 구독이 필요합니다", "구독 페이지 열기", SUBSCRIBE_URL],
+};
+let notice = null;
+const warned = new Set();   // each automatic warning once per page; a failed job always shows it
+function payNotice(kind, text) {
+  const [title, action, url] = PAGES[kind];
+  notice?.remove();
+  const btn = (label, bg, onclick) => el("button", { type: "button", text: label, onclick, style: {
+    padding: "9px 16px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "700", fontSize: "13px", background: bg, color: "#fff" } });
+  notice = el("div", { style: { position: "fixed", inset: "0", zIndex: "100000", background: "rgba(0,0,0,0.6)", display: "flex",
+    alignItems: "center", justifyContent: "center" } }, [
+    el("div", { style: { background: "#1e1f22", color: "#fff", border: "1px solid #c96a00", borderRadius: "12px", padding: "22px",
+      width: "min(380px, 90vw)", display: "flex", flexDirection: "column", gap: "12px", textAlign: "center" } }, [
+      el("div", { text: "⚠ " + title, style: { fontSize: "16px", fontWeight: "700" } }),
+      el("div", { text, style: { fontSize: "13px", lineHeight: "1.6", whiteSpace: "pre-line" } }),
+      el("div", { style: { display: "flex", gap: "8px", justifyContent: "center" } }, [
+        btn(action, "#c96a00", () => { window.open(url, "_blank", "noopener"); notice.remove(); }),
+        btn("닫기", "#444", () => notice.remove())]),
+    ])]);
+  document.body.appendChild(notice);
+}
+const NEED_SUB = /\b(801|436)\b|APIKEY_UNSUPPORTED_FREE_USER|TASK_USER_EXCLAPI_REQUIRED/;
+const NO_MONEY = /\b416\b|NOT_ENOUGH_WALLET/;
+const SUB_TEXT = "API 사용은 유료 구독 계정에서만 됩니다.\n구독한 뒤 다시 생성하세요.";
+/** a failed job: show the matching page and say it in words; other errors pass through */
+function payError(error) {
+  if (NEED_SUB.test(error)) { payNotice("sub", SUB_TEXT); return "RunningHub 구독이 필요합니다"; }
+  if (NO_MONEY.test(error)) { payNotice("low", "잔액이 모자라 작업이 접수되지 않았습니다.\n충전한 뒤 다시 생성하세요."); return "RunningHub 포인트가 부족합니다"; }
+  return error;
+}
+function checkAccount(r) {
+  if (!r.ok) {
+    if (NEED_SUB.test(r.error || "") && !warned.has("sub")) { warned.add("sub"); payNotice("sub", SUB_TEXT); }
+    return lastCoins;
+  }
+  lastCoins = r.coins;
+  lastType = r.type || "";
+  if (r.coins != null && Number(r.coins) < LOW_POINTS && !warned.has("low")) {
+    warned.add("low");
+    payNotice("low", `남은 포인트가 ${r.coins}P입니다 (${LOW_POINTS}P 미만).`);
+  }
+  return lastCoins;
+}
+
+// remaining points: asked at most every 20 seconds, and again while a task runs and right after it ("tj-rh-coins")
+let coinsAt = 0, coins = null, lastCoins = null, lastType = "";
+export const rhCoins = () => {
+  if (Date.now() - coinsAt > 20000) { coinsAt = Date.now(); coins = call("account").then(checkAccount).catch(() => lastCoins); }
+  return coins;
+};
+export const rhLabel = () => "☁ 백엔드: RunningHub" + (lastType ? ` · 계정 ${lastType}` : "")
+  + (lastCoins == null ? " (포인트 차감)" : ` · 남은 ${lastCoins}P${Number(lastCoins) < LOW_POINTS ? " ⚠ 충전 필요" : ""}`);
+const freshCoins = () => { coinsAt = 0; rhCoins().then(() => window.dispatchEvent(new Event("tj-rh-coins"))); };
 export const rhGpu = () => localStorage.getItem("tj_rh_h3_gpu") || "";
 export const rhSetGpu = (v) => localStorage.setItem("tj_rh_h3_gpu", v);
 
@@ -141,7 +200,7 @@ async function runTask(graph, { onStatus, job: own, gpu }) {
     await new Promise((res) => setTimeout(res, 10000));
     job = await call("submit", body);
   }
-  if (!job.ok) throw new Error(job.error || "RunningHub submit failed");
+  if (!job.ok) throw new Error(payError(job.error || "RunningHub submit failed"));
   const id = job.taskId;
   keep(id, { ids: job.ids, prefixes: job.prefixes, at: Date.now(), beat: Date.now() });
   mine.add(id);
@@ -153,10 +212,11 @@ async function runTask(graph, { onStatus, job: own, gpu }) {
     while (true) {
       if (stopped()) { await cancelTask(id); throw new Error("cancelled"); }
       keep(id, { beat: Date.now() });
+      freshCoins();
       const r = await call("poll", { taskId: job.taskId, ids: job.ids, prefixes: job.prefixes })
         .catch((e) => ({ ok: false, error: e.message }));
       if (!r.ok) { if (++errors > 5) { await cancelTask(id); throw new Error(r.error || "RunningHub poll failed"); } }
-      else if (r.state === "FAILED") { keep(id, null); throw new Error(`RunningHub: ${r.error || "task failed"}`); }
+      else if (r.state === "FAILED") { keep(id, null); throw new Error(`RunningHub: ${payError(r.error || "task failed")}`); }
       else if (r.code === 807 && ++gone > 2) { keep(id, null); throw new Error("RunningHub에서 취소됐거나 만료된 작업입니다"); }
       else if (r.state === "SUCCESS") {
         keep(id, null);
@@ -168,7 +228,10 @@ async function runTask(graph, { onStatus, job: own, gpu }) {
       onStatus?.(`RunningHub · ${r.state === "RUNNING" ? "생성 중입니다" : "대기 중입니다"} ${clock()}`);
       await new Promise((res) => setTimeout(res, 5000));
     }
-  } finally { running.delete(id); mine.delete(id); }
+  } finally {
+    running.delete(id); mine.delete(id);
+    freshCoins(); setTimeout(freshCoins, 8000);   // the charge can land a few seconds after the result
+  }
 }
 
 /** Settings block. The key is write-only: the server only says whether one is stored. The values are shared by every
@@ -201,6 +264,8 @@ export function rhSettingsRow({ shared = false } = {}) {
     key, wf,
     el("label", { style: { display: "flex", gap: "6px", alignItems: "center" } }, [stitch, el("span", { text: "여러 클립은 끝나면 프롬프트 순서대로 자동 스티치" })]),
     note);
+  const link = (label, url) => el("a", { href: url, target: "_blank", rel: "noopener", text: label, style: { color: "#ffb347" } });
+  box.append(el("div", { style: { display: "flex", gap: "12px" } }, [link("포인트 충전", RECHARGE_URL), link("구독", SUBSCRIBE_URL)]));
   rhConfig().then(show);
   return box;
 }

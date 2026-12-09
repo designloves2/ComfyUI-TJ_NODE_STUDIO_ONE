@@ -21,7 +21,7 @@ from server import PromptServer
 HOST = "https://www.runninghub.ai"
 CONFIG = os.path.join(os.path.dirname(os.path.realpath(__file__)), "config_runninghub.json")
 MODEL_EXT = (".safetensors", ".pth", ".pt", ".gguf", ".ckpt")
-FILE_INPUTS = {"LoadImage": "image", "LoadAudio": "audio", "VHS_LoadVideo": "video"}
+FILE_INPUTS = {"LoadImage": "image", "LoadAudio": "audio", "VHS_LoadVideo": "video", "H3FaceSelect": "video"}
 # helper nodes that can be taken out of the graph: class -> the input that passes straight through
 # H3MemoryOptimization only saves VRAM and RunningHub does not have it
 PASS_THROUGH = {"TJ_FreeTextEncoderVRAM": "trigger", "ModelPreviewOverrideKJ": "model", "H3MemoryOptimization": "model"}
@@ -196,6 +196,17 @@ def adapt_graph(graph):
                 if isinstance(v, list) and len(v) == 2 and v[0] == nid:
                     other["inputs"][k] = source
     _post_nodes(g)
+    # Face Refine: RunningHub has no audio lock. The latent passes straight through and the source's own audio is saved.
+    if any(n["class_type"] == "H3FaceStitch" for n in g.values()):
+        for nid, node in list(g.items()):
+            if node["class_type"] != "TJ_H3_AudioLock":
+                continue
+            sources = (node["inputs"]["av_latent"], node["inputs"]["audio"])   # outputs 0 and 1
+            del g[nid]
+            for other in g.values():
+                for k, v in other["inputs"].items():
+                    if isinstance(v, list) and len(v) == 2 and v[0] == nid:
+                        other["inputs"][k] = sources[v[1]]
     # Enhanced KSampler (TJ) for Krea 2 = the original enhancer it was ported from + a plain KSampler
     for nid, node in list(g.items()):
         inputs = node["inputs"]
@@ -413,6 +424,21 @@ async def rh_poll(request):
                 by_node.setdefault(node, {}).setdefault("gifs" if ext == "mp4" else "audio" if ext in ("flac", "mp3", "opus", "wav") else "images", []).append(
                     {"filename": name, "subfolder": subfolder, "type": "output"})
         return web.json_response({"ok": True, "state": "SUCCESS", "byNode": by_node, "cost": cost})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
+
+
+@PromptServer.instance.routes.get("/tj_studio_one/runninghub/account")
+async def rh_account(request):
+    key = _load().get("apiKey")
+    if not key:
+        return web.json_response({"ok": False})
+    try:
+        async with _session(key, 30) as s:
+            res = await _post(s, "/uc/openapi/accountStatus", json={"apikey": key})
+        data = res.get("data") or {}
+        return web.json_response({"ok": res.get("code") == 0, "coins": data.get("remainPoint", data.get("remainCoins")), "type": data.get("apiType"),
+                                  "error": "%s %s" % (res.get("code"), res.get("msg"))})
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)})
 
