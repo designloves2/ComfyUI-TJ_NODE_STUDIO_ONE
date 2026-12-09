@@ -5074,6 +5074,7 @@ def _run_outputs(info):
 
 
 class Flux2KleinOneTJNode:
+    DEPRECATED = True   # hidden from the node list: Image Studio ONE (TJ) hosts this model; old workflows still load
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -5120,6 +5121,7 @@ class Flux2KleinOneTJNode:
 
 
 class Krea2OneTJNode:
+    DEPRECATED = True   # hidden from the node list: Image Studio ONE (TJ) hosts this model; old workflows still load
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -5166,6 +5168,7 @@ class Krea2OneTJNode:
 
 
 class ZImageTurboOneNode:
+    DEPRECATED = True   # hidden from the node list: Image Studio ONE (TJ) hosts this model; old workflows still load
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -5212,6 +5215,7 @@ class ZImageTurboOneNode:
 
 
 class QwenImageEdit2511OneTJNode:
+    DEPRECATED = True   # hidden from the node list: Image Studio ONE (TJ) hosts this model; old workflows still load
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -5258,6 +5262,7 @@ class QwenImageEdit2511OneTJNode:
 
 
 class QwenImage21OneTJNode:
+    DEPRECATED = True   # hidden from the node list: Image Studio ONE (TJ) hosts this model; old workflows still load
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -5304,6 +5309,7 @@ class QwenImage21OneTJNode:
 
 
 class SDXLOneTJNode:
+    DEPRECATED = True   # hidden from the node list: Image Studio ONE (TJ) hosts this model; old workflows still load
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -5420,6 +5426,7 @@ class TJStudioOneTextOutput:
 
 
 class AnimaOneTJNode:
+    DEPRECATED = True   # hidden from the node list: Image Studio ONE (TJ) hosts this model; old workflows still load
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -5466,6 +5473,7 @@ class AnimaOneTJNode:
 
 
 class MossImageOneTJNode:
+    DEPRECATED = True   # hidden from the node list: Image Studio ONE (TJ) hosts this model; old workflows still load
     @classmethod
     def INPUT_TYPES(cls):
         return {

@@ -4,7 +4,7 @@
 # TJ NODE STUDIO ONE (통합 패키지)
 # TJ NODE STUDIO ONE (Integrated Package)
 
-![TJ NODE STUDIO ONE - 11 nodes / 13 models](docs/11nodes.png)
+![TJ NODE STUDIO ONE - 6 nodes: Image Studio ONE · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image](docs/six-nodes.png)
 
 > **ComfyUI 올인원 생성 UI 패키지** — Z-Image ONE STUDIO, Flux.2 Klein ONE STUDIO, Qwen Image Edit 2511 ONE STUDIO, **Qwen Image 2.1 ONE STUDIO**, Krea 2 ONE STUDIO, **SDXL ONE STUDIO**, Minimax H3 ONE STUDIO, **Anima ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO** 열 가지 노드를 단일 패키지로 제공합니다.  
 > **ComfyUI all-in-one generation UI package** — Z-Image ONE STUDIO, Flux.2 Klein ONE STUDIO, Qwen Image Edit 2511 ONE STUDIO, **Qwen Image 2.1 ONE STUDIO**, Krea 2 ONE STUDIO, **SDXL ONE STUDIO**, Minimax H3 ONE STUDIO, **Anima ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO** — ten nodes in a single package.
@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **이미지 노드 8개가 "Image Studio ONE (TJ)" 하나로 통합되었습니다.** 위쪽 탭으로 Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein을 바꿔 쓰며, 모델별 설정·LLM·번역·갤러리·Reuse는 그대로입니다. 새로 생긴 것: **🖼 Gallery의 "All" 탭**(8개 모델 그림을 시간순으로 한곳에, 클릭하면 해당 모델 탭에서 열림), **➡ Send to**(모델 드롭다운 + 기능 드롭다운 + Send로 모든 모델의 모든 모드로 전송), 미리보기 아래 **크기 조절 핸들**, 노드 전용 **Node Skin**. 기존 단일 이미지 노드는 노드 목록에서 숨겨졌고(기존 워크플로는 그대로 열립니다), 목록에는 Image Studio ONE만 나옵니다. H3·LTX·MusicMaker·ITDA는 그대로입니다. (v1.87.0~v1.88.0, ComfyUI 재시작). ⚙ Settings는 `[모델 8개] LLM · Translation · OUTPUT · NODE SKIN` 탭 한 줄로 바로 열립니다.
+>
+> 🆕 **The 8 image nodes are now one: "Image Studio ONE (TJ)".** Switch between Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein with the tabs on top; each model keeps its own settings, LLM, translation, gallery and Reuse. New: the **"All" tab in 🖼 Gallery** (every model's pictures in one list, a click opens it on the right model tab), **➡ Send to** (model dropdown + function dropdown + Send, to any mode of any model), a **preview resize handle**, and a node-specific **Node Skin**. The old single image nodes are hidden from the node list (existing workflows still open); only Image Studio ONE shows up. H3, LTX, MusicMaker and ITDA are unchanged. (v1.87.0–v1.88.0, restart ComfyUI). ⚙ Settings opens directly as one tab strip: `[8 models] LLM · Translation · OUTPUT · NODE SKIN`.
+>
 > 🆕 **RefMod를 갤러리·플레이리스트나 내 PC 파일에서 바로 등록.** 에셋에 먼저 넣지 않아도 됩니다.
 >
 > 🆕 **Register a RefMod straight from a gallery / playlist or from disk.** No need to add the files to the asset library first.
@@ -261,6 +265,7 @@ Setup guide (upload a workflow, find its ID): [workflows/runninghub/README.md](w
 
 | 노드 이름<br><sub>Node Name</sub>| 대상 모델<br><sub>Target Model</sub>| 지원 모드<br><sub>Supported Modes</sub>|
 |---|---|---|
+| **Image Studio ONE (TJ)** 🆕 | 이미지 모델 8종을 탭으로 통합: Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein<br><sub>All 8 image models in one tabbed node</sub>| 모델별 모든 모드 · 통합 갤러리(All) · Send to · Node Skin (아래 모델별 상세는 각 모델 섹션 참고) |
 | **Z-Image ONE STUDIO (TJ)** | Z-Image Turbo (flow-matching) | T2I · I2I · Inpaint · Outpaint · RE-BG · ControlNet · Face Redraw · **Upscale** |
 | **Flux.2 Klein ONE STUDIO (TJ)** | Flux.2-Klein (9B / 4B) | T2I · I2I · Edit · **Inpaint · Outpaint** · Faceswap · **Upscale** |
 | **Qwen Image Edit 2511 ONE STUDIO (TJ)** | Qwen2.5-VL 기반 Image Edit 모델<br><sub>Qwen2.5-VL based Image Edit model</sub>| T2I · I2I · Edit(최대 3장) · Inpaint · **Outpaint** · Faceswap · **Angle** · **Upscale**<br><sub>T2I · I2I · Edit(up to 3 images) · Inpaint · **Outpaint** · Faceswap · **Angle** · **Upscale**</sub>|

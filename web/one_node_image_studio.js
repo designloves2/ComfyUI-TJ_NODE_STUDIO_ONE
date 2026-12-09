@@ -311,42 +311,66 @@ app.registerExtension({
         g?.click();
         if (tabName) setTimeout(() => { [...pane.querySelectorAll("button")].find((x) => x.textContent.trim() === tabName && x.offsetParent !== null)?.click(); }, 60);
       };
-      const renderOv = () => {
-        ov.replaceChildren();
-        const head = mk("div", "display:flex;align-items:center;gap:8px;");
-        head.append(mk("div", `flex:1;font-size:14px;font-weight:700;color:#fff;`, "⚙ Settings — Image Studio ONE (TJ)"), ovBtn("✕", () => { ov.style.display = "none"; }));
-        const sec = (title, ...kids) => { const d = mk("div", `border:1px solid ${C.border};border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;background:${C.bg1};`); d.append(mk("div", `font-size:12px;font-weight:700;color:${BRAND};`, title), ...kids); return d; };
-        const cur = MODELS.find((m) => m.key === active);
-        const row1 = mk("div", "display:flex;gap:8px;flex-wrap:wrap;");
-        row1.append(ovBtn(`${cur.label} model settings (models, LoRA, options)`, () => openModelOverlay("Model")));
-        const row2 = mk("div", "display:flex;gap:8px;flex-wrap:wrap;");
-        row2.append(ovBtn("LLM settings (shared by every model)", () => openModelOverlay("LLM")), ovBtn("Translation settings (shared)", () => openModelOverlay("Translation")), ovBtn(`Node Skin — ${cur.label}`, () => openModelOverlay("Node Skin")), ovBtn("Node Skin — Image Studio ONE (this node)", () => { ov.style.display = "none"; window.tjStudioTheme?.open("image_studio"); }));
-        const outRows = mk("div", "display:grid;grid-template-columns:140px 1fr;gap:6px 10px;align-items:center;");
+      // "Output" tab inside every model's settings window: the save folder of all 8 models in one place
+      const buildOutput = (box) => {
+        for (const m of MODELS) mount(m);          // every model's Save Folder field has to exist to be listed
+        box.replaceChildren();
+        const rows = mk("div", "display:grid;grid-template-columns:140px 1fr;gap:6px 10px;align-items:center;");
         for (const g of GROUPS) {
-          outRows.append(mk("div", `grid-column:1/3;font-size:11px;color:${C.muted};margin-top:4px;`, g.title));
+          rows.append(mk("div", `grid-column:1/3;font-size:11px;color:${C.muted};margin-top:4px;`, g.title));
           for (const m of g.models) {
-            outRows.append(mk("div", `font-size:12px;color:${C.text};`, m.label));
+            rows.append(mk("div", `font-size:12px;color:${C.text};`, m.label));
             const inp = mk("input", `width:100%;box-sizing:border-box;background:${C.bg2};color:${C.text};border:1px solid ${C.border};border-radius:6px;padding:6px 8px;font-size:12px;font-family:inherit;`);
             inp.type = "text";
             const src = findSaveInput(m.key);
             if (src) { inp.value = src.value; inp.placeholder = src.placeholder; }
-            inp.addEventListener("input", () => {
-              const t = findSaveInput(m.key); if (!t) return;
-              t.value = inp.value; t.dispatchEvent(new Event("input", { bubbles: true }));
-            });
-            outRows.append(inp);
+            inp.addEventListener("input", () => { const t = findSaveInput(m.key); if (!t) return; t.value = inp.value; t.dispatchEvent(new Event("input", { bubbles: true })); });
+            rows.append(inp);
           }
         }
-        ov.append(head,
-          sec("Model — the model tabs above switch models; each keeps its own settings", row1),
-          sec("LLM · Translation · Node Skin — one setup, the same for every model", row2),
-          sec("Output — save folder inside ComfyUI/output/ for each model", outRows));
+        box.append(mk("div", `font-size:12px;color:${C.muted};`, "Save folder inside ComfyUI/output/ for each model"), rows);
       };
+      // ⚙ Settings: one window, tabs  [8 models] LLM · Translation · OUTPUT · NODE SKIN.  The model / LLM / Translation / Node Skin tabs drive that model's own settings window.
+      const SB_H = TAB_H;
+      const sbar = mk("div", `position:absolute;left:0;right:0;top:0;height:${SB_H}px;z-index:10001;display:none;align-items:center;gap:6px;padding:3px 8px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};overflow:hidden;`);
+      const outOv = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
+      root.append(sbar, outOv);
+      const sbtn = {};
+      const saveAllBtn = (key) => { const pane = panes[key]; return pane ? [...pane.querySelectorAll("button")].find((b) => b.offsetParent !== null && /Save All/.test(b.textContent)) : null; };
+      const innerOpen = (key) => !!saveAllBtn(key);
+      const innerClose = (key) => { const sa = saveAllBtn(key); if (sa) [...sa.parentElement.querySelectorAll("button")].filter((b) => b !== sa).pop()?.click(); };   // the ✕ / ✕ Close next to Save All
+      const innerTab = (key, name) => {
+        const pane = panes[key]; if (!pane) return;
+        if (!innerOpen(key)) [...pane.querySelectorAll("button")].find((x) => x.title === "Settings" || x.getAttribute("aria-label") === "Settings")?.click();
+        setTimeout(() => {
+          const tb = [...pane.querySelectorAll("button")].find((x) => x.textContent.trim() === name && [...x.parentElement.children].some((c) => c.textContent.trim() === "LLM"));
+          tb?.click();
+          const bar = tb?.parentElement; if (bar) bar.style.display = "none";      // the tabs are on the strip above instead
+        }, 80);
+      };
+      let sTab = "";
+      const paintS = () => { for (const [k, b] of Object.entries(sbtn)) { const on = k === sTab; b.style.cssText = `padding:4px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:${on ? 700 : 500};border:1px solid ${on ? BRAND : C.border};background:${on ? BRAND : C.bg2};color:${on ? "#fff" : C.text};flex-shrink:0;`; } };
+      const sPick = (k) => {
+        const prev = active;
+        const isModel = MODELS.some((m) => m.key === k);
+        if (isModel && k !== active) { innerClose(prev); node._isSelect(k); }
+        sTab = k; paintS();
+        if (k === "OUTPUT") { innerClose(active); buildOutput(outOv); outOv.style.display = "flex"; return; }
+        outOv.style.display = "none";
+        innerTab(active, isModel ? "Model" : k === "LLM" ? "LLM" : k === "TRANSLATION" ? "Translation" : "Node Skin");
+      };
+      for (const m of MODELS) { const b = mk("button", "", m.label); b.type = "button"; b.onclick = () => sPick(m.key); sbtn[m.key] = b; sbar.append(b); }
+      for (const [k, t] of [["LLM", "LLM"], ["TRANSLATION", "Translation"], ["OUTPUT", "OUTPUT"], ["NODE SKIN", "NODE SKIN"]]) { const b = mk("button", "", t); b.type = "button"; b.onclick = () => sPick(k); sbtn[k] = b; sbar.append(b); }
+      { const x = mk("button", `margin-left:auto;padding:4px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};flex-shrink:0;`, "✕"); x.type = "button"; x.title = "Close settings"; x.onclick = () => gear.onclick(); sbar.append(x); }
+      const closeSettings = () => { sbar.style.display = "none"; outOv.style.display = "none"; clearInterval(sTimer); };
+      let sTimer = 0;
       gear.onclick = () => {
-        if (ov.style.display !== "none") { ov.style.display = "none"; return; }
-        for (const m of MODELS) mount(m);          // every model's Save Folder field has to exist to be listed
-        for (const k of Object.keys(panes)) if (k !== active) panes[k].style.display = "none";
-        renderOv(); ov.style.display = "flex";
+        ov.style.display = "none"; menu.style.display = "none";
+        if (sbar.style.display !== "none") { innerClose(active); closeSettings(); return; }
+        sbar.style.display = "flex"; paintS();
+        sPick(active);
+        // the model's own Save All / ✕ Close closes everything
+        sTimer = setInterval(() => { if (outOv.style.display === "none" && !innerOpen(active)) closeSettings(); }, 400);
       };
       const paintTabs = () => {
         for (const m of MODELS) {
