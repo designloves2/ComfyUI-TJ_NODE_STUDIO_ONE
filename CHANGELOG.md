@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## v1.89.0
+
+- **Image Studio ONE: Asset is the first tab.** The per-model "Asset" pills are hidden; one **Asset** tab at the very front of the model tab strip shows the image Asset Library. Picking a model tab brings that model back exactly as it was (mode and settings kept). Reload only.
+- **Image Studio ONE: settings are cleaner.** Each model's own ⚙ button is hidden (the top ⚙ Settings opens that model's settings), and **Output: Preview / Save** is right-aligned again instead of sitting next to To Asset.
+- **README rewritten.** One "Image Studio ONE — Feature Details" chapter (all 8 models, Qwen 2.1 / Anima / Moss added), new LTX 2.5 and Vertex Image chapters, a final RunningHub backend guide, and a complete credits list for every model, LoRA, node pack and bundled library. New capture of the integrated node.
+
 ## v1.88.0
 
 - **Image Studio ONE: ⚙ Settings opens directly.** One tab strip `[8 models] LLM · Translation · OUTPUT · NODE SKIN`; no middle menu any more. Model / LLM / Translation / Node Skin tabs drive that model's own settings window (Save All, ✕ close it), OUTPUT lists the save folder of all 8 models. Reload only.
