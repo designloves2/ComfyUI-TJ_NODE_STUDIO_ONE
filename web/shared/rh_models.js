@@ -59,7 +59,26 @@ const knownNames = () => {
   try { Object.values(JSON.parse(localStorage.getItem("tj_rh_model_names") || "{}")).forEach(add); } catch {}
   return [...out.values()].sort((a, b) => a.localeCompare(b));
 };
-const put = (select, name) => {
+// Local and RunningHub keep their own model per setting: switching the backend swaps the remembered value back.
+const MEM = "tj_rh_model_mem";
+const memKey = (select) => {
+  const root = select.closest("[data-tj-node], [data-tj-theme]");
+  const all = [...root.querySelectorAll("select")].filter((x) => [...x.options].some((o) => FILE.test(o.value)));
+  return (root.dataset.tjNode || root.dataset.tjTheme) + ":" + all.indexOf(select);
+};
+const memGet = () => { try { return JSON.parse(localStorage.getItem(MEM) || "{}"); } catch { return {}; } };
+const memSet = (m) => { try { localStorage.setItem(MEM, JSON.stringify(m)); } catch {} };
+const remember = (select, mode, value) => { const m = memGet(), k = memKey(select); (m[k] = m[k] || {})[mode] = value; memSet(m); };
+const swapMode = (select, on) => {
+  const cur = on ? "rh" : "local", prev = select.dataset.tjMode;
+  select.dataset.tjMode = cur;
+  if (!prev || prev === cur) return;
+  remember(select, prev, select.value);
+  const want = (memGet()[memKey(select)] || {})[cur];
+  if (want && want !== select.value) put(select, want, true);
+};
+const put = (select, name, restoring) => {
+  if (!restoring) { const m = memGet()[memKey(select)] || {}; if (!m.local) remember(select, "local", select.value); }
   if (![...select.options].some((o) => o.value === name)) {
     const o = document.createElement("option"); o.value = name; o.text = name + " (RunningHub)"; select.add(o);
   }
@@ -145,6 +164,7 @@ function decorate() {
   for (const select of document.querySelectorAll("[data-tj-node] select, [data-tj-theme] select")) {
     const hasFiles = [...select.options].some((o) => FILE.test(o.value));
     const btn = select.nextElementSibling?.dataset?.tjRhSearch ? select.nextElementSibling : null;
+    if (hasFiles) swapMode(select, rhOnFor(select));
     const on = hasFiles && rhOnFor(select);
     if (on && !btn) {
       const b = mk("button", "margin-left:4px;padding:2px 6px;border:1px solid #c96a00;border-radius:6px;background:transparent;color:#ffb347;cursor:pointer;font-size:11px;", "🔎 RunningHub");

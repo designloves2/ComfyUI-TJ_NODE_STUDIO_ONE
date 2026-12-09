@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.80.2
+
+- **Local and RunningHub keep their own models.** A model picked from RunningHub no longer overwrites the local setting: switching the backend swaps each model setting back to what it was for that backend (remembered in `tj_rh_model_mem`). Reload only.
+
 ## v1.80.1
 
 - **Text encoder / VAE names RunningHub has.** In the RunningHub picker, type any file name and it is checked on RunningHub for free (`/tj_studio_one/runninghub/exists`) before it is used; known RunningHub names (`qwen3vl_4b_bf16`, `qwen3.5_9b_bf16`, `ae`) are listed. Restart ComfyUI.
