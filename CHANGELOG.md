@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.89.2
+
+- **Image Studio ONE: settings strip stays until its ✕.** Saving no longer closes the settings window or the strip; the model's window opens again after a save. The model's own ✕ next to Save is hidden (the strip's ✕ is the only close), and **Save All** is now **Save Current Setting** (it saves the model you are on).
+- **Unsaved-changes popup.** Closing the settings, switching to another model tab, or opening OUTPUT / NODE SKIN after an unsaved edit asks: *Save & continue* / *Continue without saving* / *Cancel*. Reload only.
+
 ## v1.89.1
 
 - **Image Studio ONE: NODE SKIN tab edits the node itself.** The tab in the ⚙ Settings strip used to open the Node Skin of the model you were on, so the node frame / title colour of Image Studio ONE never changed. It now edits the Image Studio ONE skin (frame, title, tabs); press Apply. Reload only.
