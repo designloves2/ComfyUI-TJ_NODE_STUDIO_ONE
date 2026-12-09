@@ -6,6 +6,7 @@
 import { app } from "../../scripts/app.js";
 import { C, BRAND } from "./krea2/core_krea2.js";
 import { mountAssetBrowser } from "./shared/reflib_browser.js";
+import { mountColorsPanel } from "./shared/ui_theme_dialog.js";
 import { restoreNodeState } from "./shared/node_state.js";
 import { labelPipeInput } from "./shared/promptdb_pipe.js";
 import { copyOutputToInput } from "./krea2/api_krea2.js";
@@ -350,7 +351,9 @@ app.registerExtension({
       const SB_H = TAB_H;
       const sbar = mk("div", `position:absolute;left:0;right:0;top:0;height:${SB_H}px;z-index:10001;display:none;align-items:center;gap:6px;padding:3px 8px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};overflow:hidden;`);
       const outOv = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
-      root.append(sbar, outOv);
+      const skinOv = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
+      let skinMounted = false;
+      root.append(sbar, outOv, skinOv);
       const sbtn = {};
       const saveAllBtn = (key) => { const pane = panes[key]; return pane ? [...pane.querySelectorAll("button")].find((b) => b.offsetParent !== null && /Save All/.test(b.textContent)) : null; };
       const innerOpen = (key) => !!saveAllBtn(key);
@@ -373,12 +376,18 @@ app.registerExtension({
         sTab = k; paintS();
         if (k === "OUTPUT") { innerClose(active); buildOutput(outOv); outOv.style.display = "flex"; return; }
         outOv.style.display = "none";
-        innerTab(active, isModel ? "Model" : k === "LLM" ? "LLM" : k === "TRANSLATION" ? "Translation" : "Node Skin");
+        if (k === "NODE SKIN") {   // the colours of this node itself (frame, title, tabs), not of one model
+          innerClose(active);
+          if (!skinMounted) { skinMounted = true; mountColorsPanel(skinOv, "image_studio"); }
+          skinOv.style.display = "flex"; return;
+        }
+        skinOv.style.display = "none";
+        innerTab(active, isModel ? "Model" : k === "LLM" ? "LLM" : "Translation");
       };
       for (const m of MODELS) { const b = mk("button", "", m.label); b.type = "button"; b.onclick = () => sPick(m.key); sbtn[m.key] = b; sbar.append(b); }
       for (const [k, t] of [["LLM", "LLM"], ["TRANSLATION", "Translation"], ["OUTPUT", "OUTPUT"], ["NODE SKIN", "NODE SKIN"]]) { const b = mk("button", "", t); b.type = "button"; b.onclick = () => sPick(k); sbtn[k] = b; sbar.append(b); }
       { const x = mk("button", `margin-left:auto;padding:4px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};flex-shrink:0;`, "✕"); x.type = "button"; x.title = "Close settings"; x.onclick = () => gear.onclick(); sbar.append(x); }
-      const closeSettings = () => { sbar.style.display = "none"; outOv.style.display = "none"; clearInterval(sTimer); };
+      const closeSettings = () => { sbar.style.display = "none"; outOv.style.display = "none"; skinOv.style.display = "none"; clearInterval(sTimer); };
       let sTimer = 0;
       gear.onclick = () => {
         ov.style.display = "none"; menu.style.display = "none";
@@ -386,7 +395,7 @@ app.registerExtension({
         sbar.style.display = "flex"; paintS();
         sPick(active);
         // the model's own Save All / ✕ Close closes everything
-        sTimer = setInterval(() => { if (outOv.style.display === "none" && !innerOpen(active)) closeSettings(); }, 400);
+        sTimer = setInterval(() => { if (outOv.style.display === "none" && skinOv.style.display === "none" && !innerOpen(active)) closeSettings(); }, 400);
       };
       const paintTabs = () => {
         assetBtn.style.cssText = `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:${assetOn ? 700 : 500};` +

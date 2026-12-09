@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.89.1
+
+- **Image Studio ONE: NODE SKIN tab edits the node itself.** The tab in the ⚙ Settings strip used to open the Node Skin of the model you were on, so the node frame / title colour of Image Studio ONE never changed. It now edits the Image Studio ONE skin (frame, title, tabs); press Apply. Reload only.
+
 ## v1.89.0
 
 - **Image Studio ONE: Asset is the first tab.** The per-model "Asset" pills are hidden; one **Asset** tab at the very front of the model tab strip shows the image Asset Library. Picking a model tab brings that model back exactly as it was (mode and settings kept). Reload only.
