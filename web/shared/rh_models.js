@@ -44,8 +44,12 @@ function mark() {
 // UNet / LoRA / checkpoint: RunningHub's search. Text encoder / VAE: RunningHub cannot search them, so the names this
 // app already knows are listed (type to filter), marked when RunningHub has no such file. Picking puts the name in the
 // same setting the dropdown holds, so a model that only exists on RunningHub works with no local file.
-const KIND = [["UNET", "UNet"], ["LORA", "LoRA"], ["CHECKPOINT", "Checkpoint"], ["GGUF", "GGUF"], ["LIST", "VAE / 텍스트 인코더"]];
+const KIND = [["UNET", "UNet"], ["LORA", "LoRA"], ["CHECKPOINT", "Checkpoint"], ["GGUF", "GGUF"], ["LIST", "VAE / 텍스트 인코더"], ["SEEDVR2", "SeedVR2"]];
+const seedLabel = (select) => select.parentElement?.parentElement?.innerText || "";
+// the SeedVR2 DiT / VAE settings: their label says so (other model lists may also contain SeedVR2 files)
+const isSeedvr2 = (select) => /^\s*(dit|vae) model/i.test(seedLabel(select)) && [...select.options].some((o) => /seedvr2|ema_vae/i.test(o.value));
 const guessKind = (select) => {
+  if (isSeedvr2(select)) return "SEEDVR2";
   const t = (select.closest("label, div")?.parentElement?.innerText || select.title || "").slice(0, 200);
   return /lora/i.test(t) ? "LORA" : /vae|clip|text encoder|텍스트/i.test(t) ? "LIST" : /checkpoint|ckpt/i.test(t) ? "CHECKPOINT" : "UNET";
 };
@@ -131,6 +135,7 @@ const mk = (tag, css, text) => { const e = document.createElement(tag); if (css)
 
 const listKeyFor = (type, select) => {
   if (type === "LORA") return "loras";
+  if (type === "SEEDVR2") return "seedvr2";
   if (type === "UNET" || type === "GGUF") return "diffusion_models";
   if (type === "CHECKPOINT") return "checkpoints";
   const ctx = (select.closest("label, div")?.parentElement?.innerText || select.title || "").slice(0, 200);
@@ -172,7 +177,19 @@ function openPicker(select) {
   async function run(reset) {
     if (busy) { again = true; return; } busy = true; go.disabled = true; go.textContent = "찾는 중…";
     try {
-      if (typeSel.value === "LIST") {
+      if (typeSel.value === "SEEDVR2") {
+        // RunningHub's SeedVR2 loaders accept fewer names than its library search shows, so list only the ones they accept
+        const r = await api.fetchApi("/tj_studio_one/runninghub/seedvr2").then((x) => x.json());
+        if (!r.ok) info.textContent = r.error || "확인하지 못했습니다.";
+        else {
+          const f = q.value.trim().toLowerCase(), isVae = /^\s*vae/i.test(seedLabel(select));
+          const names = (isVae ? r.vae : r.dit).filter((n) => n.toLowerCase().includes(f));
+          list.replaceChildren(...(names.length ? names.map((n) => card(n, "RunningHub SeedVR2에서 쓸 수 있음", n, undefined))
+            : [mk("div", "color:#9aa0a6;", "RunningHub SeedVR2에서 쓸 수 있는 파일이 없습니다.")]));
+          info.textContent = `RunningHub SeedVR2가 받는 ${isVae ? "VAE" : "DiT"} ${names.length}개`;
+        }
+        more.style.display = "none";
+      } else if (typeSel.value === "LIST") {
         const f = q.value.trim().toLowerCase();
         const names = knownNames().filter((n) => n.toLowerCase().includes(f));
         list.replaceChildren(...(names.length ? names.map((n) => card(n, missing?.has(n) ? "RunningHub에 없음" : "", n, undefined, missing?.has(n)))

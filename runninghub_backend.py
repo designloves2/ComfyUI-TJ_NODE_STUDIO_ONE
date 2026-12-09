@@ -370,6 +370,8 @@ async def rh_submit(request):
                     if node["class_type"] in ("VHS_VideoCombine", "SaveVideo", "SaveImage",
                                               "SaveAudio", "SaveAudioMP3", "SaveAudioOpus", "SaveAudioAdvanced")}
         absent = _absent_models(graph)
+        if not absent:
+            absent = await _absent_seedvr2(key, cfg, graph)
         if absent:
             return web.json_response({"ok": False, "error": "RunningHub에 없는 모델입니다: %s. 모델 설정에서 RunningHub 목록으로 골라 주세요." % ", ".join(absent)})
         async with _session(key) as s:
@@ -501,6 +503,74 @@ def _absent_models(graph):
     names = {str(v).replace("\\", "/").split("/")[-1] for n in graph.values() for k, v in n.get("inputs", {}).items()
              if k in MODEL_FIELDS and isinstance(v, str)}
     return sorted(names & missing)
+
+
+SEEDVR2_NODES = {"SeedVR2LoadDiTModel": "dit", "SeedVR2LoadVAEModel": "vae"}
+SEEDVR2_KNOWN = {"dit": ["seedvr2_ema_3b_fp8_e4m3fn.safetensors", "seedvr2_ema_3b_fp16.safetensors", "seedvr2_ema_7b_fp8_e4m3fn.safetensors",
+                         "seedvr2_ema_7b_fp16.safetensors", "seedvr2_ema_7b_sharp_fp8_e4m3fn.safetensors", "seedvr2_ema_7b_sharp_fp16.safetensors",
+                         "seedvr2_3b_fp16.safetensors"],
+                 "vae": ["ema_vae_fp16.safetensors"]}
+_seedvr2_cache = {"at": 0.0, "dit": [], "vae": []}
+
+
+async def _seedvr2_missing(session, cfg, kind, names):
+    """Names the SeedVR2 loader on RunningHub refuses (its own list differs from the model library search). Free check."""
+    loader = "SeedVR2LoadDiTModel" if kind == "dit" else "SeedVR2LoadVAEModel"
+    out, names = set(), sorted(set(names))
+    for i in range(0, len(names), 100):
+        out |= await _missing_on_rh(session, cfg, loader, "model", names[i:i + 100])
+    return out
+
+
+async def _absent_seedvr2(key, cfg, graph):
+    """SeedVR2 model names in this graph that RunningHub's SeedVR2 loaders would refuse (checked live, nothing runs)."""
+    want = {"dit": set(), "vae": set()}
+    for n in graph.values():
+        kind = SEEDVR2_NODES.get(n.get("class_type"))
+        v = (n.get("inputs") or {}).get("model")
+        if kind and isinstance(v, str):
+            want[kind].add(v)
+    if not want["dit"] and not want["vae"]:
+        return []
+    async with _session(key, 60) as s:
+        bad = []
+        for kind, names in want.items():
+            if names:
+                bad += sorted(await _seedvr2_missing(s, cfg, kind, names))
+    return bad
+
+
+@PromptServer.instance.routes.get("/tj_studio_one/runninghub/seedvr2")
+async def rh_seedvr2(request):
+    """SeedVR2 model names RunningHub's SeedVR2 loaders accept (search results can include names they refuse)."""
+    cfg = _load()
+    if not cfg.get("apiKey") or not cfg.get("workflowId"):
+        return web.json_response({"ok": False, "error": "Set the RunningHub API key and workflow ID first."})
+    if time.time() - _seedvr2_cache["at"] < 86400 and _seedvr2_cache["dit"] and not request.query.get("refresh"):
+        return web.json_response({"ok": True, "dit": _seedvr2_cache["dit"], "vae": _seedvr2_cache["vae"]})
+    try:
+        cand = {"dit": set(SEEDVR2_KNOWN["dit"]), "vae": set(SEEDVR2_KNOWN["vae"])}
+        async with _session(cfg["apiKey"], 60) as s:
+            for page in (1, 2):
+                async with s.post(HOST + "/openapi/v2/resource/list", json={"resourceType": "UNET", "resourceName": "seedvr", "current": page, "size": 30}) as r:
+                    res = await r.json(content_type=None)
+                for x in ((res.get("data") or {}).get("records") or []):
+                    if x.get("nodeModelName"):
+                        cand["dit"].add(x["nodeModelName"])
+            try:
+                d = os.path.join(folder_paths.models_dir, "SEEDVR2")
+                for f in os.listdir(d):
+                    cand["vae" if "vae" in f.lower() else "dit"].add(f)
+            except Exception:
+                pass
+            out = {}
+            for kind in ("dit", "vae"):
+                names = {c for c in cand[kind] if c.lower().endswith((".safetensors", ".pth", ".gguf"))}
+                out[kind] = sorted(names - await _seedvr2_missing(s, cfg, kind, names))
+        _seedvr2_cache.update(at=time.time(), **out)
+        return web.json_response({"ok": True, **out})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
 
 
 # ── search RunningHub's own model library (UNet / LoRA / checkpoint / GGUF): lookups, no points ────────────────────

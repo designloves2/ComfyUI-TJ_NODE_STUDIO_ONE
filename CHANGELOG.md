@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.80.4
+
+- **SeedVR2 only offers names RunningHub accepts.** RunningHub's library search lists SeedVR2 files (for example `seedvr2_3b_fp16.safetensors`) that its SeedVR2 loaders refuse (433 `value_not_in_list`), so the SeedVR2 DiT / VAE settings now open a SeedVR2 list instead of the library search: new `GET /tj_studio_one/runninghub/seedvr2` probes candidate names with the free validation trick (nothing runs, no points) and returns only the accepted DiT and VAE names (cached for a day). Submit also checks SeedVR2 model names the same way and stops with "RunningHub에 없는 모델입니다" before sending. Server restart needed.
+
 ## v1.80.3
 
 - **A RunningHub model stays picked.** Models picked from RunningHub now survive reloads, Refresh Models, and deleting or adding LoRA rows (the node's model lists include the picked names while that node is on RunningHub, and the LoRA box shows them). Switching back to local restores each setting's local value. Typing a search while the first search is still loading no longer gets ignored. Reload only.
