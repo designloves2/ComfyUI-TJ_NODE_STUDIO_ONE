@@ -60,6 +60,40 @@ const knownNames = () => {
   return [...out.values()].sort((a, b) => a.localeCompare(b));
 };
 // Local and RunningHub keep their own model per setting: switching the backend swaps the remembered value back.
+// A node rebuilds its dropdowns from its saved state; a RunningHub-only name is not one of the local options, so without
+// this the box would show "none" while the saved setting still holds the name. Names picked here are re-added on assignment.
+const PICKED = "tj_rh_picked";  // { "<file name>": "<list key in the node's /models answer>" }
+const pickedMap = () => { try { const v = JSON.parse(localStorage.getItem(PICKED) || "{}"); return Array.isArray(v) ? {} : v; } catch { return {}; } };
+const picked = () => new Set(Object.keys(pickedMap()));
+export const isRhPicked = (v) => !!v && picked().has(v);
+const addPicked = (name, list) => { const m = pickedMap(); m[name] = list || m[name] || "loras"; try { localStorage.setItem(PICKED, JSON.stringify(m)); } catch {} };
+// Each node reads its model lists from <its api>/models and resets any saved name that is not in them. While a node runs
+// on RunningHub, the names picked here are added to those lists so a saved RunningHub model survives reloads and refreshes.
+const NODE_URL = { anima: "/anima_one", klein: "/flux_klein", krea2: "/krea2_one", moss: "/moss_one", qwen21: "/qwenimage21_one", qwen2511: "/qwen2511_one", sdxl: "/sdxl_one", zimage: "/z_image_turbo" };
+const rhActiveForUrl = (url) => (String(url).includes("/minimax_h3_one/") && document.querySelector('[data-tj-node="minimax_h3"]')?.dataset.tjRh === "1") || Object.entries(NODE_URL).some(([k, p]) => String(url).includes(p + "/") && localStorage.getItem("tj_rh_" + k) === "1");
+const origFetch = api.fetchApi.bind(api);
+api.fetchApi = async (url, opts) => {
+  const r = await origFetch(url, opts);
+  try {
+    if (/\/models(\?|$)/.test(String(url)) && r.ok && rhActiveForUrl(url)) {
+      const d = await r.clone().json(), m = pickedMap();
+      for (const [name, list] of Object.entries(m)) if (Array.isArray(d[list]) && !d[list].includes(name)) d[list] = [...d[list], name];
+      return new Response(JSON.stringify(d), { status: r.status, statusText: r.statusText, headers: r.headers });
+    }
+  } catch {}
+  return r;
+};
+(() => {
+  const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+  if (!d || !d.set || HTMLSelectElement.prototype.__tjRhValue) return;
+  Object.defineProperty(HTMLSelectElement.prototype, "value", { ...d, set(v) {
+    if (v && typeof v === "string" && ![...this.options].some((o) => o.value === v) && picked().has(v)) {
+      const o = document.createElement("option"); o.value = v; o.text = v + " (RunningHub)"; this.add(o);
+    }
+    d.set.call(this, v);
+  } });
+  HTMLSelectElement.prototype.__tjRhValue = true;
+})();
 const MEM = "tj_rh_model_mem";
 const memKey = (select) => {
   const root = select.closest("[data-tj-node], [data-tj-theme]");
@@ -72,12 +106,19 @@ const remember = (select, mode, value) => { const m = memGet(), k = memKey(selec
 const swapMode = (select, on) => {
   const cur = on ? "rh" : "local", prev = select.dataset.tjMode;
   select.dataset.tjMode = cur;
-  if (!prev || prev === cur) return;
+  if (!prev) {
+    select.addEventListener("change", () => remember(select, select.dataset.tjMode, select.value));
+    return;
+  }
+  if (prev === cur) return;
+  const m = memGet()[memKey(select)] || {};
+  const stale = m[prev] !== undefined && m[prev] !== select.value;  // the key no longer points at this setting (rows moved)
   remember(select, prev, select.value);
   const want = (memGet()[memKey(select)] || {})[cur];
-  if (want && want !== select.value) put(select, want, true);
+  if ((!stale || cur === "local") && want && want !== select.value) put(select, want, true);
 };
-const put = (select, name, restoring) => {
+const put = (select, name, restoring, list) => {
+  if (!restoring) addPicked(name, list);
   if (!restoring) { const m = memGet()[memKey(select)] || {}; if (!m.local) remember(select, "local", select.value); }
   if (![...select.options].some((o) => o.value === name)) {
     const o = document.createElement("option"); o.value = name; o.text = name + " (RunningHub)"; select.add(o);
@@ -87,6 +128,14 @@ const put = (select, name, restoring) => {
   select.dispatchEvent(new Event("change", { bubbles: true }));
 };
 const mk = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+
+const listKeyFor = (type, select) => {
+  if (type === "LORA") return "loras";
+  if (type === "UNET" || type === "GGUF") return "diffusion_models";
+  if (type === "CHECKPOINT") return "checkpoints";
+  const ctx = (select.closest("label, div")?.parentElement?.innerText || select.title || "").slice(0, 200);
+  return /vae/i.test(ctx) ? "vaes" : "text_encoders";
+};
 
 function openPicker(select) {
   document.getElementById("tj-rh-picker")?.remove();
@@ -111,17 +160,17 @@ function openPicker(select) {
     Object.assign(mk("div", "display:flex;gap:6px;"), {}), info, list, more);
   box.children[2].append(typeSel, q, go);
   ov.append(box); document.body.appendChild(ov);
-  let page = 1, busy = false;
+  let page = 1, busy = false, again = false;
   const card = (title, sub, file, thumb, off) => {
     const b = mk("button", "display:flex;gap:10px;align-items:center;text-align:left;padding:8px;border:1px solid #444;border-radius:8px;background:#2b2d31;color:#fff;cursor:pointer;" + (off ? "opacity:.45;" : ""));
     b.disabled = !!off;
     if (thumb !== undefined) { const i = mk("img", "width:48px;height:48px;border-radius:8px;object-fit:cover;background:#444;flex:none;"); if (thumb) { i.src = thumb; i.loading = "lazy"; i.referrerPolicy = "no-referrer"; } b.append(i); }
     const t = mk("div", "overflow-wrap:anywhere;"); t.append(mk("div", "font-weight:700;", title), mk("div", "font-size:11px;", file), mk("div", "font-size:11px;color:#9aa0a6;", sub));
-    b.append(t); b.onclick = () => { put(select, file); close(); };
+    b.append(t); b.onclick = () => { put(select, file, false, listKeyFor(typeSel.value, select)); close(); };
     return b;
   };
   async function run(reset) {
-    if (busy) return; busy = true; go.disabled = true; go.textContent = "찾는 중…";
+    if (busy) { again = true; return; } busy = true; go.disabled = true; go.textContent = "찾는 중…";
     try {
       if (typeSel.value === "LIST") {
         const f = q.value.trim().toLowerCase();
@@ -134,7 +183,7 @@ function openPicker(select) {
           b.onclick = async () => {
             info.textContent = "RunningHub에서 확인하는 중…";
             const r = await api.fetchApi("/tj_studio_one/runninghub/exists?name=" + encodeURIComponent(typed)).then((x) => x.json()).catch(() => ({}));
-            if (r.ok && r.exists) { put(select, base(typed)); close(); }
+            if (r.ok && r.exists) { put(select, base(typed), false, listKeyFor(typeSel.value, select)); close(); }
             else info.textContent = r.ok ? "RunningHub에 없는 이름입니다." : (r.error || "확인하지 못했습니다.");
           };
           list.prepend(b);
@@ -152,7 +201,7 @@ function openPicker(select) {
         }
       }
     } catch (e) { info.textContent = String(e.message || e); }
-    busy = false; go.disabled = false; go.textContent = "검색";
+    busy = false; if (again) { again = false; return run(true); } go.disabled = false; go.textContent = "검색";
   }
   go.onclick = () => run(true); more.onclick = () => run(false);
   q.addEventListener("keydown", (e) => { if (e.key === "Enter") run(true); });

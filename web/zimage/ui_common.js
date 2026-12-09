@@ -1,6 +1,7 @@
 // ui_common.js — reusable UI building blocks
 import { C, el, clear } from "./core.js";
 import { t } from "../shared/i18n.js";
+import { isRhPicked } from "../shared/rh_models.js";
 
 export function panel(children, extraStyle) {
   return el("div", { style: Object.assign({
@@ -98,6 +99,7 @@ export function modeBar(modes, activeKey, onSelect) {
 // options: string[], value: string, onChange: (v) => void
 // returns { el, setValue }
 export function loraSelect(options, value, onChange) {
+  if (isRhPicked(value) && !options.includes(value)) options = [value, ...options];  // a name picked from RunningHub stays visible
   const wrap = el("div", { style: { position: "relative", width: "100%" } });
 
   const filterIn = el("input", { type: "text", placeholder: t("lora_search"), style: {

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.80.3
+
+- **A RunningHub model stays picked.** Models picked from RunningHub now survive reloads, Refresh Models, and deleting or adding LoRA rows (the node's model lists include the picked names while that node is on RunningHub, and the LoRA box shows them). Switching back to local restores each setting's local value. Typing a search while the first search is still loading no longer gets ignored. Reload only.
+
 ## v1.80.2
 
 - **Local and RunningHub keep their own models.** A model picked from RunningHub no longer overwrites the local setting: switching the backend swaps each model setting back to what it was for that backend (remembered in `tj_rh_model_mem`). Reload only.
