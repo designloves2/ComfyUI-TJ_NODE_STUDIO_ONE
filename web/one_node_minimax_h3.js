@@ -65,7 +65,7 @@ import { reflib } from "./shared/reflib_api.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
 import { normalizeRefMod, refModAvailable, refModNames, listRefMods, tokensOf, REFMOD_MAX_SLOTS, REFMOD_REPO } from "./minimax/refmod.js";
 import { createCommonPromptOverlay } from "./minimax/ui_common_prompt_minimax.js";
-import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, rhBusy, RH_LOCAL, RH_NA, rhGpu, rhSetGpu, rhCoins, rhLabel } from "./minimax/runninghub.js";
+import { rhConfig, rhRun, rhCancel, rhReset, rhSetEnabled, rhLocalReason, rhBusy, RH_LOCAL, RH_NA, rhGpu, rhSetGpu, rhCoins, rhLabel, rhHasKey } from "./minimax/runninghub.js";
 import { createGalleryOverlay } from "./minimax/ui_gallery_minimax.js";
 import { createImageGalleryOverlay } from "./minimax/ui_gallery_minimax_images.js";
 import { resolvePipeOverrides, applyOverridesTemp } from "./shared/promptdb_pipe.js";
@@ -6554,7 +6554,7 @@ app.registerExtension({
         const canToggle = rhCapable();
         const here = rh && ctx.rhWhy;
         backendLine.textContent = (here ? "🖥 이번 생성은 로컬 GPU (RunningHub 불가 항목 포함)" : rh ? rhLabel() : "🖥 백엔드: 로컬 GPU") + (canToggle ? "  ⇄" : "");
-        if (rh && !here) rhCoins().then(n => { if (n != null && backendLine.textContent.startsWith("☁")) backendLine.textContent = rhLabel() + "  ⇄"; });
+        if (rh && !here) rhCoins().then(n => { if (n != null && /^[☁⚠]/.test(backendLine.textContent)) backendLine.textContent = rhLabel() + "  ⇄"; });
         backendLine.style.cursor = canToggle ? "pointer" : "default";
         backendLine.title = here ? ctx.rhWhy : canToggle ? "클릭하면 로컬 GPU ↔ RunningHub 전환" : "이 모드는 로컬 GPU에서만 실행됩니다";
         backendLine.style.background = rh ? "#c96a00" : "transparent";
@@ -6564,15 +6564,13 @@ app.registerExtension({
       };
       backendLine.addEventListener("click", async () => {
         if (!rhCapable()) return;
+        if (backendLine.textContent.startsWith("⚠")) { await rhHasKey(); return; }   // on, but no key: the box, not a switch
         const c = await rhConfig();
-        if (!c.enabled && (!c.hasKey || !c.workflowId)) {
-          showPopup("⚙ 설정 → Output 탭에서 RunningHub API Key와 Workflow ID를 먼저 입력하세요.", true);
-          return;
-        }
+        if (!c.enabled && !(await rhHasKey())) return;
         await rhSetEnabled(!c.enabled);
       });
       window.addEventListener("tj-rh-changed", showBackend);
-      window.addEventListener("tj-rh-coins", () => { if (backendLine.textContent.startsWith("☁")) backendLine.textContent = rhLabel() + "  ⇄"; });
+      window.addEventListener("tj-rh-coins", () => { if (/^[☁⚠]/.test(backendLine.textContent)) backendLine.textContent = rhLabel() + "  ⇄"; });
       ctx.paintBackend = showBackend;
       // the "this job runs locally" note ends with the job
       queueMicrotask(() => [genBtn, ppGenBtn].forEach(b => new MutationObserver(() => {

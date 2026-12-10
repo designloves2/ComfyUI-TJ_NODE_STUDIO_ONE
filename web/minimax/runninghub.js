@@ -75,10 +75,56 @@ function checkAccount(r) {
 // remaining points: asked at most every 20 seconds, and again while a task runs and right after it ("tj-rh-coins")
 let coinsAt = 0, coins = null, lastCoins = null, lastType = "";
 export const rhCoins = () => {
-  if (Date.now() - coinsAt > 20000) { coinsAt = Date.now(); coins = call("account").then(checkAccount).catch(() => lastCoins); }
+  if (Date.now() - coinsAt > 20000) {
+    coinsAt = Date.now(); rhCheckKey();
+    coins = call("account").then(checkAccount).catch(() => lastCoins);
+  }
   return coins;
 };
-export const rhLabel = () => "☁ 백엔드: RunningHub" + (lastType ? ` · 계정 ${lastType}` : "")
+
+// ── no API key / workflow ID: say so on the backend line and open a box with the two fields (same as the web app) ──
+let missing = "", keyBox = null;
+async function rhCheckKey() {
+  const c = await call("config").catch(() => null);
+  if (!c || c.hasKey === undefined) return;   // settings could not be read: not the same as "no key"
+  const now = [!c.hasKey && "API 키", !c.workflowId && "Workflow ID"].filter(Boolean).join("와 ");
+  if (now === missing) return;
+  const first = !missing;
+  missing = now;
+  window.dispatchEvent(new Event("tj-rh-coins"));
+  if (now && first) rhOpenKeyBox();
+}
+export function rhOpenKeyBox() {
+  if (keyBox?.isConnected) return;
+  const close = el("button", { type: "button", text: "닫기", style: { cursor: "pointer", alignSelf: "flex-end",
+    borderRadius: "6px", padding: "7px 14px", fontSize: "12px", background: "#7612DA", color: "#fff", border: "none" } });
+  const title = el("div", { style: { fontWeight: "700", fontSize: "14px" } });
+  keyBox = el("div", { style: { position: "fixed", inset: "0", zIndex: "100100", background: "rgba(0,0,0,0.6)", display: "flex",
+    alignItems: "center", justifyContent: "center", padding: "16px" } }, [
+    el("div", { style: { background: "#1a1a1a", border: "1px solid #ffb347", borderRadius: "10px", padding: "18px",
+      width: "min(380px, 100%)", display: "flex", flexDirection: "column", gap: "12px", color: "#ddd", fontSize: "12px" } }, [
+      title,
+      el("div", { text: "입력하기 전에는 RunningHub로 생성할 수 없습니다. 아래에 입력하고 닫기를 누르세요." }),
+      rhSettingsRow({ shared: true }), close])]);
+  const name = () => { title.textContent = `⚠ RunningHub ${missing || "API 키와 Workflow ID"}가 입력되지 않았습니다`; };
+  name();
+  // keys typed here must not reach the canvas shortcuts
+  keyBox.addEventListener("keydown", (e) => e.stopPropagation());
+  // the field saves itself on blur, so look again a moment later
+  close.addEventListener("click", () => setTimeout(() => { keyBox.remove(); window.dispatchEvent(new Event("tj-rh-changed")); }, 600));
+  document.body.appendChild(keyBox);
+}
+/** true = both are entered; otherwise the box opens */
+export async function rhHasKey() {
+  const c = await call("config").catch(() => null);
+  if (c?.hasKey && c.workflowId) return true;
+  await rhCheckKey();
+  rhOpenKeyBox();
+  return false;
+}
+window.addEventListener("tj-rh-changed", () => { if (missing) rhCheckKey(); });
+
+export const rhLabel = () => missing ? `⚠ RunningHub ${missing} 미입력 — 눌러서 입력` : "☁ 백엔드: RunningHub" + (lastType ? ` · 계정 ${lastType}` : "")
   + (lastCoins == null ? " (포인트 차감)" : ` · 남은 ${lastCoins}P${Number(lastCoins) < LOW_POINTS ? " ⚠ 충전 필요" : ""}`);
 const freshCoins = () => { coinsAt = 0; rhCoins().then(() => window.dispatchEvent(new Event("tj-rh-coins"))); };
 export const rhGpu = () => localStorage.getItem("tj_rh_h3_gpu") || "";

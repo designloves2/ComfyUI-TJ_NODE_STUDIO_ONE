@@ -1,6 +1,6 @@
 // Image nodes: run Generate on RunningHub instead of the local GPU. On/off is kept per node;
 // the API key and workflow ID are the shared ones (entered in any node's settings).
-import { rhConfig, rhRun, rhLocalReason, rhCoins, rhLabel } from "../minimax/runninghub.js";
+import { rhRun, rhLocalReason, rhCoins, rhLabel, rhHasKey } from "../minimax/runninghub.js";
 import { KNOWN_NAMES } from "./rh_models.js";
 
 // Local file name -> the name the same model has on RunningHub (known names + older saved ones).
@@ -34,7 +34,7 @@ export function rhSwitch(nodeKey, popup) {
   const isOn = () => localStorage.getItem(store) === "1";
   const line = document.createElement("div");
   line.style.cssText = "cursor:pointer;font-size:11px;text-align:center;padding:2px;user-select:none;";
-  const coins = () => { if (line.textContent.startsWith("☁")) line.textContent = rhLabel() + " ⇄"; };
+  const coins = () => { if (/^[☁⚠]/.test(line.textContent)) line.textContent = rhLabel() + " ⇄"; };
   window.addEventListener("tj-rh-coins", coins);
   const paint = () => {
     if (isOn()) rhCoins().then(coins);
@@ -42,10 +42,8 @@ export function rhSwitch(nodeKey, popup) {
     line.style.color = isOn() ? "#ffb347" : "#9aa0a6";
   };
   line.onclick = async () => {
-    if (!isOn()) {
-      const c = await rhConfig();
-      if (!c.hasKey || !c.workflowId) { popup("RunningHub API Key와 Workflow ID를 먼저 입력하세요 (⚙ 설정의 RunningHub 칸)."); return; }
-    }
+    if (line.textContent.startsWith("⚠")) { await rhHasKey(); return; }   // on, but no key: the box, not a switch
+    if (!isOn() && !(await rhHasKey())) return;
     localStorage.setItem(store, isOn() ? "0" : "1");
     paint();
     window.dispatchEvent(new Event("tj-rh-changed"));
