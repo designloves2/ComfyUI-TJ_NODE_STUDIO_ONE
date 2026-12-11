@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.89.6
+
+- **Image Studio ONE: each model keeps its own last result.** While one model was generating, its live preview frames were also painted into the other models' previews (all of them share the node), replacing or wiping their results. Now only the generating model paints. Reload only.
+
 ## v1.89.5
 
 - **RunningHub without an API key or Workflow ID now says so.** The backend line above Generate shows "⚠ RunningHub API 키와 Workflow ID 미입력 — 눌러서 입력", and a box with the two fields opens (same as web v0.44.9). Clicking the line opens it again; switching to RunningHub without them opens it instead of switching. All image models, MusicMaker and H3. Reload only.

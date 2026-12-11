@@ -319,6 +319,7 @@ app.registerExtension({
 
       // live sampling frames (ModelPreviewOverrideKJ) paint over the box until the final image replaces them
       const stopLive = listenLivePreview(self, (url, step, total) => {
+        if (!running) return;   // Image Studio ONE: all models share the node id, so only the generating one paints
         // a compare view left from the last run would sit beside the new frames and squeeze them to one side
         previewBox.querySelectorAll("[data-tj-compare]").forEach(e => e.remove());
         if (finalImg.parentNode !== previewBox) previewBox.appendChild(finalImg);

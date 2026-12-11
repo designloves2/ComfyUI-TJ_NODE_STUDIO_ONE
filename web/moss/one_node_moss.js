@@ -213,6 +213,7 @@ app.registerExtension({
       // A source-vs-result compare view left from the last run must go before the new frames arrive: finalImg is added
       // beside it otherwise, and the new preview ends up squeezed to one side of the old comparison.
       const stopLive = listenLivePreview(self, (url, step, total) => {
+        if (!running) return;   // Image Studio ONE: all models share the node id, so only the generating one paints
         if (compareShown || previewBox.querySelector("[data-tj-compare]")) { compareShown = false; resetPreview(); clearBtn.style.display = "none"; zoomLockBtn.style.display = "none"; }
         if (finalImg.parentNode !== previewBox) previewBox.appendChild(finalImg);
         placeholder.style.display = "none"; loadingOv.style.display = "none";
