@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **H3 Write now aims for natural, not AI-looking video.** Every Write request carries extra direction in H3's own structure: ordinary believable moments, understated expressions and acting, small imperfections, plain wording without selling words, real light and skin, camera and microphone behaviour like real footage, and a closing line of restrictions. Reload only.
+
 ## v1.89.6
 
 - **Image Studio ONE: each model keeps its own last result.** While one model was generating, its live preview frames were also painted into the other models' previews (all of them share the node), replacing or wiping their results. Now only the generating model paints. Reload only.

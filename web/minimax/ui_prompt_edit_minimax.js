@@ -26,7 +26,7 @@ import { libraryRefFor, libraryContextCached } from "../shared/reflib_llm.js";
 import { reflib } from "../shared/reflib_api.js";
 import { attachAtComplete } from "../shared/reflib_at.js";
 import { getMediaFiles, getSystemPrompt, uploadImage, uploadMedia, analyzeImagesNative, writeBriefNative, analyzeImagesOpenRouter, writeBriefOpenRouter, analyzeImageLlama, writeBriefLlama, analyzeImagesCustom, writeBriefCustom, listPromptSets, getPromptSet, savePromptSet, deletePromptSet, missingInputFiles } from "./api_minimax.js";
-import { H3_SYSTEM_PROMPT_BASE, H3_SYSTEM_PROMPT_REF } from "./system_prompt_h3.js";
+import { H3_SYSTEM_PROMPT_BASE, H3_SYSTEM_PROMPT_REF, H3_REALISM_RULES } from "./system_prompt_h3.js";
 
 // A prompt entry may still arrive as a plain string (mid-migration data); normalize once.
 function normPrompt(p) {
@@ -1440,6 +1440,7 @@ ${name}`, style: {
           + `<Picture ${imageSummary.split("\n").length}> references for this brief.`, "", imageSummary);
       }
     }
+    lines.push("", H3_REALISM_RULES);
     lines.push("", "Creative brief:", baseText || "(no text supplied — base the brief on the image analysis above)");
     // A last, plain restatement of the rules a long system prompt's earlier instructions
     // are most likely to drift away from, placed as the very last thing the model reads
