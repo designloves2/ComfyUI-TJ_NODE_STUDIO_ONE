@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## v1.91.0
+
+- **Prompt History shows every model.** Tabs at the top: this model, All (newest first, the same prompt once) and each other model, including MiniMax H3 Image and the image models both ways. Click a prompt to load it into the current model. Reload the page.
+
+- **Image Studio ONE: Settings closes again right after saving.** Pressing ✕ while the button read "✓ Saved!" closed only the tab strip and left the settings window open with no way out; the button label also flickered between "Save All" and "Save Current Setting". Reload the page.
+
 ## v1.90.0
 
 - **Image Studio ONE has a ⛶ Fullscreen button** next to ⚙ Settings, like MiniMax H3. The same button leaves it; opening the 🖼 Gallery leaves it too. Reload the page.

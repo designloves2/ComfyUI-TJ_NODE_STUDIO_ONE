@@ -346,7 +346,19 @@ app.registerExtension({
       };
       // "Output" tab inside every model's settings window: the save folder of all 8 models in one place
       let dirtyOut = false; const outChanged = new Set();
-      const saveBtnOf = (key) => panes[key] && [...panes[key].querySelectorAll("button")].find((b) => /Save All|Save Current/.test(b.textContent));
+      // A model's save button is recognised by its text once, then by its mark: right after saving it reads "✓ Saved!" for 1.5 s,
+      // and not finding it then left the settings window open with no way to close it
+      // Its label is always "Save Current Setting" here: the model writes "Save All" back after saving, so that is replaced at once.
+      const isSaveBtn = (b) => {
+        if (!b.dataset.tjSave && /Save All|Save Current/.test(b.textContent)) {
+          b.dataset.tjSave = "1";
+          const relabel = () => { if (/Save All/.test(b.textContent)) b.textContent = "💾 Save Current Setting"; };
+          new MutationObserver(relabel).observe(b, { childList: true, characterData: true, subtree: true });
+          relabel();
+        }
+        return !!b.dataset.tjSave;
+      };
+      const saveBtnOf = (key) => panes[key] && [...panes[key].querySelectorAll("button")].find(isSaveBtn);
       // the folders are only written to a model's settings when that model saves, so OUTPUT has its own Save: it presses Save for each model you changed
       const saveOutput = (btn) => {
         for (const k of outChanged) saveBtnOf(k)?.click();
@@ -417,7 +429,7 @@ app.registerExtension({
       let skinMounted = false;
       root.append(sbar, outOv, skinOv, commonOv);
       const sbtn = {};
-      const saveAllBtn = (key) => { const pane = panes[key]; return pane ? [...pane.querySelectorAll("button")].find((b) => b.offsetParent !== null && /Save All|Save Current/.test(b.textContent)) : null; };
+      const saveAllBtn = (key) => { const pane = panes[key]; return pane ? [...pane.querySelectorAll("button")].find((b) => isSaveBtn(b) && b.offsetParent !== null) : null; };
       const innerOpen = (key) => !!saveAllBtn(key);
       const innerClose = (key) => { const sa = saveAllBtn(key); if (sa) [...sa.parentElement.querySelectorAll("button")].filter((b) => b !== sa).pop()?.click(); };   // the ✕ / ✕ Close next to Save All
       const innerTab = (key, name) => {
@@ -458,7 +470,6 @@ app.registerExtension({
         const key = active, sa = saveAllBtn(key);
         trimPane(key);
         if (sa) {
-          if (sa.textContent !== "💾 Save Current Setting") sa.textContent = "💾 Save Current Setting";
           [...sa.parentElement.querySelectorAll("button")].filter((b) => b !== sa).forEach((b) => { b.style.display = "none"; });
           if (!sa._tjKeep) { sa._tjKeep = true; sa.addEventListener("click", () => { dirty[key] = false; }); }
           let r = sa.parentElement; while (r && r !== panes[key] && !/absolute|fixed/.test(getComputedStyle(r).position)) r = r.parentElement;

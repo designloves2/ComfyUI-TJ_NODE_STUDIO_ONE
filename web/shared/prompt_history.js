@@ -65,7 +65,13 @@ export async function recordPrompt(node, text, mode = "") {
 const el = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text !== undefined) e.textContent = text; return e; };
 const when = (s) => { const d = new Date(s * 1000), p = (n) => String(n).padStart(2, "0"); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-/** Opens the list. Click a row to load it (onPick(text, item)); tick rows → Delete selected; Clear all empties it. */
+// The models whose picture / video prompts can be read from each other's history window.
+const SOURCES = [["krea2", "Krea 2"], ["moss", "Moss"], ["zimage", "Z-Image"], ["anima", "Anima"], ["sdxl", "SDXL"], ["qwen21", "Qwen 2.1"],
+  ["qwen2511", "Qwen 2511"], ["klein", "Flux 2 Klein"], ["minimax_h3", "H3 Image"], ["minimax_h3_video", "H3 Video"], ["ltx25", "LTX 2.5"], ["vertex", "Vertex"]];
+const VIEW_KEY = "tj_history_view";      // "all" = last time the All tab was used; otherwise the window opens on this model
+
+/** Opens the list. Click a row to load it (onPick(text, item)); tick rows → Delete selected; Clear all empties it.
+ *  Tabs: this model, All (every model, newest first, the same prompt once) and each other model that has prompts. */
 export async function openHistory(node, { onPick, title = "🕘 Prompt History" }) {
   const ov = el("div", "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',sans-serif;");
   const box = el("div", "width:640px;max-width:94vw;max-height:80vh;background:#161616;border:1px solid #333;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;color:#dedede;");
@@ -78,13 +84,45 @@ export async function openHistory(node, { onPick, title = "🕘 Prompt History" 
   const btn = (text, bg) => { const b = el("button", `cursor:pointer;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;font-family:inherit;color:#fff;background:${bg};`, text); b.type = "button"; return b; };
   const bDel = btn("Delete selected", "#5a2a2a"), bAll = btn("Clear all", "#7a2323"), bClose = btn("Close", "#333");
   const bSel = btn("Select all", "#333");
+  const tabs = el("div", "display:flex;gap:4px;flex-wrap:wrap;");
+  const shared = SOURCES.some(([k]) => k === node);
+  const label = (k) => SOURCES.find(([x]) => x === k)?.[1] || k;
+  const lists = {};                       // model key → its prompts
+  let view = shared && localStorage.getItem(VIEW_KEY) === "all" ? "all" : node;
   let items = [], confirming = false;
-  const picked = new Set();
+  const picked = new Set();               // row ids of the current view
   const close = () => ov.remove();
 
+  // rows of the current view; in All, one row per text, remembering every model (and id) it came from
+  function rows() {
+    if (view !== "all") return (lists[view] || []).map(it => ({ ...it, from: [[view, it.id]] }));
+    const byText = new Map();
+    for (const [k, l] of Object.entries(lists)) for (const it of l) {
+      const key = it.text.trim(), had = byText.get(key);
+      if (!had) byText.set(key, { ...it, id: `${k}:${it.id}`, from: [[k, it.id]] });
+      else { had.from.push([k, it.id]); if (it.t > had.t) { had.t = it.t; had.mode = it.mode; } }
+    }
+    return [...byText.values()].sort((a, b) => b.t - a.t);
+  }
+  function paintTabs() {
+    tabs.textContent = "";
+    if (!shared) return;
+    const keys = ["all", node, ...SOURCES.map(([k]) => k).filter(k => k !== node && lists[k]?.length)];
+    for (const k of keys) {
+      const on = k === view;
+      const b = el("button", `cursor:pointer;border-radius:12px;padding:3px 10px;font-size:11px;font-family:inherit;font-weight:${on ? 700 : 400};border:1px solid ${on ? BRAND : "#333"};background:${on ? BRAND : "#1d1d1d"};color:#fff;`, k === "all" ? "All" : label(k));
+      b.type = "button";
+      b.addEventListener("click", () => { view = k; localStorage.setItem(VIEW_KEY, k === "all" ? "all" : "model"); picked.clear(); paint(); });
+      tabs.appendChild(b);
+    }
+  }
+
   function paint() {
+    paintTabs();
+    items = rows();
     list.textContent = "";
-    count.textContent = `${items.length} / ${getMax(node)}`;
+    count.textContent = view === "all" ? `${items.length}` : `${items.length} / ${getMax(view)}`;
+    bAll.style.display = view === "all" ? "none" : "";
     if (!items.length) list.appendChild(el("div", "color:#8a8a8a;font-size:12px;padding:10px;", "No prompts yet. Prompts you type are kept here before an LLM changes them or you press Generate."));
     for (const it of items) {
       const r = el("div", "display:flex;gap:8px;align-items:flex-start;padding:6px;border-radius:6px;background:#1d1d1d;cursor:pointer;");
@@ -92,7 +130,8 @@ export async function openHistory(node, { onPick, title = "🕘 Prompt History" 
       cb.addEventListener("click", e => e.stopPropagation());
       cb.addEventListener("change", () => { cb.checked ? picked.add(it.id) : picked.delete(it.id); bDel.disabled = !picked.size; });
       const body = el("div", "flex:1;min-width:0;");
-      const meta = el("div", "font-size:10px;color:#8a8a8a;", `${when(it.t)}${it.mode ? "  ·  " + it.mode : ""}`);
+      const who = view === "all" ? "  ·  " + it.from.map(([k]) => label(k)).join(", ") : "";
+      const meta = el("div", "font-size:10px;color:#8a8a8a;", `${when(it.t)}${who}${it.mode ? "  ·  " + it.mode : ""}`);
       const txt = el("div", "font-size:12px;color:#dedede;white-space:pre-wrap;word-break:break-word;max-height:4.6em;overflow:hidden;", it.text);
       body.append(meta, txt);
       r.append(cb, body);
@@ -106,17 +145,23 @@ export async function openHistory(node, { onPick, title = "🕘 Prompt History" 
     bAll.disabled = !items.length; bAll.style.opacity = items.length ? "1" : "0.45";
   }
   async function run(fn) {
-    try { items = await fn(); picked.forEach(id => { if (!items.some(i => i.id === id)) picked.delete(id); }); note.textContent = ""; }
+    try { await fn(); note.textContent = ""; }
     catch (e) { note.textContent = "Failed: " + e.message; }
     paint();
+    picked.forEach(id => { if (!items.some(i => i.id === id)) picked.delete(id); });
   }
-  bDel.addEventListener("click", () => run(() => call(node, { action: "delete", ids: [...picked] })));
+  bDel.addEventListener("click", () => run(async () => {
+    const byModel = {};
+    for (const it of items) if (picked.has(it.id)) for (const [k, id] of it.from) (byModel[k] ||= []).push(id);
+    for (const [k, ids] of Object.entries(byModel)) lists[k] = await call(k, { action: "delete", ids });
+    picked.clear();
+  }));
   bSel.addEventListener("click", () => { const all = picked.size < items.length; picked.clear(); if (all) items.forEach(i => picked.add(i.id)); paint(); });
   bAll.addEventListener("click", () => {
     // own confirm: the built-in browser ignores window.confirm
-    if (!confirming) { confirming = true; bAll.textContent = "Really clear all?"; note.textContent = "This removes every kept prompt of this node. Press again to confirm."; setTimeout(() => { confirming = false; bAll.textContent = "Clear all"; }, 4000); return; }
+    if (!confirming) { confirming = true; bAll.textContent = "Really clear all?"; note.textContent = `This removes every kept prompt of ${shared ? label(view) : "this node"}. Press again to confirm.`; setTimeout(() => { confirming = false; bAll.textContent = "Clear all"; }, 4000); return; }
     confirming = false; bAll.textContent = "Clear all"; picked.clear();
-    run(() => clearHistory(node));
+    run(async () => { lists[view] = await clearHistory(view); });
   });
   bClose.addEventListener("click", close);
   ov.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") close(); });
@@ -124,10 +169,16 @@ export async function openHistory(node, { onPick, title = "🕘 Prompt History" 
   for (const type of ["pointerdown", "mousedown", "wheel"]) ov.addEventListener(type, e => e.stopPropagation());
   head.append(ttl, count, bSel);
   row.append(bDel, bAll, el("div", "flex:1"), bClose);
-  box.append(head, list, note, row);
+  box.append(head, tabs, list, note, row);
   ov.appendChild(box);
   document.body.appendChild(ov);
-  await run(() => listHistory(node).then(l => l.slice(0, getMax(node))));
+  await run(async () => {
+    const keys = shared ? SOURCES.map(([k]) => k) : [node];
+    await Promise.all(keys.map(async (k) => {
+      try { lists[k] = (await listHistory(k)).slice(0, getMax(k)); }
+      catch (e) { if (k === node) throw e; }
+    }));
+  });
 }
 
 /** A "🕘 History" button styled like `like` (an existing header button). */
