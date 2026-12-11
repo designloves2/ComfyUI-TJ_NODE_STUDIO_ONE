@@ -1276,7 +1276,7 @@ app.registerExtension({
         bilingual: () => ({ ensure: () => ensureEnglishPrompts("image") }),
         llm: () => ({ loadPrompt: (text) => imgLlmApi.loadPrompt(text), enhanceMain: async () => {
           await ensureEnglishPrompts("image");
-          if (!(state.imgPrompt || "").trim()) { alert("Nothing to enhance yet — write a prompt first."); return; }
+          if (!(state.imgPrompt || "").trim() && !imgLlmApi.usesImage()) { alert("프롬프트를 입력하거나, 이미지를 넣고 체크를 켜 주세요."); return; }
           ctx.setPromptBusy(true, "✨ Prompt: Enhance…");
           try { await imgLlmApi.enhance(); } finally { ctx.setPromptBusy(false); cameraCtl?.refresh(); }
         } }),

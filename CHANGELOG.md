@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## v1.90.0
+
+- **Image Studio ONE has a ⛶ Fullscreen button** next to ⚙ Settings, like MiniMax H3. The same button leaves it; opening the 🖼 Gallery leaves it too. Reload the page.
+
+- **H3 Image Prompt Edit: one "Prompt Enhance Write" button that really looks at the pictures.** The old R2I Enhance sent text only. With "이미지 보고 쓰기" checked, the pictures are sent, together with the box text when there is any; unchecked sends the text alone; nothing to send shows a message. Reload the page.
+- **H3 Image: same or separate vision model.** ⚙ Settings → Image LLM has "비전도 프롬프트와 같은 모델 사용". Checked: the Prompt Enhance model handles pictures and text. Unchecked (default): the vision model reads the pictures first, then the Prompt Enhance model writes the prompt. Local GGUF can now use reference pictures too.
+
 ## v1.89.8
 
 - **Image Studio ONE generates one picture at a time.** While one model is generating, the Generate button of every other model is locked and shows which model is busy. Reload the page.

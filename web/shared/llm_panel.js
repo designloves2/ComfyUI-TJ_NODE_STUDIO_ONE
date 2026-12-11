@@ -276,7 +276,7 @@ export function mountLLMSettingsSection(ov, ctx) {
     }).catch(() => {});
   }
   let updateAdvVisibility = () => {};
-  function syncBackendBlocks() { for (const b of _backendBlocks) b._syncFromState(); updateAdvVisibility(); }
+  function syncBackendBlocks() { for (const b of _backendBlocks) b._syncFromState(); updateAdvVisibility(); syncVisionSame(); }
 
   function makeBackendBlock(role, roleLabel) {
     const mkey = role === "vision" ? "or_model_vision" : "or_model_text";
@@ -420,6 +420,26 @@ export function mountLLMSettingsSection(ov, ctx) {
   const enhBlock = makeBackendBlock("text", "Prompt Enhance");
   const i2pBlock = makeBackendBlock("vision", "Image → Prompt Write");
   body.appendChild(enhBlock);
+  // ctx.visionSame (only MiniMax H3 passes it): one model for both, or a separate vision model that reads the picture first
+  let syncVisionSame = () => {};
+  if (ctx?.visionSame) {
+    const row = document.createElement("label");
+    Object.assign(row.style, { display: "flex", alignItems: "center", gap: "6px", color: "#ddd", fontSize: "11px", cursor: "pointer" });
+    const chk = document.createElement("input");
+    chk.type = "checkbox"; chk.checked = cfg.vision_same_as_prompt === true;
+    const note = document.createElement("div");
+    Object.assign(note.style, { color: "#9a9a9a", fontSize: "11px", lineHeight: "1.5" });
+    row.append(chk, document.createTextNode("비전도 프롬프트와 같은 모델 사용 (MiniMax H3 이미지)"));
+    syncVisionSame = () => {
+      note.textContent = chk.checked ? "이미지가 있으면 위의 Prompt Enhance 모델이 이미지와 글을 함께 처리합니다. 이미지를 읽을 수 있는 모델이어야 합니다."
+        : "아래 비전 모델이 이미지를 먼저 분석하고, 그 글로 위의 Prompt Enhance 모델이 프롬프트를 씁니다.";
+      // a local backend still needs the vision block: the mmproj file is chosen there
+      const api = llm.backend_text === "openrouter" || llm.backend_text === "custom";
+      i2pBlock.style.display = chk.checked && api ? "none" : "flex";
+    };
+    chk.addEventListener("change", () => { llm.vision_same_as_prompt = chk.checked; saveLLM(); syncVisionSame(); });
+    body.append(row, note);
+  }
   body.appendChild(i2pBlock);
 
   const advRow = document.createElement("div");

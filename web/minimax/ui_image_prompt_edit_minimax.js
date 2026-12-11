@@ -116,9 +116,11 @@ export function tagsToTokens(text, map) {
  * the User Editing Instruction (JSON string) and the User Aspect Ratio Selection. On this route the server
  * swaps in that system prompt whole, so Extra Instructions only reach the model through this text.
  */
-export function r2iUserText(instruction, state, map, extra = "") {
+export function r2iUserText(instruction, state, map, extra = "", seen = null) {
   const parts = [];
-  if (map?.length) {
+  if (seen?.length) {   // local vision: each picture was read first, its description goes in place of the pixels
+    for (const p of seen) parts.push(`Reference Media: ${p.label}, aspect_ratio ${p.aspect || "unavailable"}. (What the picture shows: ${p.text})`);
+  } else if (map?.length) {
     for (const m of map) for (const label of m.label.match(/<[^>]+>/g) || []) {
       parts.push(`Reference Media: ${label}, aspect_ratio unavailable. (Image pixels are not attached on this route; `
         + `it shows: ${m.name}${m.category ? `, ${m.category}` : ""}.)`);
@@ -237,7 +239,6 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     // R2I writes from the reference pictures; the single analysis image / URL is T2I's
     const r2i = cur === "ref2i";
     drop.style.display = r2i ? "none" : "flex"; urlRowEl.style.display = r2i ? "none" : "flex";
-    writeBtn.textContent = r2i ? "🖼 참조 이미지로 프롬프트 쓰기" : "🖼 " + t("llm_btn_analyze_write");
     syncButtons();
   }
 
@@ -428,21 +429,22 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
   }
 
   const HNODE = "minimax_h3";   // prompt history key
+  const NOTHING_MSG = "프롬프트를 입력하거나, 이미지를 넣고 체크를 켜 주세요.";
   // ── action row ───────────────────────────────────────────────────────────
-  const writeBtn = btn("🖼 " + t("llm_btn_analyze_write"), () => doWrite());
-  const enhanceBtn = btn(t("llm_btn_enhance"), () => doEnhance());
+  const writeBtn = btn("✨ Prompt Enhance Write", () => doEnhance());   // Write and Enhance are one button
   const refineBtn = btn(t("llm_btn_refine"), () => doRefine());
   const applyBtn = btn(t("llm_btn_apply"), () => applyNow());
   const useExisting = el("input", { type: "checkbox" });
-  useExisting.checked = loadLLMSettings().write_use_existing === true;
+  useExisting.checked = loadLLMSettings().write_use_existing !== false;
   useExisting.addEventListener("change", () => saveLLMSettings({ write_use_existing: useExisting.checked }));
-  const writeCol = el("div", { style: { flex: "1", display: "flex", flexDirection: "column", gap: "4px", minWidth: "0" } }, [writeBtn,
-    el("label", { style: { display: "flex", alignItems: "center", gap: "5px", color: "#aaa", fontSize: "11px", cursor: "pointer" } },
-      [useExisting, document.createTextNode(t("llm_chk_use_existing"))])]);
-  for (const b of [writeBtn, enhanceBtn, refineBtn, applyBtn]) b.style.flex = "1";
+  // one row of equal buttons; the picture checkbox sits on its own line under them
+  const imgChkRow = el("label", { style: { display: "flex", alignItems: "center", gap: "5px", color: "#aaa", fontSize: "11px", cursor: "pointer", alignSelf: "flex-start" } },
+    [useExisting, document.createTextNode("이미지 보고 쓰기 (칸에 글이 있으면 함께)")]);
+  for (const b of [writeBtn, refineBtn, applyBtn]) b.style.flex = "1";
   const historyBtn = historyButton(refineBtn, HNODE, (text) => loadPrompt(text));
   historyBtn.style.flex = "0 0 auto";
-  const actions = el("div", { style: { display: "flex", gap: "10px", flexShrink: "0" } }, [writeCol, enhanceBtn, refineBtn, applyBtn, historyBtn]);
+  const btnRow = el("div", { style: { display: "flex", gap: "10px" } }, [writeBtn, refineBtn, applyBtn, historyBtn]);
+  const actions = el("div", { style: { display: "flex", flexDirection: "column", gap: "6px", flexShrink: "0" } }, [btnRow, imgChkRow]);
 
   // ── prompt box (KO / EN, @ list) ─────────────────────────────────────────
   const promptTA = el("textarea", { placeholder: "Describe the image…", style: { flex: "1", background: C.bg2, color: C.text,
@@ -462,15 +464,15 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     if (label) busy._setLabel(label);
     busy.style.display = on ? "flex" : "none";
     promptTA.disabled = on;
-    for (const b of [writeBtn, enhanceBtn, refineBtn]) b.disabled = on;
+    for (const b of [writeBtn, refineBtn]) b.disabled = on;
     if (!on) syncButtons();
   }
   function syncButtons() {
     const has = promptTA.value.trim().length > 0;
-    const canWrite = subModeOf(state) === "ref2i" ? imageRefCount(state) !== 0 : !!imageB64;
-    writeBtn.disabled = !canWrite; writeBtn.style.opacity = canWrite ? "1" : "0.45";
-    for (const b of [enhanceBtn, refineBtn]) { b.disabled = !has; b.style.opacity = has ? "1" : "0.45"; }
+    const set = (b, on) => { b.disabled = !on; b.style.opacity = on ? "1" : "0.45"; };
+    set(writeBtn, true); set(refineBtn, has);
   }
+  function usesImage() { return useExisting.checked && (subModeOf(state) === "ref2i" ? imageRefCount(state) !== 0 : !!imageB64); }
   const syncMain = () => { try { getMainBil?.()?.refresh(); } catch {} };
   // Prompt history: what the user typed is kept before a model replaces it; model results are marked and never kept
   const recordUser = () => recordPrompt(HNODE, fieldText(state, "imgPrompt") || promptTA.value, state.imageGenMode || "t2i");
@@ -520,15 +522,11 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     return [extra, ctxText].filter(s => String(s || "").trim()).join("\n\n");
   }
   // R2I: Write looks at the reference pictures themselves (files or library), in <Picture N> order.
-  async function doWriteR2I() {
+  async function doWriteR2I(text) {
     nextSeed();
     const llm = loadLLMSettings();
-    const backend = llm.backend_vision || llm.backend || DEFAULT_BACKEND;
-    if (backend !== "openrouter" && backend !== "custom") {
-      say("Writing from the reference pictures sends several images at once — set ⚙ Settings → LLM → Image → Prompt Write to Open Router or Connect Custom.");
-      return;
-    }
-    if (backend === "openrouter" && !(llm.or_model_vision || llm.or_model)) { orModelPopup(orModelMessage("LLM")); return; }
+    const v = visionRole(llm), backend = v.backend;
+    if (backend === "openrouter" && !v.or_model) { orModelPopup(orModelMessage("LLM")); return; }
     let map, pics;
     setBusy(true, "Reading the reference pictures…");
     try {
@@ -536,16 +534,17 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
       pics = await referencePictures(state, map);
       if (!pics.length) throw new Error("No reference pictures — add some in REFERENCES first.");
     } catch (e) { setBusy(false); say(e.message); return; }
-    const typed = tokensToTags(promptTA.value.trim(), map);
+    const typed = tokensToTags(String(text ?? promptTA.value).trim(), map);
     const instruction = typed || "Combine the reference pictures into one coherent target image.";
+    // one model for both + an API backend: a single request with the pictures. Anything else: read the pictures first, then write.
+    if (!v.same || (backend !== "openrouter" && backend !== "custom")) return writeTwoStep(llm, v, map, pics, instruction);
     setBusy(true, t("llm_busy_write"));
     try {
       const cam = (await camera()?.llmText()) || "";
       const ar = String(state.imgAspect || "").match(/\d+\s*:\s*\d+/)?.[0]?.replace(/\s/g, "");
       const r = await fetch("/tj_studio_one/llm/h3_image_write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         model_format: H3_IMAGE_FORMATS.ref2i, images: pics, instruction: [instruction, cam].filter(Boolean).join("\n\n"), aspect: ar || "adaptive", notes: llm.extra_instructions || "",
-        backend, or_model: llm.or_model_vision || llm.or_model,
-        custom_base: llm.custom_base_vision, custom_model: llm.custom_model_vision, custom_ctx: llm.custom_ctx_vision,
+        backend, or_model: v.or_model, custom_base: v.custom_base, custom_model: v.custom_model, custom_ctx: v.custom_ctx,
         max_tokens: llm.max_tokens, temperature: llm.temperature,
       }) });
       const d = await r.json();
@@ -555,18 +554,69 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     } catch (e) { say(t("llm_err_prefix") + e.message); }
     finally { setBusy(false); }
   }
-  async function doWrite() {
-    if (subModeOf(state) === "ref2i") { recordUser(); return doWriteR2I(); }
+  // Which model reads pictures: the Prompt Enhance one when "same model" is checked, otherwise the Image → Prompt Write one.
+  function visionRole(llm) {
+    const same = llm.vision_same_as_prompt === true;
+    const r = same ? "text" : "vision";
+    return { same, backend: llm["backend_" + r] || llm.backend || DEFAULT_BACKEND, or_model: llm["or_model_" + r] || llm.or_model,
+      custom_base: llm["custom_base_" + r], custom_model: llm["custom_model_" + r], custom_ctx: llm["custom_ctx_" + r] };
+  }
+  // ① the vision model reads each picture into text  ② the prompt model writes from that text plus what the user typed
+  async function writeTwoStep(llm, v, map, pics, instruction) {
+    const r2i = subModeOf(state) === "ref2i";
+    try {
+      const seen = [];
+      for (let i = 0; i < pics.length; i++) {
+        setBusy(true, `Reading picture ${i + 1} / ${pics.length}…`);
+        const r = await fetch("/tj_studio_one/llm/image_to_prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          image_b64: pics[i].b64, backend: v.backend, or_model: v.or_model, custom_base: v.custom_base, custom_model: v.custom_model, custom_ctx: v.custom_ctx,
+          gguf_model: llm.gguf_model, mmproj_file: llm.mmproj_file, text_encoder_name: llm.text_encoder_name, clip_loader_type: llm.clip_loader_type,
+          vision_task: "Custom Instruction",
+          custom_instruction: `Describe this picture in concrete visual detail${instruction ? `, as needed for this request: ${instruction}` : ""}\nOutput only the description.`,
+          n_gpu_layers: llm.n_gpu_layers, n_ctx: llm.n_ctx, max_tokens: llm.max_tokens, temperature: llm.temperature, seed: llm.seed,
+          ...nativeNums(v.backend),
+        }) });
+        const d = await r.json();
+        if (!d.ok) throw new Error("Vision model: " + (d.error || "error"));
+        const text = String(d.result || "").trim();
+        if (!text) throw new Error("Vision model returned an empty result.");
+        seen.push({ label: pics[i].label, aspect: pics[i].aspect, text });
+      }
+      setBusy(true, t("llm_busy_write"));
+      const cam = (await camera()?.llmText()) || "";
+      const textBackend = llm.backend_text || llm.backend || DEFAULT_BACKEND;
+      const asked = [instruction, cam].filter(Boolean).join("\n\n");
+      const prompt = r2i ? r2iUserText(asked, state, map, llm.extra_instructions, seen)
+        : [asked, `What the attached picture shows: ${seen[0].text}`].filter(Boolean).join("\n\n");
+      const r = await fetch("/tj_studio_one/llm/enhance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        prompt, backend: textBackend, or_model: llm.or_model_text || llm.or_model,
+        custom_base: llm.custom_base_text, custom_model: llm.custom_model_text, custom_ctx: llm.custom_ctx_text,
+        gguf_model: llm.gguf_model, text_encoder_name: llm.text_encoder_name, clip_loader_type: llm.clip_loader_type,
+        n_gpu_layers: llm.n_gpu_layers, n_ctx: llm.n_ctx, max_tokens: llm.max_tokens, temperature: llm.temperature, seed: llm.seed,
+        model_format: H3_IMAGE_FORMATS[subModeOf(state)], aesthetic: llm.aesthetic, extra_instructions: llm.extra_instructions || "",
+        ...nativeNums(textBackend),
+      }) });
+      const d = await r.json();
+      if (!d.ok) throw new Error("Prompt model: " + (d.error || "error"));
+      const out = tagsToTokens(d.result, map);
+      setResult(out); camera()?.markResult(out); setLog(d.debug_thought || `PROMPT SENT:\n${prompt}\n\nRAW RESULT:\n${d.result}`);
+    } catch (e) { say(t("llm_err_prefix") + e.message); }
+    finally { setBusy(false); }
+  }
+  // The picture path: the picture(s) plus the box text (an empty box means the pictures alone)
+  async function doWrite(boxText) {
+    if (subModeOf(state) === "ref2i") { recordUser(); return doWriteR2I(boxText); }
     if (!imageB64) return;
     recordUser();
     nextSeed();
     const llm = loadLLMSettings();
-    const backend = llm.backend_vision || llm.backend || DEFAULT_BACKEND;
-    if (backend === "openrouter" && !(llm.or_model_vision || llm.or_model)) { orModelPopup(orModelMessage("LLM")); return; }
+    const v = visionRole(llm), backend = v.backend;
+    if (backend === "openrouter" && !v.or_model) { orModelPopup(orModelMessage("LLM")); return; }
+    if (!v.same) return writeTwoStep(llm, v, null, [{ label: "", b64: imageB64 }], boxText);
     let ci, map;
     try {
       map = await libraryTagMap(state);
-      const existing = useExisting.checked ? tokensToTags(promptTA.value.trim(), map) : "";
+      const existing = tokensToTags(boxText, map);
       ci = await instructions([existing ? "The user has already written this description — use it as context and produce ONE integrated, polished prompt that "
         + "incorporates it with what you see in the image. Rewrite it as a single cohesive prompt; do not simply append your description after it.\n\nExisting text:\n"
         + existing : "", llm.extra_instructions, (await camera()?.llmText()) || ""].filter(Boolean).join("\n\n"), map);
@@ -574,8 +624,8 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     setBusy(true, t("llm_busy_write"));
     try {
       const r = await fetch("/tj_studio_one/llm/image_to_prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        image_b64: imageB64, backend, or_model: llm.or_model_vision || llm.or_model,
-        custom_base: llm.custom_base_vision, custom_model: llm.custom_model_vision, custom_ctx: llm.custom_ctx_vision,
+        image_b64: imageB64, backend, or_model: v.or_model,
+        custom_base: v.custom_base, custom_model: v.custom_model, custom_ctx: v.custom_ctx,
         gguf_model: llm.gguf_model, mmproj_file: llm.mmproj_file, text_encoder_name: llm.text_encoder_name, clip_loader_type: llm.clip_loader_type,
         vision_task: llm.vision_task, model_format: H3_IMAGE_FORMATS[subModeOf(state)], aesthetic: llm.aesthetic, custom_instruction: ci,
         n_gpu_layers: llm.n_gpu_layers, n_ctx: llm.n_ctx, max_tokens: llm.max_tokens, temperature: llm.temperature, seed: llm.seed,
@@ -588,9 +638,11 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     } catch (e) { say(t("llm_err_prefix") + e.message); }
     finally { setBusy(false); }
   }
+  // The write / enhance button. Checkbox on + a picture: picture + box text. Otherwise the box text alone.
   async function doEnhance(text) {
     let prompt = String(text ?? promptTA.value).trim();
-    if (!prompt) return;
+    if (usesImage()) return doWrite(prompt);
+    if (!prompt) { say(NOTHING_MSG); return; }
     recordPrompt(HNODE, prompt, state.imageGenMode || "t2i");
     nextSeed();
     const llm = loadLLMSettings();
@@ -641,7 +693,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
   function show() {
     const l = loadLLMSettings();
     extraTA.value = l.extra_instructions || ""; seedIn.value = l.seed ?? 0;
-    useExisting.checked = l.write_use_existing === true;
+    useExisting.checked = l.write_use_existing !== false;
     renderModes(); renderRefs(); bil.refresh(); refreshFooter(); syncButtons();
     logPre.style.display = "none"; setLog("");
     root.style.display = "flex";
@@ -652,6 +704,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
   return {
     el: root, show, hide,
     enhance: () => doEnhance(state.imgPrompt || ""),   // Auto Enhance before Generate: the English master
+    usesImage,
     refine: () => doRefine({ main: true }),
     syncFormat: () => { if (root.style.display !== "none") { renderModes(); renderRefs(); } },
     refreshRefs: () => { if (root.style.display !== "none") renderRefs(); },

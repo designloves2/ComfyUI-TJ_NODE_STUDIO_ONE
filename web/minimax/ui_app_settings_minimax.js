@@ -834,7 +834,7 @@ export function createSettingsOverlay(state, ctx) {
     const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });
     const llmPanel = panel([]);
     wrap.appendChild(llmPanel);
-    mountLLMSettingsSection(llmPanel, ctx);
+    mountLLMSettingsSection(llmPanel, { ...ctx, visionSame: true });
     return wrap;
   }
 

@@ -12,6 +12,7 @@ import { restoreNodeState } from "./shared/node_state.js";
 import { labelPipeInput } from "./shared/promptdb_pipe.js";
 import { copyOutputToInput } from "./krea2/api_krea2.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
+import { createNodeFullscreen } from "./shared/node_fullscreen.js";
 
 const TAB_H = 30;
 const UI_W = OUTER_W - 30;
@@ -87,6 +88,7 @@ app.registerExtension({
     nodeType.prototype.getSlotMenuOptions = function () { return []; };
     nodeType.prototype.onRemoved = function () {
       clearInterval(this._isLockTimer);
+      this._isExitFs?.();
       for (const sub of Object.values(this._isSubs || {})) { try { sub._tjOnRemoved?.(); } catch {} }
     };
 
@@ -214,6 +216,7 @@ app.registerExtension({
         }
       };
       gal.onclick = () => {
+        fullscreen.exit();   // the model galleries open over the whole window, under the fullscreen layer
         ov.style.display = "none"; menu.style.display = "none";
         if (galBar) { closeGal(); return; }
         galBar = mk("div", `position:fixed;left:0;right:0;top:0;height:40px;z-index:100001;display:flex;align-items:center;gap:6px;padding:4px 10px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};`);
@@ -314,7 +317,18 @@ app.registerExtension({
         }
       });
       viewerObs.observe(document.body, { childList: true });
-      bar.append(gal, gear);
+      // ⛶ Fullscreen (same as MiniMax H3): the node fills the monitor, the button is the only way back
+      const fsBtn = mk("button", "", "⛶");
+      fsBtn.type = "button";
+      const paintFs = (open) => {
+        fsBtn.style.cssText = `padding:5px 10px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${open ? "#fff" : C.border};background:${open ? "#fff" : C.bg2};color:${open ? "#000" : C.text};`;
+        fsBtn.title = open ? "Exit fullscreen" : "Fullscreen this node";
+      };
+      paintFs(false);
+      const fullscreen = createNodeFullscreen(root, UI_W, UI_H, paintFs);
+      fsBtn.onclick = () => fullscreen.toggle();
+      node._isExitFs = () => fullscreen.exit();
+      bar.append(gal, gear, fsBtn);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       root.append(ov);
       const ovBtn = (text, fn) => { const b = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = fn; return b; };
