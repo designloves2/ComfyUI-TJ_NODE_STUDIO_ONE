@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.89.8
+
+- **Image Studio ONE generates one picture at a time.** While one model is generating, the Generate button of every other model is locked and shows which model is busy. Reload the page.
+
 ## v1.89.7
 
 - **H3 Write now aims for natural, not AI-looking video.** Every Write request carries extra direction in H3's own structure: ordinary believable moments, understated expressions and acting, small imperfections, plain wording without selling words, real light and skin, camera and microphone behaviour like real footage, and a closing line of restrictions. Reload only.

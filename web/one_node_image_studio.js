@@ -86,6 +86,7 @@ app.registerExtension({
     nodeType.prototype.onResize = function () { this._isFit?.(); };
     nodeType.prototype.getSlotMenuOptions = function () { return []; };
     nodeType.prototype.onRemoved = function () {
+      clearInterval(this._isLockTimer);
       for (const sub of Object.values(this._isSubs || {})) { try { sub._tjOnRemoved?.(); } catch {} }
     };
 
@@ -576,6 +577,35 @@ app.registerExtension({
         const size = [OUTER_W, OUTER_H + extra];
         if (node.size[0] !== size[0] || node.size[1] !== size[1]) node.size = size;
       };
+
+      // One generation at a time for the whole node: while one model generates, every other model's Generate is locked.
+      // (Not via .disabled on the others: Z-Image reads its own button's disabled state as "I am generating".)
+      const genOf = (key) => {
+        const pane = panes[key]; if (!pane) return null;
+        if (!pane._genBtn) pane._genBtn = [...pane.querySelectorAll("button")].find((b) => b.textContent.trim() === "▶ Generate") || null;
+        return pane._genBtn;
+      };
+      const busyModel = () => MODELS.find((m) => { const b = genOf(m.key); return b && b.disabled && b.textContent.trim() !== "▶ Generate"; });
+      const syncGen = () => {
+        const busy = busyModel();
+        for (const m of MODELS) {
+          const b = genOf(m.key); if (!b) continue;
+          if (busy && busy.key !== m.key) {
+            const text = `⏳ ${busy.label} generating…`;
+            if (b.textContent !== text) b.textContent = text;
+            b.dataset.tjLocked = "1"; b.style.opacity = "0.5"; b.style.cursor = "not-allowed";
+          } else if (b.dataset.tjLocked) {
+            delete b.dataset.tjLocked; b.textContent = "▶ Generate"; b.style.opacity = ""; b.style.cursor = "pointer";
+          }
+        }
+      };
+      root.addEventListener("click", (e) => {
+        const b = e.target.closest?.("button"); if (!b) return;
+        const mine = MODELS.find((m) => genOf(m.key) === b); if (!mine) return;
+        const busy = busyModel();
+        if (busy && busy.key !== mine.key) { e.preventDefault(); e.stopPropagation(); syncGen(); }
+      }, true);
+      node._isLockTimer = setInterval(syncGen, 250);
 
       node.addDOMWidget("image_studio_ui", "div", root, { serialize: false, computeSize: () => [UI_W, UI_H + (node._isSubs[active]?._extraH || 0)] });
       const first = savedTab();
