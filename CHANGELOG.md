@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.95.4
+
+- **Live preview after another studio run.** ComfyUI could reuse the preview step of an identical graph from another node or the web app, so no frames arrived. Refresh the page.
+
 ## v1.95.3
 
 - **Ideogram 4.6 live preview.** The sampler preview did not show because the model reaches the sampler through a guider. Refresh the page.

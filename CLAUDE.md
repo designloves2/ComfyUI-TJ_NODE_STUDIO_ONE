@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.95.4 (2026-12-13 릴리즈, 새로고침만)**: 다른 노드·웹이 남긴 같은 그래프의 캐시를 ComfyUI가 재사용하면 프리뷰가 안 오던 것 수정(`live_preview.js` `cache_tag`; 웹 세션이 발견). 노드 id 두 개로 연속 생성해 확인. 사용자 승인으로 웹·Canvers(LTX 2.5 생성 카드는 LTX 2.5 자체 설정, 업스케일만 H3 블록) 커밋·푸시·릴리즈 지시. 시험 생성은 패션 관련·모델 성별에 맞는 의상.
 - **v1.95.3 (2026-12-13 릴리즈, 새로고침만)**: Ideogram 4.6 라이브 프리뷰(`live_preview.js` `addLivePreview`가 guider의 model에도 붙음). T2I 실제 프레임 확인, EDIT 생성은 안 함. Canvers 로컬 시험 완료 보고 후 사용자 승인으로 Canvers 커밋·푸시·릴리즈 지시, 웹·Canvers에 Ideogram 프리뷰 확인 전달. 웹은 v0.53.1 릴리즈(웹 보고).
 - **v1.95.2 (2026-12-13 릴리즈, 새로고침만)**: Turbo Mode가 CFG도 1로(끄면 복원; `turbo_lora.js`), 코드 시험만(사용자: 테스트 불필요). 웹에 같은 수정 전달함; 웹·Canvers의 커밋·릴리즈는 결과 보고를 받은 뒤 사용자 지시로. Canvers에는 로컬 시험을 넘길 때 Anima·CFG 수정 함께 전달. 웹 메뉴 변경(Asset~Settings 상단 통합, 모델별 설정·갤러리 버튼 제거) 전달함.
 - **v1.95.1 (2026-12-13 릴리즈, 새로고침만)**: Anima Turbo 스위치가 "no Turbo LoRA"로 남던 것 수정. 원노드 로컬 시험 완료(터보 스탭 T2I 8개 모델, Ideogram 참조 2장·워크플로 복원·Prompt Edit, RunningHub Ideogram T2I·EDIT 각 1회). 웹·Canvers는 사용자 지시로 한 번에 한 세션씩 로컬 시험(웹=여름 의상, Canvers=겨울 의상; RunningHub 금지); 웹 시험 중, Canvers는 웹 보고 뒤 시작(Anima 수정도 함께 전달). 웹에 데스크톱 메뉴를 노드와 같게(Asset~Settings) 바꾸라고 전달(릴리즈 지시 없음).

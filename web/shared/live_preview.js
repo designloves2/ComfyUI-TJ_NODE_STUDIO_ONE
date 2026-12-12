@@ -31,6 +31,7 @@ export async function addLivePreview(graph, nodeId) {
       graph[id] = { class_type: "ModelPreviewOverrideKJ", inputs: {
         model, max_resolution: 1024, jpeg_quality: 100, suppress_default_preview: true,
         preview_frames: 1, preview_fps: 1,
+        cache_tag: id,   // not a node input: keeps ComfyUI from reusing another id's cached preview patch
       } };
     }
     node.inputs.model = [links.get(model.join()), 0];
