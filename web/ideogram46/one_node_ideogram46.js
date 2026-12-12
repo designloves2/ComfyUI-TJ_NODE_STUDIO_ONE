@@ -337,6 +337,7 @@ app.registerExtension({
       const turboToggle = createTurboToggle(turboView, ctx, { onChange: () => renderMode() });
       seedGenWrap.appendChild(turboToggle.el);
       ctx.onModels = () => turboToggle.refresh();
+      ctx.onSteps = () => renderMode();   // Settings changed a step count: redraw the left panel
       seedGenWrap.appendChild(cameraCtl.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedField]),col([label("MODE"),seedModeSel])])]));
 

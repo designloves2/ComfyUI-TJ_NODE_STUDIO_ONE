@@ -5007,6 +5007,8 @@ async def ig46_get_config(request):
         "selected_magic_lora":   cfg.get("selected_magic_lora",   ""),
         "selected_turbo_lora":   cfg.get("selected_turbo_lora",   ""),
         "selected_turbo_lora_t2i": cfg.get("selected_turbo_lora_t2i", ""),
+        "turbo_steps":           cfg.get("turbo_steps",           0),
+        "turbo_steps_t2i":       cfg.get("turbo_steps_t2i",       0),
         "save_subfolder":        cfg.get("save_subfolder")        or IG46_SUBFOLDER,
         "output_mode_visible":   cfg.get("output_mode_visible",   True),
     })

@@ -73,7 +73,7 @@ function baseGraph(state, promptText, unetName) {
     ? { class_type: "CLIPTextEncode", inputs: { clip: ["AN:clip", 0], text: negativeText } }
     : { class_type: "ConditioningZeroOut", inputs: { conditioning: ["AN:positive", 0] } };
 
-  const steps = turboOn ? TURBO_STEPS : (state.steps ?? BASE_STEPS);
+  const steps = turboOn ? (state.turboSteps || TURBO_STEPS) : (state.steps ?? BASE_STEPS);
   const cfg   = turboOn ? TURBO_CFG   : (state.cfg   ?? BASE_CFG);
 
   return { g, modelOut, steps, cfg };

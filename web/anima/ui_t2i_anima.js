@@ -104,10 +104,10 @@ export function mountT2ILeft(leftEl, state, ctx) {
   }
   const turboChk = el("input", { type: "checkbox" }); turboChk.checked = !!state.turboMode;
   const turboLbl = el("label", { style: { display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: C.text, cursor: "pointer" } },
-    [turboChk, el("span", { text: "TURBO (Base 1.0 + Turbo LoRA → 8 steps / CFG 1)" })]);
+    [turboChk, el("span", { text: "TURBO (Base 1.0 + Turbo LoRA → Turbo steps / CFG 1)" })]);
   turboChk.addEventListener("change", () => {
     state.turboMode = turboChk.checked;
-    if (state.turboMode) { state.steps = TURBO_STEPS; state.cfg = TURBO_CFG; }
+    if (state.turboMode) { state.steps = state.turboSteps || TURBO_STEPS; state.cfg = TURBO_CFG; }
     else { state.steps = BASE_STEPS; state.cfg = BASE_CFG; }
     stepsF.value = state.steps; cfgF.value = state.cfg;
     syncStepsCfgEnabled(); ctx.persist();

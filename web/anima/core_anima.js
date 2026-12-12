@@ -65,6 +65,8 @@ export function defaultState(saved) {
     vae:          saved.vae          || "",
     turboLora:    saved.turboLora    || "",
     turboStrength: saved.turboStrength ?? 1,
+    turboSteps:    saved.turboSteps    ?? 0,
+    stepsBeforeTurbo: saved.stepsBeforeTurbo ?? null,
 
     // Runs Prompt Enhance on the current prompt right before Generate, updating the
     // PROMPT field in place. Ported from Qwen Image 2.1's pilot.

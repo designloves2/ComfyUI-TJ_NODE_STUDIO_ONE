@@ -52,7 +52,8 @@ export function defaultState(saved) {
     turboLora:   saved.turboLora   || "",   // ideogram_4_turbotime_v1 (EDIT, 2 steps)
     turboLoraT2I: saved.turboLoraT2I || "",  // a text-to-image turbo LoRA (T2I / LAYOUT); none published yet
     turboT2I:      saved.turboT2I      ?? false,
-    turboStepsT2I: saved.turboStepsT2I ?? 4,
+    turboStepsT2I: saved.turboStepsT2I ?? 0,   // 0 = not chosen yet: the saved setting, else 4
+    turboSteps:    saved.turboSteps    ?? 0,   // EDIT turbo; 0 = the saved setting, else 2 (turbotime)
 
     // Auto Prompt: the Magic Prompt node rewrites the prompt inside the generation graph (workflow defaults: T2I off, EDIT on)
     autoT2I:  saved.autoT2I  ?? false,
@@ -87,7 +88,7 @@ export function defaultState(saved) {
     // EDIT
     editImage:   saved.editImage || null,
     editRefs:    Array.isArray(saved.editRefs) ? saved.editRefs.filter(Boolean).slice(0, 3) : [],
-    turbo:       saved.turbo     ?? true,      // Turbo LoRA, 2 steps
+    turbo:       saved.turbo     ?? true,      // Turbo LoRA (turboSteps)
     editSteps:   saved.editSteps ?? 12,        // used when Turbo is off
     snapback:    saved.snapback  ?? true,      // Ideogram46Snapback: unchanged areas come back from the source
     snapThreshold: saved.snapThreshold ?? 15,
@@ -129,7 +130,7 @@ MODES
 • T2I + Layout switch — draw boxes (OBJECT or TEXT) in the full-screen editor; they are sent as the caption's bbox elements. The PROMPT describes the whole picture: plain words, or the JSON from ✨ Prompt Enhance (its background and style are kept, the boxes replace its elements). "Boxes from PROMPT" turns an enhanced JSON into boxes you can move. Box descriptions work best in English. Palette: up to 16 hex colors.
 • Auto Prompt — your words are saved to History, the Magic Prompt JSON is written into the PROMPT box, then the picture is made (RunningHub: the rewrite happens inside the run, the box is not changed).
 • EN / 한 (on the prompt box) — Korean translation to read, not to edit. Press 한 again to go back.
-• EDIT — source image + what to change. Turbo (2 steps, turbotime LoRA) is on by default; off = 12 steps without it. Snapback puts the unchanged areas of the source back. Extra references (up to 3) are Image 2, 3, 4 in the prompt.
+• EDIT — source image + what to change. Turbo (turbotime LoRA, 2 steps) is on by default; off = 12 steps without it. Both step counts can be changed; the Turbo LoRAs and their steps are set in Settings. Snapback puts the unchanged areas of the source back. Extra references (up to 3) are Image 2, 3, 4 in the prompt.
 
 REQUIRED FILES
 • ideogram_4.6_int8_convrot.safetensors → models/diffusion_models/  (ideogram-ai/Ideogram-4.6-dev-Comfy)

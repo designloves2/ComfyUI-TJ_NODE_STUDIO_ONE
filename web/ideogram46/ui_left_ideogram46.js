@@ -74,6 +74,12 @@ export function mountLoraSection(wrapEl, state, ctx) {
   rebuildLoras();
 }
 
+// The step count in use: the Turbo one while Turbo Mode is on, the normal one (12) otherwise
+function stepsPanel(state, ctx, turbo, turboKey, turboDefault, plainKey) {
+  const key = turbo ? turboKey : plainKey;
+  return panel([label(turbo ? "Steps (Turbo)" : "Steps"), numberField(state[key] || (turbo ? turboDefault : 12), v => { state[key] = Math.max(1, Math.min(100, Math.round(v) || 1)); ctx.persist(); }, 1)]);
+}
+
 // Resolution / steps / sampler, shared by T2I and LAYOUT
 export function mountT2IControls(wrap, state, ctx, onSize = () => {}) {
 
@@ -88,9 +94,7 @@ export function mountT2IControls(wrap, state, ctx, onSize = () => {}) {
     if (p && p.w) { state.width = p.w; state.height = p.h; wInp.value = p.w; hInp.value = p.h; ctx.persist(); customRow.style.display = "none"; onSize(); }
     else customRow.style.display = "flex";
   }), customRow]));
-  const turbo = state.turboT2I && state.turboLoraT2I;
-  const key = turbo ? "turboStepsT2I" : "steps";
-  wrap.appendChild(panel([label(turbo ? "Steps (Turbo)" : "Steps"), numberField(state[key], v => { state[key] = Math.max(1, Math.min(100, Math.round(v) || 1)); ctx.persist(); }, 1)]));
+  wrap.appendChild(stepsPanel(state, ctx, state.turboT2I && state.turboLoraT2I, "turboStepsT2I", 4, "steps"));
   wrap.appendChild(samplerPanel(state, ctx));
 }
 
@@ -133,7 +137,7 @@ export function mountEditLeft(leftEl, state, ctx) {
   }
   renderRefs();
 
-  if (!state.turbo) wrap.appendChild(panel([label("Steps"), numberField(state.editSteps, v => { state.editSteps = Math.max(1, Math.min(100, Math.round(v) || 1)); ctx.persist(); }, 1)]));
+  wrap.appendChild(stepsPanel(state, ctx, state.turbo && state.turboLora, "turboSteps", 2, "editSteps"));
 
   const num = (title, key, max) => col([label(title), numberField(state[key], v => { state[key] = Math.max(0, Math.min(max, v || 0)); ctx.persist(); }, 1)]);
   wrap.appendChild(panel([

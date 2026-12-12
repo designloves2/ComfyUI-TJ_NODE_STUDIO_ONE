@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## v1.95.0
+
+- **Turbo step setting on every image model.** Settings → Turbo LoRA has "Steps with this LoRA"; with Turbo Mode on the step fields show that count, and the earlier count comes back when it goes off. Refresh the page.
+
+- **Ideogram 4.6 step counts.** EDIT shows the step field like T2I does (12; the Turbo step count while Turbo Mode is on), and each Turbo LoRA has its own step setting in Settings (EDIT default 2, T2I default 4). Restart ComfyUI.
+
 ## v1.94.0
 
 Restart ComfyUI (new server routes). Ideogram 4.6 uses ComfyUI core nodes (`Ideogram46MagicPrompt`, `Ideogram46Snapback`, `ReferenceMultiLatent`, `Ideogram4Scheduler`), so ComfyUI must be recent enough to have them.

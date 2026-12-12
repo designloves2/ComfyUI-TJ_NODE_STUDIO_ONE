@@ -450,6 +450,7 @@ app.registerExtension({
       const seedInput = numberField(state.seed, v=>{state.seed=v;persist();}, 1);
       const seedModeDD = select([{value:"randomize",label:"Random"},{value:"fixed",label:"Fixed"},{value:"increment",label:"+1"},{value:"decrement",label:"-1"}], state.seedMode, v=>{state.seedMode=v;persist();});
       const seedGenWrap = el("div",{style:{display:"flex",flexDirection:"column",gap:"4px",paddingTop:"6px",flexShrink:"0",borderTop:`1px solid ${C.border}`}});
+      ctx.rerender = () => renderMode();
       const turboToggle = createTurboToggle(state, ctx);
       seedGenWrap.appendChild(turboToggle.el);
       seedGenWrap.appendChild(cameraCtl.el);

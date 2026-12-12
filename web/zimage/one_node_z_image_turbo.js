@@ -545,6 +545,7 @@ app.registerExtension({
         getImageURL: () => cameraImg(state.mode === "i2i" ? state.i2iImage : state.mode === "controlnet" ? state.controlnetImage : state.mode === "inpaint" ? (state.inpaintImage || state.outpaintImage) : null),
         getPrompt: () => state.promptsByMode?.[state.mode] || "",
         visible: () => state.mode !== "rebg" && state.mode !== "face_redraw" && state.mode !== "upscale" });
+      ctx.rerender = () => renderMode();
       const turboToggle = createTurboToggle(state, ctx);
       seedRow.appendChild(turboToggle.el);
       seedRow.appendChild(cameraCtl.el);

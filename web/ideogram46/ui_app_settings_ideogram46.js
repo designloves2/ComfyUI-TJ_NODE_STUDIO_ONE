@@ -54,10 +54,18 @@ export function createSettingsOverlay(state, ctx) {
     ["textEncoder", "text_encoders",    "selected_text_encoder", "Text Encoder (qwen3vl_8b_*, CLIP type ideogram4)", /qwen3vl_8b_int8_convrot\.safetensors$/i],
     ["vae",         "vaes",             "selected_vae",          "VAE (flux2-vae.safetensors)",                 /flux2-vae\.safetensors$/i],
     ["magicLora",   "loras",            "selected_magic_lora",   "Magic Prompt LoRA (text encoder only)",       /ideogram_4\.6_magic_prompt_lora[^\\/]*\.safetensors$/i],
-    ["turboLora",   "loras",            "selected_turbo_lora",   "Turbo LoRA — EDIT (2 steps)",                 /ideogram_4_turbotime[^\\/]*\.safetensors$/i],
+    ["turboLora",   "loras",            "selected_turbo_lora",   "Turbo LoRA — EDIT",                           /ideogram_4_turbotime[^\\/]*\.safetensors$/i],
     ["turboLoraT2I", "loras",           "selected_turbo_lora_t2i", "Turbo LoRA — T2I / LAYOUT (none published yet)", null],
   ];
   const wraps = FIELDS.map(() => el("div"));
+  // the step count that goes with each Turbo LoRA: [LoRA state key, steps state key, config key, default]
+  const STEPS = [["turboLora", "turboSteps", "turbo_steps", 2], ["turboLoraT2I", "turboStepsT2I", "turbo_steps_t2i", 4]];
+  const stepInputs = Object.fromEntries(STEPS.map(([lora, key, , def]) => {
+    const inp = el("input", { type: "number", min: "1", max: "100", step: "1", style: { width: "90px", background: C.bg2, color: C.text, border: `1px solid ${C.border}`, borderRadius: "6px", padding: "6px", fontSize: "12px", fontFamily: "inherit" } });
+    inp.addEventListener("change", () => { state[key] = Math.max(1, Math.min(100, Math.round(+inp.value) || def)); inp.value = state[key]; ctx.persist(); ctx.onSteps?.(); });
+    return [lora, inp];
+  }));
+  const paintSteps = () => { for (const [lora, key, , def] of STEPS) stepInputs[lora].value = state[key] || def; };
   let sels = [], config = {};
 
   function rebuildModels(data) {
@@ -69,7 +77,7 @@ export function createSettingsOverlay(state, ctx) {
         state[key] = [config[cfgKey], official && list.find(n => official.test(n))].find(n => n && list.includes(n)) || "";
       }
       const sel = searchableSelect(["none", ...list], state[key] || "none", v => { state[key] = v === "none" ? "" : v; ctx.persist(); ctx.onModels?.(); });
-      wraps[i].replaceChildren(col([label(title), sel.el]));
+      wraps[i].replaceChildren(col([label(title), sel.el, ...(stepInputs[key] ? [label("Steps with this LoRA"), stepInputs[key]] : [])]));
       return sel;
     });
     ctx.persist();
@@ -116,6 +124,7 @@ export function createSettingsOverlay(state, ctx) {
     saveConfig({
       save_subfolder:      state.saveSubfolder || "",
       output_mode_visible: visChk.checked,
+      ...Object.fromEntries(STEPS.map(([, key, cfgKey, def]) => [cfgKey, state[key] || def])),
       ...Object.fromEntries(FIELDS.map(([key, , cfgKey]) => [cfgKey, state[key] || ""])),
     });
     saveAllBtn.textContent = "✓ Saved!";
@@ -125,6 +134,8 @@ export function createSettingsOverlay(state, ctx) {
   getConfig().then(cfg => {
     config = cfg;
     if (cfg.save_subfolder && !state.saveSubfolder) { state.saveSubfolder = cfg.save_subfolder; pathIn.value = cfg.save_subfolder; }
+    for (const [, key, cfgKey, def] of STEPS) if (!state[key]) state[key] = cfg[cfgKey] || def;
+    paintSteps(); ctx.onSteps?.();
     visChk.checked = cfg.output_mode_visible !== false;
     if (ctx.appConfig) ctx.appConfig.output_mode_visible = visChk.checked;
     ctx._refreshToggle?.(); ctx.renderToggle?.();
@@ -134,8 +145,8 @@ export function createSettingsOverlay(state, ctx) {
   const tabs = tabSettings(ov, llmPanel, { brand: C.lime, bg: C.bg2, border: C.border, nodeKey: "ideogram46" });
   return {
     el: ov,
-    show() { ov.style.display = "flex"; },
-    showTab(name) { tabs.show(name); ov.style.display = "flex"; },
+    show() { paintSteps(); ov.style.display = "flex"; },
+    showTab(name) { paintSteps(); tabs.show(name); ov.style.display = "flex"; },
     hide() { ov.style.display = "none"; },
   };
 }

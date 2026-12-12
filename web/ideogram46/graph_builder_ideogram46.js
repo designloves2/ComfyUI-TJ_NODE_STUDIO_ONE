@@ -64,7 +64,7 @@ function t2iSampling(g, state) {
   let model = userLoras(g, state);
   if (!(state.turboT2I && isSet(state.turboLoraT2I))) return { model, steps: state.steps ?? 12 };
   g["IG:turbo"] = { class_type: "LoraLoaderModelOnly", inputs: { model, lora_name: state.turboLoraT2I, strength_model: 1 } };
-  return { model: ["IG:turbo", 0], steps: state.turboStepsT2I ?? 4 };
+  return { model: ["IG:turbo", 0], steps: state.turboStepsT2I || 4 };
 }
 
 function userLoras(g, state) {
@@ -147,7 +147,7 @@ export function buildEditGraph(state) {
     g["IG:turbo"] = { class_type: "LoraLoaderModelOnly", inputs: { model, lora_name: state.turboLora, strength_model: 1 } };
     model = ["IG:turbo", 0];
   }
-  let out = sample(g, state, { model, conditioning: ["IG:ref", 0], latent: ["IG:ref", 2], steps: state.turbo ? 2 : (state.editSteps ?? 12), width, height });
+  let out = sample(g, state, { model, conditioning: ["IG:ref", 0], latent: ["IG:ref", 2], steps: state.turbo ? (state.turboSteps || 2) : (state.editSteps || 12), width, height });
   if (state.snapback) {
     g["IG:snap"] = { class_type: "Ideogram46Snapback", inputs: {
       image: out, reference: src[0].raw, change_threshold: state.snapThreshold ?? 15, blur: state.snapBlur ?? 8,

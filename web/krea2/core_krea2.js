@@ -90,6 +90,8 @@ export function defaultState(saved) {
     // Turbo LoRA (picked in Settings) + the Turbo Mode switch above SEED; see shared/turbo_lora.js
     turboLora:     saved.turboLora     || "",
     turboStrength: saved.turboStrength ?? 1,
+    turboSteps:    saved.turboSteps    ?? 0,
+    stepsBeforeTurbo: saved.stepsBeforeTurbo ?? null,
     turboMode:     saved.turboMode     ?? false,
     // Camera Control (shared/camera_control.js): switch, camera state, and per mode the LLM result that carries it
     cameraOn:      saved.cameraOn      ?? false,

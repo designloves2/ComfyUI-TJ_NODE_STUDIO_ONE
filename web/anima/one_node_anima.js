@@ -353,8 +353,9 @@ app.registerExtension({
       const seedModeSel = el("select",{style:{width:"100%",boxSizing:"border-box",background:C.bg2,color:C.text,border:`1px solid ${C.border}`,borderRadius:"6px",padding:"6px",fontSize:"12px",fontFamily:"inherit",outline:"none"},onchange:e=>{state.seedMode=e.target.value;persist();}},
         [{value:"randomize",label:"Random"},{value:"fixed",label:"Fixed"},{value:"increment",label:"+1"},{value:"decrement",label:"-1"}].map(o=>el("option",{value:o.value,text:o.label,...(o.value===state.seedMode?{selected:"selected"}:{})})));
       const seedGenWrap = el("div",{style:{display:"flex",flexDirection:"column",gap:"4px",paddingTop:"6px",flexShrink:"0",borderTop:`1px solid ${C.border}`}});
-      const turboToggle = createTurboToggle(state, ctx, { onChange: on => {
-        state.steps = on ? TURBO_STEPS : BASE_STEPS; state.cfg = on ? TURBO_CFG : BASE_CFG;
+      ctx.rerender = () => renderMode();
+      const turboToggle = createTurboToggle(state, ctx, { ownSteps: true, onChange: on => {
+        state.steps = on ? (state.turboSteps || TURBO_STEPS) : BASE_STEPS; state.cfg = on ? TURBO_CFG : BASE_CFG;
         persist(); renderMode();
       } });
       seedGenWrap.appendChild(turboToggle.el);
