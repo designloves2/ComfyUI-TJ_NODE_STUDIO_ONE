@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.95.2
+
+- **Turbo Mode sets CFG to 1.** It changed only the step count; CFG now goes to 1 as well and comes back when Turbo goes off. Refresh the page.
+
 ## v1.95.1
 
 - **Anima Turbo switch.** The switch stayed on "no Turbo LoRA" when the LoRA came from the saved settings after the panel was drawn. Refresh the page.
