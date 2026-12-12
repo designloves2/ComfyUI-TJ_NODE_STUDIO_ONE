@@ -66,7 +66,7 @@ const el = (tag, css, text) => { const e = document.createElement(tag); if (css)
 const when = (s) => { const d = new Date(s * 1000), p = (n) => String(n).padStart(2, "0"); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 // The models whose picture / video prompts can be read from each other's history window.
-const SOURCES = [["krea2", "Krea 2"], ["moss", "Moss"], ["zimage", "Z-Image"], ["anima", "Anima"], ["sdxl", "SDXL"], ["qwen21", "Qwen 2.1"],
+const SOURCES = [["krea2", "Krea 2"], ["moss", "Moss"], ["zimage", "Z-Image"], ["anima", "Anima"], ["sdxl", "SDXL"], ["qwen21", "Qwen 2.1"], ["ideogram46", "Ideogram 4.6"],
   ["qwen2511", "Qwen 2511"], ["klein", "Flux 2 Klein"], ["minimax_h3", "H3 Image"], ["minimax_h3_video", "H3 Video"], ["ltx25", "LTX 2.5"], ["vertex", "Vertex"]];
 const VIEW_KEY = "tj_history_view";      // "all" = last time the All tab was used; otherwise the window opens on this model
 

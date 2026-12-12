@@ -6,8 +6,8 @@
 
 ![TJ NODE STUDIO ONE - 6 nodes: Image Studio ONE · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image](docs/six-nodes.png)
 
-> **ComfyUI 올인원 생성 UI 패키지** — 노드 6종: **Image Studio ONE (TJ)**(이미지 8개 모델: Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein), **MiniMax H3 ONE STUDIO**, **LTX 2.5 ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO**, **Vertex Image ONE STUDIO**를 단일 패키지로 제공합니다.  
-> **ComfyUI all-in-one generation UI package** — six nodes: **Image Studio ONE (TJ)** (8 image models: Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein), **MiniMax H3 ONE STUDIO**, **LTX 2.5 ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO** and **Vertex Image ONE STUDIO** in a single package.
+> **ComfyUI 올인원 생성 UI 패키지** — 노드 6종: **Image Studio ONE (TJ)**(이미지 9개 모델: Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein), **MiniMax H3 ONE STUDIO**, **LTX 2.5 ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO**, **Vertex Image ONE STUDIO**를 단일 패키지로 제공합니다.  
+> **ComfyUI all-in-one generation UI package** — six nodes: **Image Studio ONE (TJ)** (9 image models: Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein), **MiniMax H3 ONE STUDIO**, **LTX 2.5 ONE STUDIO**, **MusicMaker ONE STUDIO**, **ITDA ONE STUDIO** and **Vertex Image ONE STUDIO** in a single package.
 >
 > 워크플로우 배선 없이 노드 하나에서 T2I · I2I · Inpaint · Outpaint · ControlNet · Edit · Faceswap · ANGLE · Upscale(SeedVR2) 등 다양한 모드를 전환합니다.
 > switch between modes in a single node without workflow wiring T2I · I2I · Inpaint · Outpaint · ControlNet · Edit · Faceswap · ANGLE · Upscale(SeedVR2) etc. switch between various modes.
@@ -296,7 +296,7 @@ One ID is enough for every node and mode (the node sends the whole graph with ea
 
 | 노드 이름<br><sub>Node Name</sub>| 대상 모델<br><sub>Target Model</sub>| 지원 모드<br><sub>Supported Modes</sub>|
 |---|---|---|
-| **Image Studio ONE (TJ)** 🆕 | 이미지 모델 8종을 탭으로 통합: **생성** Krea 2 · Moss · Z-Image · Anima · SDXL / **편집** Qwen 2.1 · Qwen 2511 · Flux 2 Klein<br><sub>All 8 image models in one tabbed node: **generate** Krea 2 · Moss · Z-Image · Anima · SDXL / **edit** Qwen 2.1 · Qwen 2511 · Flux 2 Klein</sub>| 모델별 모드: T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale 등 (아래 모델별 상세 참고) · 통합 갤러리(All) · Send to · Camera Control · Turbo · Node Skin<br><sub>per-model modes (T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale … see the per-model details below) · unified gallery (All) · Send to · Camera Control · Turbo · Node Skin</sub>|
+| **Image Studio ONE (TJ)** 🆕 | 이미지 모델 9종을 탭으로 통합: **생성** Krea 2 · Moss · Z-Image · Anima · SDXL / **편집** Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein<br><sub>All 9 image models in one tabbed node: **generate** Krea 2 · Moss · Z-Image · Anima · SDXL / **edit** Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein</sub>| 모델별 모드: T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale 등 (아래 모델별 상세 참고) · 통합 갤러리(All) · Send to · Camera Control · Turbo · Node Skin<br><sub>per-model modes (T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale … see the per-model details below) · unified gallery (All) · Send to · Camera Control · Turbo · Node Skin</sub>|
 | **MiniMax H3 ONE STUDIO (TJ)** 🧪 | MiniMax H3 영상+오디오 생성 모델<br><sub>MiniMax H3 video + audio model</sub>| Text / First-Last / Reference · **클립 릴레이 + 자동 합본** · 라이브 프리뷰 · **Postprocess** · **Image Generator** · **Character Sheet** *(실험적 / Experimental)* |
 | **LTX 2.5 ONE STUDIO (TJ)** 🆕🧪 | LTX 2.5 영상+오디오 (Lightricks)<br><sub>LTX 2.5 video + audio (Lightricks)</sub>| Text To Video · Image to Video (F/L) · **LTX Director**(세그먼트 타임라인) · 2단계 렌더 · Last Frame Chain · Postprocess · Asset<br><sub>Text To Video · Image to Video (F/L) · **LTX Director** (segment timeline) · two-stage render · Last Frame Chain · Postprocess · Asset</sub>|
 | **MusicMaker ONE STUDIO (TJ)** 🆕🧪 | Ace-Step 1.5 · MiniMax Music 3 · YuE2 (음악 생성)<br><sub>Ace-Step 1.5 / MiniMax Music 3 / YuE2 music model</sub>| 노래 / 연주곡 · 3 엔진 · **Melody Editor(피아노롤 + MIDI 건반)** · **앨범 커버 복사/붙여넣기/업로드/갤러리** · **대기 큐** · 캡션·가사 LLM (로컬 / OpenRouter / TextGenerate / Connect Custom) · 태그가 박힌 파일<br><sub>song / instrumental · 3 engines · **Melody Editor (piano roll + MIDI keyboard)** · **album cover copy / paste / upload / gallery** · **generation queue** · caption+lyric LLM (local / OpenRouter / TextGenerate / Connect Custom) · tags embedded in the file</sub>|
@@ -424,8 +424,8 @@ chmod +x install_requirements.sh
 ## Image Studio ONE (TJ) — 기능 상세
 ## Image Studio ONE (TJ) — Feature Details
 
-이미지 노드 8개를 위쪽 탭으로 바꿔 쓰는 노드 하나입니다. 탭 순서: **이미지 생성** Krea 2 · Moss · Z-Image · Anima · SDXL / **이미지 편집** Qwen 2.1 · Qwen 2511 · Flux 2 Klein. 모델마다 자기 모드·설정·LoRA·갤러리를 그대로 가지며, 마지막으로 생성한 모델의 이미지가 노드 출력(`image` · `prompt` · `settings`)으로 나갑니다. 예전 단일 노드 8종은 노드 목록에서 숨겨졌고(기존 워크플로는 그대로 열림) 이 노드 하나만 나옵니다.
-One node with a tab per image model. Tab order: **Image Generation** Krea 2 · Moss · Z-Image · Anima · SDXL / **Image Editing** Qwen 2.1 · Qwen 2511 · Flux 2 Klein. Every model keeps its own modes, settings, LoRAs and gallery; the picture of the model that generated last goes to the node outputs (`image` · `prompt` · `settings`). The old single nodes are hidden from the node list (existing workflows still open); only this node shows up.
+이미지 모델 9개를 위쪽 탭으로 바꿔 쓰는 노드 하나입니다. 탭 순서: **이미지 생성** Krea 2 · Moss · Z-Image · Anima · SDXL / **이미지 편집** Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein. 모델마다 자기 모드·설정·LoRA·갤러리를 그대로 가지며, 마지막으로 생성한 모델의 이미지가 노드 출력(`image` · `prompt` · `settings`)으로 나갑니다. 예전 단일 노드 8종은 노드 목록에서 숨겨졌고(기존 워크플로는 그대로 열림) 이 노드 하나만 나옵니다.
+One node with a tab per image model. Tab order: **Image Generation** Krea 2 · Moss · Z-Image · Anima · SDXL / **Image Editing** Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein. Every model keeps its own modes, settings, LoRAs and gallery; the picture of the model that generated last goes to the node outputs (`image` · `prompt` · `settings`). The old single nodes are hidden from the node list (existing workflows still open); only this node shows up.
 
 ### 노드 위쪽 · 아래쪽 기능
 ### What the node itself adds
@@ -718,6 +718,19 @@ Pick the models in ⚙ Settings → Model: Diffusion Model → `models/diffusion
 
 
 ---
+
+### Ideogram 4.6 — 기능 상세
+### Ideogram 4.6 — Feature Details
+
+이미지 편집 탭의 Qwen 2.1 다음에 있습니다. ComfyUI 코어의 Ideogram 노드를 쓰므로 최신 ComfyUI가 필요합니다.
+Sits after Qwen 2.1. It runs on ComfyUI core Ideogram nodes, so a recent ComfyUI is required.
+
+- **T2I** — 12 steps. **Layout (bbox)** 를 켜면 전체 화면 편집기에서 OBJECT/TEXT 박스와 색을 지정합니다. / Turn on **Layout (bbox)** to place OBJECT/TEXT boxes and colors in a full-screen editor.
+- **EDIT** — 원본 + 참조 3장, Turbo(2 steps), Snapback(안 바꾼 부분 유지). / Source + 3 references, turbo, Snapback keeps untouched areas.
+- **Magic Prompt** — ✨ Prompt Enhance와 Auto Prompt가 전용 LoRA로 JSON 프롬프트를 씁니다. / Prompt Enhance and Auto Prompt write the JSON prompt with the model's own LoRA.
+- **EN / 한** — 프롬프트의 한글 번역 보기(읽기 전용). / Read-only Korean view of the prompt.
+- **모델 / Models** — `diffusion_models/ideogram_4.6_int8_convrot`, `text_encoders/qwen3vl_8b_*`, `vae/flux2-vae`, `loras/…magic_prompt_lora…`, `loras/ideogram_4_turbotime_v1` (EDIT turbo)
+- **라이선스 / License** — Ideogram 4.6 **Non-Commercial** ([ideogram-oss/ideogram4.6](https://github.com/ideogram-oss/ideogram4.6)). 상업적 사용 전에 확인하세요. / Check it before commercial use.
 
 ### Flux 2 Klein — 기능 상세
 ### Flux 2 Klein — Feature Details
@@ -2119,6 +2132,7 @@ Several nodes were heavily reworked and integrated into the TJ wireless workflow
 - **Flux 2 Klein** — [Black Forest Labs FLUX.2](https://huggingface.co/collections/black-forest-labs/flux2) · [Comfy-Org 9B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) · [4B pack](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-4b)
 - **Qwen Image Edit 2511 / Qwen Image 2.1** — [Comfy-Org Qwen-Image-Edit_ComfyUI](https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI) · [Comfy-Org Qwen-Image_ComfyUI](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI) · [lightx2v/Qwen-Image-Edit-2511-Lightning](https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning) · [fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA](https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA) · [MIUProject/VNCCS_PoseStudio_QI2.1](https://huggingface.co/MIUProject/VNCCS_PoseStudio_QI2.1) (POSE) · [Comfy-Org/sam-3d-body](https://huggingface.co/Comfy-Org/sam-3d-body) (SAM3D Body)
 - **Faceswap (Klein · Qwen)** — [Alissonerdx/BFS-Best-Face-Swap](https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap)
+- **Ideogram 4.6** — [ideogram-oss/ideogram4.6](https://github.com/ideogram-oss/ideogram4.6) (model, magic prompt LoRA, prompting docs; Ideogram 4.6 Non-Commercial license) · Ideogram 4 turbotime LoRA · ComfyUI core Ideogram nodes
 - **Krea 2** — [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) · [conradlocke/krea2-identity-edit](https://huggingface.co/conradlocke/krea2-identity-edit) (IDENTITY) · [nynxz/NK2E](https://huggingface.co/nynxz/NK2E) (canny LoRA)
 - **Anima** — [circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) · [circlestone-labs/Anima-Official-LoRAs](https://huggingface.co/circlestone-labs/Anima-Official-LoRAs) · [Comfy-Org/Anima-LLLite](https://huggingface.co/Comfy-Org/Anima-LLLite) · Depth-Anything 3 (depth control)
 - **Moss** — [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image) · [Comfy-Org/MoGe](https://huggingface.co/Comfy-Org/MoGe) (I2I Depth)

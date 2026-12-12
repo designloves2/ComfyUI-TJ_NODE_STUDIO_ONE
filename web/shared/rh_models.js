@@ -73,7 +73,7 @@ export const isRhPicked = (v) => !!v && picked().has(v);
 const addPicked = (name, list) => { const m = pickedMap(); m[name] = list || m[name] || "loras"; try { localStorage.setItem(PICKED, JSON.stringify(m)); } catch {} };
 // Each node reads its model lists from <its api>/models and resets any saved name that is not in them. While a node runs
 // on RunningHub, the names picked here are added to those lists so a saved RunningHub model survives reloads and refreshes.
-const NODE_URL = { anima: "/anima_one", klein: "/flux_klein", krea2: "/krea2_one", moss: "/moss_one", qwen21: "/qwenimage21_one", qwen2511: "/qwen2511_one", sdxl: "/sdxl_one", zimage: "/z_image_turbo" };
+const NODE_URL = { anima: "/anima_one", klein: "/flux_klein", krea2: "/krea2_one", moss: "/moss_one", ideogram46: "/ideogram46_one", qwen21: "/qwenimage21_one", qwen2511: "/qwen2511_one", sdxl: "/sdxl_one", zimage: "/z_image_turbo" };
 const rhActiveForUrl = (url) => (String(url).includes("/minimax_h3_one/") && document.querySelector('[data-tj-node="minimax_h3"]')?.dataset.tjRh === "1") || Object.entries(NODE_URL).some(([k, p]) => String(url).includes(p + "/") && localStorage.getItem("tj_rh_" + k) === "1");
 const origFetch = api.fetchApi.bind(api);
 api.fetchApi = async (url, opts) => {

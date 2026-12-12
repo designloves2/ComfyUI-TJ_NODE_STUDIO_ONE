@@ -30,11 +30,13 @@ const GROUPS = [
   ] },
   { title: "Image Editing", models: [
     { key: "qwen21",   cls: "QwenImage21OneTJNode",        label: "Qwen 2.1" },
+    { key: "ideogram46", cls: "Ideogram46OneTJNode",     label: "Ideogram 4.6" },
     { key: "qwen2511", cls: "QwenImageEdit2511OneTJNode",  label: "Qwen 2511" },
     { key: "klein",    cls: "Flux2KleinOneTJNode",         label: "Flux 2 Klein" },
   ] },
 ];
 const MODELS = GROUPS.flatMap((g) => g.models);
+const LATER = ["ideogram46"];   // models added after v1.93: their state widgets come last
 const UP = { key: "upscale", label: "Upscale" };      // the UPSCALE tab: not a model, but a tab, a gallery and a Send to target
 
 
@@ -47,6 +49,7 @@ const SEND_TARGETS = {
   anima:    [T("inpaint", "Inpainting", "inpaintImage"), T("anycontrol", "Any Control", "anyControlImage"), T("depthcontrol", "Depth Control", "depthControlImage")],
   sdxl:     [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("outpaint", "Outpaint", "outpaintImage"), T("upscale", "ESRGAN / Refiner", "upscaleImage")],
   qwen21:   [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "inpaintImage", "outpaint"), T("pose", "Pose", "poseCharacterImage")],
+  ideogram46: [T("edit", "Edit", "editImage")],
   qwen2511: [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "inpaintImage", "outpaint"), T("faceswap", "Face", "faceswapTarget"), T("angle", "Angle", "angleCameraImage")],
   klein:    [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("faceswap", "Faceswap", "faceswapTarget")],
 };
@@ -71,7 +74,7 @@ app.registerExtension({
       this.resizable = false;
       this.size = [OUTER_W, OUTER_H];
       // one hidden state widget per model (workflow files restore widget values by position, so all exist from the start)
-      for (const m of MODELS) {
+      for (const m of MODELS.filter((x) => !LATER.includes(x.key))) {
         const w = this.addWidget("text", "tj_state_" + m.key, "", () => {});
         w.computeSize = () => [0, -4]; w.draw = () => {}; w.hidden = true;
       }
@@ -80,6 +83,10 @@ app.registerExtension({
       // added after the older widgets: saved workflows restore widget values by position
       const upW = this.addWidget("text", "tj_state_upscale", "", () => {});
       upW.computeSize = () => [0, -4]; upW.draw = () => {}; upW.hidden = true;
+      for (const key of LATER) {
+        const w = this.addWidget("text", "tj_state_" + key, "", () => {});
+        w.computeSize = () => [0, -4]; w.draw = () => {}; w.hidden = true;
+      }
       this._isBuild();
     };
     nodeType.prototype.onConfigure = function () {
@@ -170,7 +177,7 @@ app.registerExtension({
       };
       const shownNow = () => new Set([...document.body.children].filter((e) => getComputedStyle(e).position === "fixed" && getComputedStyle(e).display !== "none" && e !== galBar && /Gallery/.test(e.textContent.slice(0, 40))));
       // "All" tab: every model's pictures in one list (newest first); a click opens that picture in its model's gallery (Reuse / Send to / Delete)
-      const GAL = { krea2: ["/krea2_one", "one_krea2"], moss: ["/moss_one", "one_moss"], zimage: ["/z_image_turbo", "one_z-image"], anima: ["/anima_one", "one_anima"], sdxl: ["/sdxl_one", "one_sdxl"], qwen21: ["/qwenimage21_one", "one_qwen21"], qwen2511: ["/qwen2511_one", "one_qwen2511"], klein: ["/flux_klein", "one_flux2-klein"], upscale: ["/upscale_one", "one_upscale"] };
+      const GAL = { krea2: ["/krea2_one", "one_krea2"], moss: ["/moss_one", "one_moss"], zimage: ["/z_image_turbo", "one_z-image"], anima: ["/anima_one", "one_anima"], sdxl: ["/sdxl_one", "one_sdxl"], qwen21: ["/qwenimage21_one", "one_qwen21"], ideogram46: ["/ideogram46_one", "one_ideogram46"], qwen2511: ["/qwen2511_one", "one_qwen2511"], klein: ["/flux_klein", "one_flux2-klein"], upscale: ["/upscale_one", "one_upscale"] };
       let allOv = null;
       const closeAll = () => { allOv?.remove(); allOv = null; };
       const showAll = async () => {
@@ -279,6 +286,7 @@ app.registerExtension({
       const sendTo = async (key, t, btn, getIm = shownResult, after = null) => {
         const im = getIm();
         if (!im) { btn.textContent = "No picture to send"; return; }
+        const label0 = btn.textContent === "Copying…" ? "Send" : btn.textContent;
         btn.textContent = "Copying…";
         try {
           const name = await copyOutputToInput(im.filename, im.subfolder, "output");
@@ -293,6 +301,7 @@ app.registerExtension({
           menu.style.display = "none";
           after?.();
           node._isSelect(key);
+          btn.textContent = label0;
         } catch (e) { btn.textContent = "Error"; console.warn("[ImageStudio] send failed", e); }
       };
       // Model dropdown + Function dropdown + Send: used by the ➡ menu (picture on screen) and inside the gallery's picture viewer

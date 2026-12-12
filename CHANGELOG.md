@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+## v1.94.0
+
+Restart ComfyUI (new server routes). Ideogram 4.6 uses ComfyUI core nodes (`Ideogram46MagicPrompt`, `Ideogram46Snapback`, `ReferenceMultiLatent`, `Ideogram4Scheduler`), so ComfyUI must be recent enough to have them.
+
+- **Ideogram 4.6 in Image Studio ONE.** New image-editing tab after Qwen 2.1: T2I and EDIT (source + up to 3 references, turbo 2 steps, Snapback), gallery, Send to, settings, Camera Control, RunningHub.
+- **Magic Prompt instead of the LLM panel.** Prompt Enhance / Prompt Edit run the model's own magic-prompt LoRA. With Auto Prompt on, the JSON is written into the prompt box before the picture is made and your own words stay in History (RunningHub rewrites inside the run).
+- **Layout (bbox).** A switch in T2I: draw OBJECT / TEXT boxes in a full-screen editor, with box and style color palettes and "Boxes from PROMPT".
+- **EN / 한 read-only Korean view** on the Ideogram prompt boxes, translated in pieces and checked for missing text.
+- **Turbo Mode switch and two Turbo LoRA slots** (EDIT turbotime; T2I is for a LoRA that is not published yet).
+- **Send button no longer stays on "Copying…"** when the picture goes to another mode of the same model.
+- Ideogram 4.6 dev weights are under the **Ideogram 4.6 Non-Commercial** license; check it before commercial use.
+
 ## v1.93.0
 
 - **UPSCALE tab runs on RunningHub.** The same local / RunningHub switch as the image models (Kandinsky, VOSR, SeedVR2).
