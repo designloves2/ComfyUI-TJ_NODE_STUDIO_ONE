@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.95.1
+
+- **Anima Turbo switch.** The switch stayed on "no Turbo LoRA" when the LoRA came from the saved settings after the panel was drawn. Refresh the page.
+
 ## v1.95.0
 
 - **Turbo step setting on every image model.** Settings → Turbo LoRA has "Steps with this LoRA"; with Turbo Mode on the step fields show that count, and the earlier count comes back when it goes off. Refresh the page.

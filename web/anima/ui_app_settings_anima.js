@@ -95,6 +95,7 @@ export function createSettingsOverlay(state, ctx) {
     if (!state.textEncoder  || state.textEncoder === "none")  { const st = cfg.selected_text_encoder || "";  if (st && te.includes(st))     { state.textEncoder = st; teSel?.setValue(st); } }
     if (!state.vae          || state.vae === "none")          { const sv = cfg.selected_vae || "";           if (sv && vaes.includes(sv))   { state.vae = sv; vaeSel?.setValue(sv); } }
     if (!state.turboLora    || state.turboLora === "none")    { const sl = cfg.selected_turbo_lora || "";     if (sl && loras.includes(sl)) { state.turboLora = sl; turboSel?.setValue(sl); } }
+    ctx.refreshTurbo?.();
     ctx.persist();
   }
 
