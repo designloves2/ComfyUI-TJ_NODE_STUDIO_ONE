@@ -3828,6 +3828,7 @@ _GT_NODE_FOLDERS = {   # node key (favorites_<key>.json) -> its default output f
     "klein": "FK_SUBFOLDER", "zimage": "ZIT_SUBFOLDER", "krea2": "K2_SUBFOLDER", "qwen2511": "QE_SUBFOLDER",
     "qwen21": "Q21_SUBFOLDER", "sdxl_one": "SDXL_SUBFOLDER", "anima": "ANIMA_SUBFOLDER", "moss": "MOSS_SUBFOLDER",
     "minimax_h3": "MMH3_SUBFOLDER", "ltx25": "LTX25_SUBFOLDER", "music": "MUSIC_SUBFOLDER",
+    "upscale": "UP_SUBFOLDER",
 }
 
 

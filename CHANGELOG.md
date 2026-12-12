@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.92.1
+
+- **Upscale gallery folder tree and Tools.** The Upscale gallery's folder list and 🧹 Tools answered "unknown gallery"; `upscale` is now a known gallery. Needs a server restart.
+
 ## v1.92.0
 
 - **UPSCALE tab in Image Studio ONE.** Kandinsky ImageSR 2.0 (new), VOSR and SeedVR2 in one tab, with before/after compare. Each method keeps its own result, and zoom and compare bar stay put when you switch, so the three can be compared on the same spot. Results go to `output/one_upscale` with the settings of each run, have their own gallery category (also in All), and any model picture can be sent there. The UPSCALE mode is gone from the models; SDXL keeps its own ESRGAN and Refiner. Restart ComfyUI.
