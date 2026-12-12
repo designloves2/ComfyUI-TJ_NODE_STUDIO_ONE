@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.93.0
+
+- **UPSCALE tab runs on RunningHub.** The same local / RunningHub switch as the image models (Kandinsky, VOSR, SeedVR2).
+- **Kandinsky moved to the node RunningHub uses** ([ComfyUI-KandinskySR](https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR)): one model file plus `ae.safetensors`, x2 / x4 (x1 removed). The installer clones it, downloads the INT8 (5.1 GB) and BF16 (9.1 GB) models if missing, and moves the earlier `kandinsky-imagesr` pack to `custom_nodes/.disabled`. The dropdown patch is gone. Run `install_requirements` again and restart.
+
 ## v1.92.1
 
 - **Upscale gallery folder tree and Tools.** The Upscale gallery's folder list and 🧹 Tools answered "unknown gallery"; `upscale` is now a known gallery. Needs a server restart.

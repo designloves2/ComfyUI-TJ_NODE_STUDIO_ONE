@@ -23,8 +23,9 @@ LTX 2.5 Director 코드가 들어간 릴리즈부터 이 패키지 전체는 **G
 - Do not copy the Director-derived folders into any non-GPL project (the web project AI-ONE-STUDIO included).
 
 ## Kandinsky ImageSR 2.0 (separate pack, not bundled)
-- Repository: https://github.com/kandinskylab/kandinsky-image-sr (MIT). Models: https://huggingface.co/kandinskylab (see each model card).
-- The installer clones it and applies `tools/kandinsky_imagesr.patch` (model dropdowns instead of typed paths); the patch contains a few lines of the original file.
+- Node pack: https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR (GPL-3.0; parts MIT from kandinskylab). Cloned unmodified by the installer.
+- Models: https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI, repackaged from https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0 (MIT).
+- VAE: FLUX.1 `ae.safetensors`, fetched from https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged if missing.
 
 ## H3 Latent Upscale Tiled (TJ) (separate pack, not bundled)
 - Repository: https://github.com/designloves2/H3-Latent-Upscale-Tiled-TJ- , a modified copy of ComfyUI-Kimchy-Minimax-H3-Suite (Copyright 2026 Kimchy, Apache License 2.0).

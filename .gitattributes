@@ -6,4 +6,3 @@
 # Batch files are the mirror image: cmd.exe wants CRLF.
 *.bat text eol=crlf
 *.cmd text eol=crlf
-*.patch -text

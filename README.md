@@ -2103,7 +2103,9 @@ Several nodes were heavily reworked and integrated into the TJ wireless workflow
 
 ### Upscale
 
-- [kandinskylab/kandinsky-image-sr](https://github.com/kandinskylab/kandinsky-image-sr) (MIT) · [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) · [INT8 ConvRot](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot) — 이미지 업스케일 노드·모델 / image super-resolution node and models
+- [PedroMarinhoDev/ComfyUI-KandinskySR](https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR) (GPL-3.0) · [models](https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI) — Kandinsky ImageSR 업스케일 노드·변환 모델 / Kandinsky ImageSR node and repackaged models
+- [kandinskylab/Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) (MIT) — 원본 모델 / the original model
+- [Comfy-Org/Lumina_Image_2.0_Repackaged](https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged) — `ae.safetensors` (FLUX.1 VAE, Black Forest Labs)
 
 ### Krea2 ControlNet
 

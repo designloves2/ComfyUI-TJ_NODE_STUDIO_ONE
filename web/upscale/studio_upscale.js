@@ -8,6 +8,7 @@ import { queuePrompt, interrupt, uploadImage } from "../krea2/api_krea2.js";
 import { createGalleryOverlay } from "../krea2/ui_gallery_krea2.js";
 import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
 import { createCompareView } from "../shared/pan_zoom.js";
+import { createRhImage } from "../shared/runninghub_image.js";
 import { mountVosrPanel, buildVosrUpscaleGraph, VOSR_DEFAULTS } from "../shared/vosr_upscale.js";
 
 const API = "/upscale_one";
@@ -21,16 +22,19 @@ const METHODS = [
   { key: "seedvr2",   label: "SeedVR2" },
 ];
 
+const KD_CLOUD_MODELS = ["kandinsky_image_sr_2.0_int8_convrot.safetensors", "kandinsky_image_sr_2.0_bf16.safetensors"];
+const KD_VAE = "ae.safetensors";
+
 const DEFAULTS = {
   ...VOSR_DEFAULTS, upscaleMethod: "kandinsky", upscaleImage: null, seed: 42,
-  kdModel: "", kdWeights: "", kdScale: "x2", kdCreativity: 4,
+  kdModel: "", kdVae: "", kdScale: "x2", kdCreativity: 4,
   upscaleDitModel: "none", upscaleVaeModel: "none", upscaleResolution: 2048, upscaleMaxResolution: 4096, upscaleBatchSize: 1,
   upscaleBlocksToSwap: 0, upscaleAttentionMode: "sdpa", upscaleColorCorrection: "lab", upscaleOffloadDevice: "cpu",
   upscaleInputNoiseScale: 0, upscaleLatentNoiseScale: 0,
 };
 // what is written next to each result (only the fields of the method that made it)
 const META_KEYS = {
-  kandinsky: ["kdModel", "kdWeights", "kdScale", "kdCreativity"],
+  kandinsky: ["kdModel", "kdVae", "kdScale", "kdCreativity"],
   vosr: ["vosrModel", "vosrDtype", "vosrScale", "vosrColorAlignment", "vosrTileSize", "vosrTileOverlap", "vosrVaeTileSize", "vosrVaeTileOverlap", "seed"],
   seedvr2: ["upscaleDitModel", "upscaleVaeModel", "upscaleResolution", "upscaleMaxResolution", "upscaleBatchSize", "upscaleBlocksToSwap", "upscaleAttentionMode", "upscaleColorCorrection", "upscaleOffloadDevice", "upscaleInputNoiseScale", "upscaleLatentNoiseScale", "seed"],
 };
@@ -70,18 +74,21 @@ function nodeInfo(cls) {
 }
 const choices = (spec) => (spec ? (Array.isArray(spec[0]) ? spec[0] : spec[1]?.options || []) : []);
 
-export function buildUpscaleTabGraph(s) {
+export function buildUpscaleTabGraph(s, cloud = false) {
   if (!s.upscaleImage) throw new Error("원본 이미지를 넣어 주세요.");
   const load = { class_type: "LoadImage", inputs: { image: s.upscaleImage } };
   const save = (from) => ({ class_type: "SaveImage", inputs: { images: [from, 0], filename_prefix: PREFIX } });
   if (s.upscaleMethod === "vosr") return buildVosrUpscaleGraph(s, PREFIX);
   if (s.upscaleMethod === "kandinsky") {
-    if (!s.kdModel) throw new Error("Kandinsky 모델 폴더를 선택하세요 (models/kandinsky_imagesr).");
-    if (!s.kdWeights) throw new Error("Kandinsky transformer 파일을 선택하세요.");
+    // on RunningHub nothing has to be installed here: the same file names exist there
+    const model = s.kdModel || (cloud ? KD_CLOUD_MODELS[0] : ""), vae = s.kdVae || (cloud ? KD_VAE : "");
+    if (!model) throw new Error("Kandinsky 모델 파일을 선택하세요 (models/diffusion_models/kandinsky-sr).");
+    if (!vae) throw new Error("Kandinsky VAE(ae.safetensors)를 선택하세요.");
     return {
       "UP:load": load,
-      "UP:model": { class_type: "LoadKandinskyImageSR", inputs: { model: s.kdModel, transformer_weights: s.kdWeights, compile_vae_decoder: false, compile_vae_encoder: false, compile_dit: false, attention: "native" } },
-      "UP:run": { class_type: "KandinskyImageSRUpscale", inputs: { imagesr_model: ["UP:model", 0], image: ["UP:load", 0], scale: s.kdScale, creativity: s.kdCreativity } },
+      "UP:model": { class_type: "KandinskyImageSRLoader", inputs: { model } },
+      "UP:vae": { class_type: "VAELoader", inputs: { vae_name: vae } },
+      "UP:run": { class_type: "KandinskyImageSRUpscale", inputs: { model: ["UP:model", 0], vae: ["UP:vae", 0], image: ["UP:load", 0], scale: s.kdScale === "x4" ? "4x" : "2x", creativity: s.kdCreativity, tile_batch_size: 1, kernels: "fast" } },
       "UP:save": save("UP:run"),
     };
   }
@@ -162,20 +169,26 @@ export function createUpscaleTab({ node, stateWidget, height }) {
 
   const builders = {
     async kandinsky(into) {
-      const [load, up] = await Promise.all([nodeInfo("LoadKandinskyImageSR"), nodeInfo("KandinskyImageSRUpscale")]);
-      if (!load || !up) { into.appendChild(box("Kandinsky ImageSR 2.0", warn("⚠ kandinsky-imagesr 노드가 없습니다. install_requirements를 실행하고 ComfyUI를 재시작하세요."))); return; }
-      const models = choices(load.model).filter((x) => !x.startsWith("("));
-      const weights = choices(load.transformer_weights).filter((x) => !x.startsWith("(") && !/^(vae|transformer)[\\/]/.test(x));
-      // only fill an empty field, and only when there is exactly one file to choose
+      const [load, vaeLoad] = await Promise.all([nodeInfo("KandinskyImageSRLoader"), nodeInfo("VAELoader")]);
+      const cloud = rh?.isOn();
+      if (!load && !cloud) { into.appendChild(box("Kandinsky ImageSR 2.0", warn("⚠ ComfyUI-KandinskySR 노드가 없습니다. install_requirements를 실행하고 ComfyUI를 재시작하세요."))); return; }
+      let models = choices(load?.model);
+      const vaes = choices(vaeLoad?.vae_name);
+      if (cloud) models = [...new Set([...models, ...KD_CLOUD_MODELS])];
+      // a value saved by the earlier node (a bundle folder) is not a model file
+      if (state.kdModel && !state.kdModel.endsWith(".safetensors")) state.kdModel = "";
       if (!state.kdModel && models.length === 1) state.kdModel = models[0];
-      if (!state.kdWeights && weights.length === 1) state.kdWeights = weights[0];
+      if (!state.kdVae && vaes.includes(KD_VAE)) state.kdVae = KD_VAE;
+      if (state.kdScale !== "x4") state.kdScale = "x2";
       persist();
+      const scale = combo("kdScale", ["x2", "x4"]);
+      scale.style.width = "80px";
       into.appendChild(box("Kandinsky ImageSR 2.0",
-        col([label("Model folder"), combo("kdModel", models, "— select —")]),
-        col([label("Transformer"), combo("kdWeights", weights, "— select —")]),
-        line("Scale", Object.assign(combo("kdScale", ["x1", "x2", "x4"]), { style: "width:80px;background:" + C.bg2 + ";color:" + C.text + ";border:1px solid " + C.border + ";border-radius:6px;padding:5px;" })),
-        (() => { const n = numRow("Creativity (0–8)", "kdCreativity", 0, 8, 1, "낮을수록 원본 그대로, 높을수록 디테일을 새로 만듭니다. 기본 4."); return n; })(),
-        el("div", { text: "Models → models/kandinsky_imagesr/", style: { fontSize: "10px", color: C.muted } })));
+        col([label("Model"), combo("kdModel", models, "— select —")]),
+        col([label("VAE"), combo("kdVae", vaes, cloud && !vaes.length ? KD_VAE : "— select —")]),
+        line("Scale", scale),
+        numRow("Creativity (0–8)", "kdCreativity", 0, 8, 1, "낮을수록 원본 그대로, 높을수록 디테일을 새로 만듭니다. 기본 4."),
+        el("div", { text: "Models → models/diffusion_models/kandinsky-sr/", style: { fontSize: "10px", color: C.muted } })));
     },
     vosr(into) {
       into.appendChild(mountVosrPanel(state, persist, { C, el, panel, label, row, col }));
@@ -220,6 +233,10 @@ export function createUpscaleTab({ node, stateWidget, height }) {
   const stopBtn = el("button", { type: "button", text: "■ Stop", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "10px 16px", borderRadius: "8px", border: "none", background: "#7a1f1f", color: "#fff", display: "none" } });
   right.append(view, status, el("div", { style: { display: "flex", gap: "8px", flexShrink: "0" } }, [runBtn, stopBtn]));
 
+  // the same local / RunningHub switch as the image models (its Stop cancels the RunningHub task)
+  const rh = createRhImage("upscale", { previewBox: view, genBtn: runBtn, stopBtn });
+  window.addEventListener("tj-rh-changed", () => paintMethod());
+
   // Each method keeps its own result: switching the method tab shows that one against the source, at the same
   // zoom and bar position, so the three can be compared on the same spot.
   const zoom = { split: 50 };
@@ -246,13 +263,13 @@ export function createUpscaleTab({ node, stateWidget, height }) {
   runBtn.addEventListener("click", async () => {
     if (running) return;
     let graph;
-    try { graph = buildUpscaleTabGraph(state); } catch (e) { status.textContent = e.message; return; }
+    try { graph = buildUpscaleTabGraph(state, rh.isOn()); } catch (e) { status.textContent = e.message; return; }
     const snap = { ...state }, t0 = Date.now();
     running = true; runBtn.textContent = "Upscaling…"; runBtn.disabled = true; stopBtn.style.display = "";
     let pct = "";
     const tick = setInterval(() => { status.textContent = `Running… ${Math.round((Date.now() - t0) / 1000)}s ${pct}`; }, 500);
     try {
-      const done = await queuePrompt(graph, { onProgress: (p) => { pct = `· ${p}%`; } });
+      const done = (await rh.use(graph)) ? await rh.run(graph) : await queuePrompt(graph, { onProgress: (p) => { pct = `· ${p}%`; } });
       const im = done.output.images[0];
       const seconds = Math.round((Date.now() - t0) / 1000);
       const url = viewURL(im.filename, im.subfolder, "output"), before = viewURL(snap.upscaleImage, "", "input");

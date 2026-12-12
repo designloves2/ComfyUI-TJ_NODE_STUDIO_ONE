@@ -242,7 +242,7 @@ echo   already current : !N_CUR!
 echo   failed          : !N_FAIL!
 echo.
 
-rem Kandinsky ImageSR (UPSCALE tab): node, packages, dropdown patch and ~4 GB of model files.
+rem Kandinsky ImageSR (UPSCALE tab): node pack, and the 5 GB INT8 model + FLUX VAE if missing.
 if not "%PYTHON%"=="" "%PYTHON%" "!PACK_DIR!tools\setup_kandinsky.py" "!COMFY_DIR!"
 echo.
 

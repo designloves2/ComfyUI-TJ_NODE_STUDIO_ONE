@@ -1,47 +1,51 @@
-"""Install Kandinsky ImageSR 2.0 for the UPSCALE tab: node, Python packages, dropdown patch, model files.
+"""Install Kandinsky ImageSR 2.0 for the UPSCALE tab: the node pack and, if missing, the INT8 model and the FLUX VAE.
 Run by install_requirements.bat / .sh:  python setup_kandinsky.py <ComfyUI dir> [--check]
 --check only reports what is missing; it changes and downloads nothing."""
 import os
+import shutil
 import subprocess
 import sys
 import urllib.request
 from pathlib import Path
 
-REPO = "https://github.com/kandinskylab/kandinsky-image-sr"
-HF = "https://huggingface.co/kandinskylab/{}/resolve/{}/{}"
-BASE, BASE_REV = "Kandinsky-ImageSR-2.0", "44f95143faaac940723baba66e82ad01e8f0cba7"
-BUNDLE_FILES = ["model_index.json", "transformer/config.json", "vae/config.json", "vae/diffusion_pytorch_model.safetensors"]
-WEIGHTS = "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors"   # 3.8 GB
-PATCH = Path(__file__).resolve().parent / "kandinsky_imagesr.patch"
+REPO = "https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR"
+MODELS = ["kandinsky_image_sr_2.0_int8_convrot.safetensors",   # 5.1 GB
+          "kandinsky_image_sr_2.0_bf16.safetensors"]           # 9.1 GB
+MODEL_URL = "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/diffusion_models/kandinsky-sr/"
+VAE = "ae.safetensors"                                      # 0.34 GB, the FLUX.1 VAE
+VAE_URL = "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors"
 
 
-def model_roots(comfy: Path):
-    """The same folders the patched loader looks in."""
+def model_dirs(comfy: Path):
+    """ComfyUI's own folders, extra_model_paths.yaml included."""
     sys.path.insert(0, str(comfy))
-    dm = [comfy / "models" / "diffusion_models"]
     try:
         import folder_paths
         extra = comfy / "extra_model_paths.yaml"
         if extra.is_file():
             from utils.extra_config import load_extra_path_config
             load_extra_path_config(str(extra))
-        dm = [Path(p) for p in folder_paths.get_folder_paths("diffusion_models")]
-        roots = [Path(folder_paths.models_dir) / "kandinsky_imagesr"]
-        if "kandinsky_imagesr" in folder_paths.folder_names_and_paths:
-            roots += [Path(p) for p in folder_paths.get_folder_paths("kandinsky_imagesr")]
+        return tuple([Path(p) for p in folder_paths.get_folder_paths(k)] for k in ("diffusion_models", "vae"))
     except Exception as e:
         print(f"[Kandinsky] could not read ComfyUI's model paths ({e}); using models/ only")
-        roots = [comfy / "models" / "kandinsky_imagesr"]
-    for d in dm:
-        roots += [d.parent / "kandinsky_imagesr", d.parent / BASE]
-    return [r for r in dict.fromkeys(roots) if r.is_dir()], dm
+        return [comfy / "models" / "diffusion_models"], [comfy / "models" / "vae"]
+
+
+def find(dirs, pattern):
+    return next((p for d in dirs if d.is_dir() for p in d.rglob(pattern)), None)
 
 
 def download(url: str, dest: Path):
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
     print(f"[Kandinsky] downloading {dest.name} -> {dest.parent}")
-    urllib.request.urlretrieve(url, part)
+    shown = [-1]
+    def progress(blocks, size, total):
+        pct = min(100, blocks * size * 100 // total) if total > 0 else 0
+        if pct // 10 != shown[0]:
+            shown[0] = pct // 10
+            print(f"[Kandinsky]   {pct}%", flush=True)
+    urllib.request.urlretrieve(url, part, progress)
     os.replace(part, dest)
 
 
@@ -49,47 +53,31 @@ def main():
     comfy = Path(sys.argv[1]).resolve()
     check = "--check" in sys.argv
     nodes = comfy / "custom_nodes"
-    node = next((nodes / n for n in ("kandinsky-imagesr", "kandinsky-image-sr") if (nodes / n).is_dir()), None)
-    if node is None:
+    node = nodes / "ComfyUI-KandinskySR"
+    if node.is_dir():
+        print("[Kandinsky] node: installed")
+    else:
         print("[Kandinsky] node: missing")
         if not check:
-            node = nodes / "kandinsky-imagesr"
             subprocess.run(["git", "clone", "--depth", "1", REPO, str(node)], check=True)
-    if node is not None:
-        def git(*a):
-            return subprocess.run(["git", "-C", str(node), *a], capture_output=True).returncode
-        if not check:
-            subprocess.run([sys.executable, "-m", "pip", "install", "-e", f"{node}[gguf,convrot]", "--quiet"], check=True)
-        if git("apply", "--reverse", "--check", "--ignore-whitespace", str(PATCH)) == 0:
-            print("[Kandinsky] dropdown patch: applied")
-        elif check:
-            print("[Kandinsky] dropdown patch: missing")
-        elif git("apply", "--ignore-whitespace", str(PATCH)) == 0:
-            print("[Kandinsky] dropdown patch: applied now")
-        else:
-            print("[Kandinsky] WARN the node changed upstream and the patch no longer applies - pick models in the node by hand")
-
-    roots, dm = model_roots(comfy)
-    home = comfy / "models" / "kandinsky_imagesr"
-    bundle = next((d for r in roots for d in [r, *[x for x in r.iterdir() if x.is_dir()]] if (d / "model_index.json").is_file()), None)
-    target = bundle or home / BASE
-    for f in BUNDLE_FILES:
-        if (target / f).is_file():
-            continue
-        print(f"[Kandinsky] model file: missing {f}")
-        if not check:
-            download(HF.format(BASE, BASE_REV, f), target / f)
-    have = [p for r in roots for p in [*r.glob("*.safetensors"), *r.glob("*.gguf"), *r.glob("*/*.safetensors"), *r.glob("*/*.gguf")]
-            if p.parent.name not in ("vae", "transformer")]
-    have += [p for d in dm if d.is_dir() for p in d.rglob("*") if "kandinsky" in p.name.lower() and p.suffix in (".safetensors", ".gguf")]
-    if have:
-        print(f"[Kandinsky] transformer: {have[0]}")
-    else:
-        print("[Kandinsky] transformer: missing")
-        if not check:
-            download(HF.format(BASE + "-INT8-ConvRot", "main", WEIGHTS), home / WEIGHTS)
-    if bundle:
-        print(f"[Kandinsky] model folder: {bundle}")
+    # the earlier node pack registers an upscale node under the same name, so only one of the two can load
+    for name in ("kandinsky-imagesr", "kandinsky-image-sr"):
+        old = nodes / name
+        if old.is_dir() and node.is_dir():
+            print(f"[Kandinsky] old node pack {name}: conflicts with the new one")
+            if not check:
+                (nodes / ".disabled").mkdir(exist_ok=True)
+                shutil.move(str(old), str(nodes / ".disabled" / name))
+                print(f"[Kandinsky]   moved to custom_nodes/.disabled/{name} (nothing deleted)")
+    diffusion, vae = model_dirs(comfy)
+    # the first folder is the user's default one (extra_model_paths.yaml "is_default")
+    wanted = [(m, diffusion, MODEL_URL + m, diffusion[0] / "kandinsky-sr" / m) for m in MODELS]
+    wanted.append((VAE, vae, VAE_URL, vae[0] / VAE))
+    for name, dirs, url, dest in wanted:
+        have = find(dirs, name)
+        print(f"[Kandinsky] {name}: {have or 'missing'}")
+        if not have and not check:
+            download(url, dest)
 
 
 if __name__ == "__main__":

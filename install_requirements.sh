@@ -337,7 +337,7 @@ if [ ${#DEPWARN[@]} -gt 0 ]; then
     printf '    - %s\n' "${DEPWARN[@]}"
 fi
 
-# Kandinsky ImageSR (UPSCALE tab): node, packages, dropdown patch and ~4 GB of model files.
+# Kandinsky ImageSR (UPSCALE tab): node pack, and the 5 GB INT8 model + FLUX VAE if missing.
 [ -n "$PYTHON" ] && "$PYTHON" "$(cd "$(dirname "$0")" && pwd)/tools/setup_kandinsky.py" "$COMFYUI_DIR"
 echo
 
