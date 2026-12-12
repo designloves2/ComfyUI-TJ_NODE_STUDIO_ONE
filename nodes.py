@@ -1282,6 +1282,27 @@ async def k2_get_models(request):
 
 _k2_last_images = _StampedDict()
 
+# ── Image Studio ONE · UPSCALE tab (its own folder, gallery and metadata) ──
+UP_SUBFOLDER = "one_upscale"
+_up_last_images = _StampedDict()
+PromptServer.instance.routes.get("/upscale_one/gallery")(_make_gallery_handler(UP_SUBFOLDER, "upscale"))
+PromptServer.instance.routes.post("/upscale_one/save_meta")(_make_save_meta_handler("upscale"))
+PromptServer.instance.routes.post("/upscale_one/update_meta")(_make_update_meta_handler("upscale"))
+PromptServer.instance.routes.get("/upscale_one/meta")(_make_meta_get_handler())
+PromptServer.instance.routes.post("/upscale_one/open_folder")(_make_open_folder_handler())
+PromptServer.instance.routes.post("/upscale_one/delete")(_make_delete_handler("upscale"))
+PromptServer.instance.routes.post("/upscale_one/copy_to_input")(_make_copy_to_input_handler("up"))
+
+
+@PromptServer.instance.routes.post("/upscale_one/set_last_image")
+async def up_set_last_image(request):
+    data = await request.json()
+    uid = str(data.get("unique_id", ""))
+    if uid:
+        _up_last_images[uid] = {**data.get("image", {}), "run": data.get("run") or {}}
+    return web.json_response({"ok": True})
+
+
 
 @PromptServer.instance.routes.post("/krea2_one/set_last_image")
 async def k2_set_last_image(request):
@@ -7165,7 +7186,7 @@ class ImageStudioOneTJNode:
         info = {}
         newest = -1.0
         for store in (_k2_last_images, _moss_last_images, _zit_last_images, _anima_last_images, _sdxl_last_images,
-                      _q21_last_images, _qe_last_images, _fk_last_images):
+                      _q21_last_images, _qe_last_images, _fk_last_images, _up_last_images):
             if uid in store and store.stamps.get(uid, 0.0) > newest:
                 newest = store.stamps.get(uid, 0.0)
                 info = store[uid]

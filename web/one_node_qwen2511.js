@@ -58,7 +58,6 @@ const MODES = [
   { key: "inpaint", label: "PAINT",    enabled: true },
   { key: "faceswap",label: "FACESWAP", enabled: true },
   { key: "angle",   label: "ANGLE",    enabled: true },
-  { key: "upscale", label: "UPSCALE",  enabled: true },
 ];
 
 // T2I → 모든 모드, 나머지 → T2I·현재모드 제외한 전체
@@ -70,7 +69,7 @@ const ALL_TARGETS = [
   _QIP, _QOP,
   { mode:"faceswap", label:"→ Face",    field:"faceswapTarget" },
   { mode:"angle",    label:"→ Angle",   field:"angleCameraImage"},
-  { mode:"upscale",  label:"→ Upscale", field:"upscaleImage"   },
+  
 ];
 const SEND_TO = {
   t2i:      ALL_TARGETS,

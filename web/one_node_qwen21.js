@@ -85,7 +85,6 @@ const MODES = [
   { key: "edit",    label: "EDIT",    enabled: true },
   { key: "inpaint", label: "PAINT",   enabled: true },
   { key: "pose",    label: "POSE",    enabled: true },
-  { key: "upscale", label: "UPSCALE", enabled: true },
 ];
 
 const ALL_TARGETS = [
@@ -93,7 +92,7 @@ const ALL_TARGETS = [
   { mode: "edit",     label: "→ Edit",     field: "editImage1" },
   { mode: "inpaint",  label: "→ Inpaint",  field: "inpaintImage", subMode: "inpaint" },
   { mode: "inpaint",  label: "→ Outpaint", field: "outpaintImage", subMode: "outpaint" },
-  { mode: "upscale",  label: "→ Upscale",  field: "upscaleImage" },
+  
   { mode: "pose",     label: "→ Pose (Character)", field: "poseCharacterImage" },
 ];
 const SEND_TO = {

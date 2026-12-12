@@ -34,6 +34,7 @@ export const IMAGE_GALLERY_TOOLS = [
   { id: "minimaxh3", label: "H3 Image",       api: "/minimax_h3_one", subfolder: "one_minimax_h3", route: "images", nodeKey: "minimax_h3", hide: ["frames", "_latent_checkpoints", "_manifests"], countKind: "image" },
   { id: "minimaxh3f", label: "H3 Frames",     api: "/minimax_h3_one", subfolder: "one_minimax_h3", route: "images", scope: "frames" },
   // Vertex Image (Nano Banana) results; its own /images route also lists JPEG and leaves out its chat assets.
+  { id: "upscale",  label: "Upscale",         api: "/upscale_one",   subfolder: "one_upscale", nodeKey: "upscale" },
   { id: "vertex",   label: "Vertex Image",    api: "/tj_vertex",     subfolder: "vertex-image-one-tj", route: "images" },
 ];
 
@@ -41,7 +42,7 @@ export const IMAGE_GALLERY_TOOLS = [
 // then save_subfolder), and the default above only when nothing is set — so a folder the user typed in Settings is
 // the one listed here. Vertex has no folder setting and keeps its fixed folder.
 const DEFAULT_SUB = Object.fromEntries(IMAGE_GALLERY_TOOLS.map(t => [t.id, t.subfolder]));
-const NO_CONFIG = new Set(["input", "output", "vertex"]);
+const NO_CONFIG = new Set(["input", "output", "vertex", "upscale"]);
 let foldersAt = 0, foldersPending = null;
 export function resolveToolSubfolders() {
   if (Date.now() - foldersAt < 3000) return Promise.resolve();

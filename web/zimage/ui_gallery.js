@@ -16,7 +16,7 @@ const SEND_TARGETS = [
   { mode:"rebg",       field:"rebgImage",       label:"→ RE-BG" },
   { mode:"controlnet", field:"controlnetImage", label:"→ CN" },
   { mode:"face_redraw",field:"faceImage",       label:"→ Redraw" },
-  { mode:"upscale",    field:"upscaleImage",    label:"→ Upscale" },
+  
 ];
 
 export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {

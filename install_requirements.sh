@@ -337,6 +337,10 @@ if [ ${#DEPWARN[@]} -gt 0 ]; then
     printf '    - %s\n' "${DEPWARN[@]}"
 fi
 
+# Kandinsky ImageSR (UPSCALE tab): node, packages, dropdown patch and ~4 GB of model files.
+[ -n "$PYTHON" ] && "$PYTHON" "$(cd "$(dirname "$0")" && pwd)/tools/setup_kandinsky.py" "$COMFYUI_DIR"
+echo
+
 # Restore numpy if a pack moved it - ComfyUI and many nodes still need numpy 1.x.
 if [ -n "$NUMPY_BEFORE" ] && [ -n "$PYTHON" ]; then
     NUMPY_AFTER="$("$PYTHON" -m pip show numpy 2>/dev/null | awk '/^Version:/{print $2}')"

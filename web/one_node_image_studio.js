@@ -13,6 +13,7 @@ import { labelPipeInput } from "./shared/promptdb_pipe.js";
 import { copyOutputToInput } from "./krea2/api_krea2.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 import { createNodeFullscreen } from "./shared/node_fullscreen.js";
+import { createUpscaleTab } from "./upscale/studio_upscale.js";
 
 const TAB_H = 30;
 const UI_W = OUTER_W - 30;
@@ -34,19 +35,20 @@ const GROUPS = [
   ] },
 ];
 const MODELS = GROUPS.flatMap((g) => g.models);
+const UP = { key: "upscale", label: "Upscale" };      // the UPSCALE tab: not a model, but a tab, a gallery and a Send to target
 
 
 // Send to: the picture modes of each model that take an input image (mode, state field; sub = Inpaint/Outpaint switch)
 const T = (mode, label, field, sub) => ({ mode, label, field, sub });
 const SEND_TARGETS = {
-  krea2:    [T("i2i", "I2I", "i2iImage"), T("identity", "Identity", "identityImage"), T("upscale", "Upscale", "upscaleImage")],
+  krea2:    [T("i2i", "I2I", "i2iImage"), T("identity", "Identity", "identityImage")],
   moss:     [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage"), T("inpaint", "Inpaint", "inpaintImage")],
-  zimage:   [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("rebg", "RE-BG", "rebgImage"), T("controlnet", "ControlNet", "controlnetImage"), T("face_redraw", "Face Redraw", "faceImage"), T("upscale", "Upscale", "upscaleImage")],
-  anima:    [T("inpaint", "Inpainting", "inpaintImage"), T("anycontrol", "Any Control", "anyControlImage"), T("depthcontrol", "Depth Control", "depthControlImage"), T("upscale", "Upscale", "upscaleImage")],
-  sdxl:     [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("outpaint", "Outpaint", "outpaintImage"), T("upscale", "Upscale", "upscaleImage")],
-  qwen21:   [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "inpaintImage", "outpaint"), T("upscale", "Upscale", "upscaleImage"), T("pose", "Pose", "poseCharacterImage")],
-  qwen2511: [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "inpaintImage", "outpaint"), T("faceswap", "Face", "faceswapTarget"), T("angle", "Angle", "angleCameraImage"), T("upscale", "Upscale", "upscaleImage")],
-  klein:    [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("faceswap", "Faceswap", "faceswapTarget"), T("upscale", "Upscale", "upscaleImage")],
+  zimage:   [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("rebg", "RE-BG", "rebgImage"), T("controlnet", "ControlNet", "controlnetImage"), T("face_redraw", "Face Redraw", "faceImage")],
+  anima:    [T("inpaint", "Inpainting", "inpaintImage"), T("anycontrol", "Any Control", "anyControlImage"), T("depthcontrol", "Depth Control", "depthControlImage")],
+  sdxl:     [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("outpaint", "Outpaint", "outpaintImage"), T("upscale", "ESRGAN / Refiner", "upscaleImage")],
+  qwen21:   [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "inpaintImage", "outpaint"), T("pose", "Pose", "poseCharacterImage")],
+  qwen2511: [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "inpaintImage", "outpaint"), T("faceswap", "Face", "faceswapTarget"), T("angle", "Angle", "angleCameraImage")],
+  klein:    [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage1"), T("inpaint", "Inpaint", "inpaintImage", "inpaint"), T("inpaint", "Outpaint", "outpaintImage", "outpaint"), T("faceswap", "Faceswap", "faceswapTarget")],
 };
 
 if (!document.getElementById("tj-studio-gal-css")) {
@@ -75,12 +77,16 @@ app.registerExtension({
       }
       const tabW = this.addWidget("text", TAB_KEY, "", () => {});
       tabW.computeSize = () => [0, -4]; tabW.draw = () => {}; tabW.hidden = true;
+      // added after the older widgets: saved workflows restore widget values by position
+      const upW = this.addWidget("text", "tj_state_upscale", "", () => {});
+      upW.computeSize = () => [0, -4]; upW.draw = () => {}; upW.hidden = true;
       this._isBuild();
     };
     nodeType.prototype.onConfigure = function () {
       labelPipeInput(this);
       const tab = this.widgets?.find((x) => x.name === TAB_KEY)?.value;
-      if (tab && MODELS.some((m) => m.key === tab)) this._isSelect?.(tab);
+      if (tab === UP.key) this._isUpscale?.();
+      else if (tab && MODELS.some((m) => m.key === tab)) this._isSelect?.(tab);
       for (const sub of Object.values(this._isSubs || {})) restoreNodeState(sub);
       this._isFit?.();
     };
@@ -110,6 +116,7 @@ app.registerExtension({
       assetBtn.type = "button";
       bar.append(assetBtn, mk("div", `width:1px;height:20px;background:${C.border};margin:0 6px;`));
       const showAsset = () => {
+        hideUp();
         if (!assetOv) {
           assetOv = mk("div", `position:absolute;left:0;right:0;top:0;bottom:0;z-index:5;background:${C.bg0};overflow:auto;display:none;`);
           assetBrowser = mountAssetBrowser({ height: UI_H - TAB_H - 4, imageOnly: true });
@@ -129,6 +136,26 @@ app.registerExtension({
           buttons[m.key] = b; bar.append(b);
         }
       });
+      // ── UPSCALE tab: every upscale method in one place ──
+      const upBtn = mk("button", "", "UPSCALE");
+      upBtn.type = "button";
+      bar.append(mk("div", `width:1px;height:20px;background:${C.border};margin:0 6px;`), upBtn);
+      let upOv = null, upTab = null, upOn = false;
+      const mountUp = () => {
+        if (upTab) return;
+        upOv = mk("div", "position:absolute;left:0;right:0;top:0;bottom:0;z-index:8;display:none;background:#0b0b0b;");
+        upTab = createUpscaleTab({ node, stateWidget: node.widgets?.find((x) => x.name === "tj_state_upscale") });
+        upOv.append(upTab.el); stage.append(upOv); panes[UP.key] = upOv;
+      };
+      const showUp = () => {
+        mountUp(); hideAsset();
+        upOv.style.display = "block"; upOn = true; paintTabs();
+        try { localStorage.setItem(TAB_KEY, UP.key); } catch {}
+        const w = node.widgets?.find((x) => x.name === TAB_KEY); if (w) w.value = UP.key;
+      };
+      const hideUp = () => { if (!upOn) return; upOv.style.display = "none"; upOn = false; };
+      upBtn.onclick = showUp;
+      node._isUpscale = showUp;
       // ── studio settings: one place for the model settings, the common LLM, and every model's output folder ──
       const gear = mk("button", `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "⚙ Settings");
       gear.type = "button";
@@ -143,7 +170,7 @@ app.registerExtension({
       };
       const shownNow = () => new Set([...document.body.children].filter((e) => getComputedStyle(e).position === "fixed" && getComputedStyle(e).display !== "none" && e !== galBar && /Gallery/.test(e.textContent.slice(0, 40))));
       // "All" tab: every model's pictures in one list (newest first); a click opens that picture in its model's gallery (Reuse / Send to / Delete)
-      const GAL = { krea2: ["/krea2_one", "one_krea2"], moss: ["/moss_one", "one_moss"], zimage: ["/z_image_turbo", "one_z-image"], anima: ["/anima_one", "one_anima"], sdxl: ["/sdxl_one", "one_sdxl"], qwen21: ["/qwenimage21_one", "one_qwen21"], qwen2511: ["/qwen2511_one", "one_qwen2511"], klein: ["/flux_klein", "one_flux2-klein"] };
+      const GAL = { krea2: ["/krea2_one", "one_krea2"], moss: ["/moss_one", "one_moss"], zimage: ["/z_image_turbo", "one_z-image"], anima: ["/anima_one", "one_anima"], sdxl: ["/sdxl_one", "one_sdxl"], qwen21: ["/qwenimage21_one", "one_qwen21"], qwen2511: ["/qwen2511_one", "one_qwen2511"], klein: ["/flux_klein", "one_flux2-klein"], upscale: ["/upscale_one", "one_upscale"] };
       let allOv = null;
       const closeAll = () => { allOv?.remove(); allOv = null; };
       const showAll = async () => {
@@ -157,13 +184,13 @@ app.registerExtension({
         allOv = mk("div", `position:fixed;left:0;right:0;top:40px;bottom:0;z-index:100000;background:${C.bg0};color:${C.text};display:flex;flex-direction:column;font-family:'Segoe UI',sans-serif;`);
         const head = mk("div", `display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid ${C.border};`);
         const filt = mk("select", `padding:5px 8px;border-radius:6px;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`);
-        for (const [v, t] of [["all", "All models"], ...MODELS.map((m) => [m.key, m.label])]) { const o = document.createElement("option"); o.value = v; o.textContent = t; filt.append(o); }
+        for (const [v, t] of [["all", "All models"], ...[...MODELS, UP].map((m) => [m.key, m.label])]) { const o = document.createElement("option"); o.value = v; o.textContent = t; filt.append(o); }
         const info = mk("span", `font-size:12px;color:${C.muted};`, "Loading…");
         head.append(mk("span", `font-size:13px;font-weight:700;color:#fff;`, "All pictures"), filt, info);
         const grid = mk("div", `flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start;`);
         allOv.append(head, grid); document.body.append(allOv);
         let items = [], shown = 0;
-        const label = (k) => MODELS.find((m) => m.key === k)?.label || k;
+        const label = (k) => [...MODELS, UP].find((m) => m.key === k)?.label || k;
         const render = (more) => {
           if (!more) { grid.replaceChildren(); shown = 0; }
           const list = items.filter((x) => filt.value === "all" || x.k === filt.value);
@@ -183,7 +210,7 @@ app.registerExtension({
         filt.onchange = () => render(false);
         const openInModel = async (x) => {
           const idx = items.filter((y) => y.k === x.k).findIndex((y) => y.filename === x.filename && y.subfolder === x.subfolder);
-          closeAll(); node._isSelect(x.k); showGal(x.k);
+          closeAll(); if (x.k !== UP.key) node._isSelect(x.k); showGal(x.k);
           // the model gallery lists newest first, like this list: open the picture at the same position (Load more until it exists)
           for (let i = 0; i < 40; i++) {
             await new Promise((r) => setTimeout(r, 300));
@@ -195,7 +222,7 @@ app.registerExtension({
           }
         };
         allOv.dataset.tjAll = "1";
-        const lists = await Promise.all(MODELS.map((m) => fetch(`${GAL[m.key][0]}/gallery?subfolder=${encodeURIComponent(GAL[m.key][1])}&limit=120`).then((r) => r.json()).then((d) => (d.images || []).map((i) => ({ ...i, k: m.key }))).catch(() => [])));
+        const lists = await Promise.all([...MODELS, UP].map((m) => fetch(`${GAL[m.key][0]}/gallery?subfolder=${encodeURIComponent(GAL[m.key][1])}&limit=120`).then((r) => r.json()).then((d) => (d.images || []).map((i) => ({ ...i, k: m.key }))).catch(() => [])));
         items = lists.flat().sort((a, b) => b.mtime - a.mtime);
         if (allOv) render(false);
       };
@@ -203,9 +230,9 @@ app.registerExtension({
         closeAll();
         if (galOv && galOv.style.display !== "none") [...galOv.querySelectorAll("button")].find((x) => /Close$/.test(x.textContent.trim()))?.click();
         if (galOv) galOv.removeAttribute("data-tj-studio-gal"); galOv = null;     // the timer must not take the old gallery's closing for the user's
-        node._isSelect(key);
+        if (key === UP.key) showUp(); else node._isSelect(key);
         const before = shownNow();
-        [...(panes[key]?.querySelectorAll("button") || [])].find((x) => x.title === "Gallery")?.click();
+        if (key === UP.key) upTab.gallery.show(); else [...(panes[key]?.querySelectorAll("button") || [])].find((x) => x.title === "Gallery")?.click();
         setTimeout(() => {
           galOv = [...shownNow()].find((e) => !before.has(e)) || null;
           if (galOv) { galOv.style.top = "40px"; galOv.style.height = "calc(100vh - 40px)"; galOv.style.inset = "40px 0 0 0"; }
@@ -222,7 +249,7 @@ app.registerExtension({
         galBar = mk("div", `position:fixed;left:0;right:0;top:0;height:40px;z-index:100001;display:flex;align-items:center;gap:6px;padding:4px 10px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};`);
         galBar.append(mk("span", `color:#fff;font-size:12px;font-weight:700;margin-right:6px;`, "🖼 Gallery"));
         { const b = mk("button", "", "All"); b.type = "button"; b.dataset.k = "all"; b.onclick = () => showAll(); galBar.append(b); }
-        for (const m of MODELS) { const b = mk("button", "", m.label); b.type = "button"; b.dataset.k = m.key; b.onclick = () => showGal(m.key); galBar.append(b); }
+        for (const m of [...MODELS, UP]) { const b = mk("button", "", m.label); b.type = "button"; b.dataset.k = m.key; b.onclick = () => showGal(m.key); galBar.append(b); }
         const x = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:#7a1f1f;color:#fff;`, "✕");
         x.type = "button"; x.onclick = closeGal; galBar.append(x);
         document.body.append(galBar);
@@ -236,7 +263,7 @@ app.registerExtension({
             g.setAttribute("data-tj-studio-gal", "1");
           } else if (seen && !allOv && ++miss > 4) { clearInterval(galTimer); galBar?.remove(); galBar = null; galOv = null; }
         }, 150);
-        showGal(active);
+        showGal(upOn ? UP.key : active);
       };
       // ➡ Send to: the picture on screen goes to any mode of any model
       const send = mk("button", `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "➡ Send to");
@@ -244,7 +271,7 @@ app.registerExtension({
       const menu = mk("div", `position:absolute;right:8px;top:${TAB_H}px;z-index:10000;display:none;flex-direction:column;gap:6px;padding:10px;max-height:${UI_H - 20}px;overflow-y:auto;background:${C.bg1};border:1px solid ${C.border};border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.6);`);
       root.append(menu);
       const shownResult = () => {
-        const imgs = [...(panes[active]?.querySelectorAll("img") || [])].filter((i) => /\/view\?/.test(i.src) && /type=output/.test(i.src) && i.getBoundingClientRect().width > 120);
+        const imgs = [...(panes[upOn ? UP.key : active]?.querySelectorAll("img") || [])].filter((i) => /\/view\?/.test(i.src) && /type=output/.test(i.src) && i.getBoundingClientRect().width > 120);
         imgs.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height);
         const u = imgs[0] && new URL(imgs[0].src, location.href);
         return u ? { filename: u.searchParams.get("filename"), subfolder: u.searchParams.get("subfolder") || "" } : null;
@@ -255,6 +282,7 @@ app.registerExtension({
         btn.textContent = "Copying…";
         try {
           const name = await copyOutputToInput(im.filename, im.subfolder, "output");
+          if (key === UP.key) { mountUp(); upTab.setImage(name); menu.style.display = "none"; after?.(); showUp(); return; }
           const m = MODELS.find((x) => x.key === key); mount(m);
           const w = node.widgets.find((x) => x.name === "tj_state_" + key);
           const st = JSON.parse(w?.value || "{}");
@@ -272,11 +300,12 @@ app.registerExtension({
         const selCss = inline ? `width:130px;padding:3px 6px;border-radius:6px;font-size:11px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};font-family:inherit;` : `width:170px;padding:6px 8px;border-radius:6px;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};font-family:inherit;`;
         const modelSel = mk("select", selCss), funcSel = mk("select", selCss);
         for (const g of GROUPS) { const og = document.createElement("optgroup"); og.label = g.title; for (const m of g.models) { const o = document.createElement("option"); o.value = m.key; o.textContent = m.label; og.append(o); } modelSel.append(og); }
-        const fill = () => { funcSel.replaceChildren(); SEND_TARGETS[modelSel.value].forEach((t, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = t.label; funcSel.append(o); }); };
+        { const o = document.createElement("option"); o.value = UP.key; o.textContent = UP.label; modelSel.append(o); }
+        const fill = () => { funcSel.replaceChildren(); (SEND_TARGETS[modelSel.value] || [T("upscale", "Upscale", "upscaleImage")]).forEach((t, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = t.label; funcSel.append(o); }); };
         modelSel.value = active === "krea2" ? "moss" : "krea2"; fill();
         modelSel.onchange = fill;
         const go = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700;border:1px solid ${BRAND};background:${BRAND};color:#fff;`, "Send");
-        go.type = "button"; go.onclick = () => sendTo(modelSel.value, SEND_TARGETS[modelSel.value][+funcSel.value], go, getIm, after);
+        go.type = "button"; go.onclick = () => sendTo(modelSel.value, SEND_TARGETS[modelSel.value]?.[+funcSel.value], go, getIm, after);
         const lab = (t) => mk("div", `font-size:11px;color:${C.muted};`, t);
         if (inline) { go.style.padding = "3px 10px"; go.style.fontSize = "11px"; return [modelSel, funcSel, go]; }
         return row ? [lab("Model"), modelSel, lab("Function"), funcSel, go] : [lab("Model"), modelSel, lab("Function"), funcSel, go];
@@ -506,6 +535,7 @@ app.registerExtension({
       gear.onclick = () => {
         ov.style.display = "none"; menu.style.display = "none";
         if (sbar.style.display !== "none") { askIfDirty(() => { innerClose(active); closeSettings(); }); return; }
+        if (upOn) node._isSelect(active);     // the settings windows belong to the models
         sbar.style.display = "flex"; paintS();
         sPick(active);
         sTimer = setInterval(watchInner, 300);
@@ -513,8 +543,9 @@ app.registerExtension({
       const paintTabs = () => {
         assetBtn.style.cssText = `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:${assetOn ? 700 : 500};` +
           `border:1px solid ${assetOn ? BRAND : C.border};background:${assetOn ? BRAND : C.bg2};color:${assetOn ? "#fff" : C.text};`;
+        upBtn.style.cssText = `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700;border:1px solid ${upOn ? BRAND : C.border};background:${upOn ? BRAND : C.bg2};color:${upOn ? "#fff" : C.text};`;
         for (const m of MODELS) {
-          const on = m.key === active && !assetOn;
+          const on = m.key === active && !assetOn && !upOn;
           buttons[m.key].style.cssText = `padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:${on ? 700 : 500};` +
             `border:1px solid ${on ? BRAND : C.border};background:${on ? BRAND : C.bg2};color:${on ? "#fff" : C.text};`;
         }
@@ -592,7 +623,7 @@ app.registerExtension({
         mount(m);
         for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); trimPane(key); [...panes[key].querySelectorAll("button")].filter((x) => x.title === "Settings" && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("div")].filter((d) => /^Output:/.test(d.textContent.trim()) && d.children.length <= 4 && d.parentElement?.style.height === "32px").forEach((d) => { d.style.marginLeft = "auto"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
-        hideAsset(); active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
+        hideAsset(); hideUp(); active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}
         const w = node.widgets?.find((x) => x.name === TAB_KEY); if (w) w.value = key;
         node._isFit();
@@ -635,6 +666,7 @@ app.registerExtension({
       node.addDOMWidget("image_studio_ui", "div", root, { serialize: false, computeSize: () => [UI_W, UI_H + (node._isSubs[active]?._extraH || 0)] });
       const first = savedTab();
       node._isSelect(MODELS.some((m) => m.key === first) ? first : "krea2");
+      if (first === UP.key) showUp();
     };
   },
 });

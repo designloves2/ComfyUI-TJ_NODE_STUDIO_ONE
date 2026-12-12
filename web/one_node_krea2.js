@@ -53,18 +53,17 @@ const MODES = [
   { key: "t2i",      label: "T2I",      enabled: true },
   { key: "i2i",      label: "I2I",      enabled: true },
   { key: "identity", label: "IDENTITY", enabled: true },
-  { key: "upscale",  label: "UPSCALE",  enabled: true },
 ];
 
 // T2I → 모든 모드, 나머지 → T2I·현재모드 제외한 전체
 const SEND_TO = {
   t2i:      [{ mode:"i2i",      label:"→ I2I",      field:"i2iImage"      },
              { mode:"identity", label:"→ Identity", field:"identityImage" },
-             { mode:"upscale",  label:"→ Upscale",  field:"upscaleImage"  }],
+             ],
   i2i:      [{ mode:"identity", label:"→ Identity", field:"identityImage" },
-             { mode:"upscale",  label:"→ Upscale",  field:"upscaleImage"  }],
+             ],
   identity: [{ mode:"i2i",      label:"→ I2I",      field:"i2iImage"      },
-             { mode:"upscale",  label:"→ Upscale",  field:"upscaleImage"  }],
+             ],
   upscale:  [{ mode:"i2i",      label:"→ I2I",      field:"i2iImage"      },
              { mode:"identity", label:"→ Identity", field:"identityImage" }],
 };

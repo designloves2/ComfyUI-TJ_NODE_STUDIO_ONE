@@ -2101,6 +2101,10 @@ Several nodes were heavily reworked and integrated into the TJ wireless workflow
 - [Comfy-Org/RelayVSR](https://huggingface.co/Comfy-Org/RelayVSR) — RelayVSR 모델 (ComfyUI 코어 노드) / RelayVSR models (ComfyUI core nodes)
 - [shootthesound/ComfyUI-Fizgig-H3-Still](https://github.com/shootthesound/ComfyUI-Fizgig-H3-Still) — 진짜 1프레임 H3 latent + 디코드 / true single-frame H3 latent + decode
 
+### Upscale
+
+- [kandinskylab/kandinsky-image-sr](https://github.com/kandinskylab/kandinsky-image-sr) (MIT) · [Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) · [INT8 ConvRot](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot) — 이미지 업스케일 노드·모델 / image super-resolution node and models
+
 ### Krea2 ControlNet
 
 - [Krea-2-controlnet](https://github.com/Tanmaypatil123/Krea-2-controlnet) — Thanks to Tanmaypatil123 for documenting the reference Krea2 control-LoRA inference pipeline.

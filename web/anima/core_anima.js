@@ -56,7 +56,7 @@ export function saveState(s) {
 export function defaultState(saved) {
   saved = saved || {};
   return {
-    mode: saved.mode || "t2i",
+    mode: saved.mode && saved.mode !== "upscale" ? saved.mode : "t2i",   // upscaling moved to Image Studio ONE's UPSCALE tab
 
     // Models (Settings)
     model:        saved.model        || "",   // Base 1.0 (all modes) or Preview3 for T2I

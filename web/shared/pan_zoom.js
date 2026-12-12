@@ -4,8 +4,9 @@
 // Anything inside the host marked data-pz-ignore, and any button, never starts a pan.
 // `enabled` (optional) switches the whole gesture set off, e.g. while there is no result or the zoom lock is on.
 
-export function attachPanZoom(host, targets, { max = 8, enabled = null } = {}) {
-  let z = 1, px = 0, py = 0, drag = null;
+// `view` (optional) is an object that keeps the zoom / pan, so that a rebuilt viewer opens at the same spot.
+export function attachPanZoom(host, targets, { max = 8, enabled = null, view = null } = {}) {
+  let z = view?.z || 1, px = view?.px || 0, py = view?.py || 0, drag = null;
   const on = () => !enabled || enabled();
   const list = () => (typeof targets === "function" ? [...targets()] : targets);
 
@@ -17,6 +18,7 @@ export function attachPanZoom(host, targets, { max = 8, enabled = null } = {}) {
     px = Math.max(-lx, Math.min(lx, px)); py = Math.max(-ly, Math.min(ly, py));
   }
   function apply() {
+    if (view) Object.assign(view, { z, px, py });
     for (const t of list()) {
       t.draggable = false;
       t.style.transformOrigin = "center center";
@@ -65,7 +67,8 @@ export function attachPanZoom(host, targets, { max = 8, enabled = null } = {}) {
 }
 
 /** Before / after view: both pictures zoom and pan together, the compare bar stays where it is. */
-export function createCompareView(originalURL, resultURL, accent = "#7612DA") {
+// `view` (optional) also keeps the bar position (view.split) between viewers that share it.
+export function createCompareView(originalURL, resultURL, accent = "#7612DA", view = null) {
   const box = (extra) => Object.assign(document.createElement("div"), {}, extra);
   const container = document.createElement("div");
   container.dataset.tjCompare = "1";   // lets a node remove a stale compare view when the next run's live frames arrive
@@ -89,10 +92,11 @@ export function createCompareView(originalURL, resultURL, accent = "#7612DA") {
 
   function update(p) {
     p = Math.max(0, Math.min(100, p));
+    if (view) view.split = p;
     origLayer.style.clipPath = `inset(0 ${100 - p}% 0 0)`;
     divider.style.left = `${p}%`;
   }
-  update(0);
+  update(view?.split ?? 0);
   divider.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
     divider.setPointerCapture(e.pointerId);
@@ -102,6 +106,6 @@ export function createCompareView(originalURL, resultURL, accent = "#7612DA") {
   });
 
   container.append(resultImg, origLayer, divider);
-  attachPanZoom(container, [resultImg, origImg]);
+  attachPanZoom(container, [resultImg, origImg], { view });
   return container;
 }

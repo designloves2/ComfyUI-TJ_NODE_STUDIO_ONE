@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.92.0
+
+- **UPSCALE tab in Image Studio ONE.** Kandinsky ImageSR 2.0 (new), VOSR and SeedVR2 in one tab, with before/after compare. Each method keeps its own result, and zoom and compare bar stay put when you switch, so the three can be compared on the same spot. Results go to `output/one_upscale` with the settings of each run, have their own gallery category (also in All), and any model picture can be sent there. The UPSCALE mode is gone from the models; SDXL keeps its own ESRGAN and Refiner. Restart ComfyUI.
+- **Installer sets up Kandinsky ImageSR.** `install_requirements` installs the node, patches it to pick model files from dropdowns and downloads the model files (about 4 GB) if they are missing.
+
 ## v1.91.0
 
 - **Prompt History shows every model.** Tabs at the top: this model, All (newest first, the same prompt once) and each other model, including MiniMax H3 Image and the image models both ways. Click a prompt to load it into the current model. Reload the page.

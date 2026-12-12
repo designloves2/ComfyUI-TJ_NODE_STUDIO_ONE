@@ -6,6 +6,7 @@ rem some packages' setup.py read a non-ASCII file with the system default (cp949
 rem Korean Windows) and crash with UnicodeDecodeError - groundingdino-py, pulled in by
 rem ComfyUI-RMBG, is the one that hits it here.
 set "PYTHONUTF8=1"
+set "PACK_DIR=%~dp0"
 
 echo ========================================================
 echo  TJ NODE ONE - Custom Nodes Installer / Updater
@@ -239,6 +240,10 @@ echo   newly installed : !N_NEW!
 echo   updated         : !N_UPD!
 echo   already current : !N_CUR!
 echo   failed          : !N_FAIL!
+echo.
+
+rem Kandinsky ImageSR (UPSCALE tab): node, packages, dropdown patch and ~4 GB of model files.
+if not "%PYTHON%"=="" "%PYTHON%" "!PACK_DIR!tools\setup_kandinsky.py" "!COMFY_DIR!"
 echo.
 
 rem Restore numpy if a pack moved it.

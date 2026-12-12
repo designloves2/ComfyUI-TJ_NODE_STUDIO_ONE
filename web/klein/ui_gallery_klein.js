@@ -15,7 +15,7 @@ const SEND_TARGETS = [
   { mode: "inpaint",  field: "inpaintImage",    label: "→ Inpaint",   extra: "inpaint" },
   { mode: "inpaint",  field: "outpaintImage",   label: "→ Outpaint",  extra: "outpaint" },
   { mode: "faceswap", field: "faceswapTarget",  label: "→ Faceswap Target" },
-  { mode: "upscale",  field: "upscaleImage",    label: "→ Upscale" },
+  
 ];
 
 export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {

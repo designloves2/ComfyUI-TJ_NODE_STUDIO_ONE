@@ -15,7 +15,7 @@ const SEND_TARGETS = [
   { mode: "inpaint",  field: "outpaintImage",    label: "→ Outpaint", subMode: "outpaint" },
   { mode: "faceswap", field: "faceswapTarget",   label: "→ Faceswap" },
   { mode: "angle",    field: "angleCameraImage",  label: "→ Angle" },
-  { mode: "upscale",  field: "upscaleImage",     label: "→ Upscale" },
+  
 ];
 
 function btn(text, onClick, variant) {

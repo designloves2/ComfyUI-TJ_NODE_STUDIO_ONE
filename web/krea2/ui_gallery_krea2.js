@@ -2,7 +2,7 @@
 import { C, el, clear, SUBFOLDER, BRAND } from "./core_krea2.js";
 import { setThumb, wireCacheButton } from "../shared/gallery_thumb.js";
 import { wireGalleryTools } from "../shared/gallery_tools.js";
-import { getGallery, updateImageMeta, deleteImage, openImageFolder, loadMeta, copyOutputToInput } from "./api_krea2.js";
+import * as krea2Api from "./api_krea2.js";
 import { attachSensitiveToggle, mediaKey, isBlurred, isSensitive, setSensitive, wireRevealButton } from "../shared/ui_sensitive_media.js";
 import { mountGalleryLayout } from "../shared/gallery_layout.js";
 import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
@@ -10,7 +10,7 @@ import { attachPanZoom } from "../shared/pan_zoom.js";
 
 const SEND_TARGETS = [
   { mode: "i2i",     field: "i2iImage",    label: "→ I2I"     },
-  { mode: "upscale", field: "upscaleImage", label: "→ Upscale" },
+  
 ];
 
 function btn(text, onClick, variant) {
@@ -24,7 +24,11 @@ function btn(text, onClick, variant) {
   return b;
 }
 
-export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
+// opts: the same gallery for another folder / server prefix (the UPSCALE gallery)
+export function createGalleryOverlay(state, ctx, onReuse, onSendTo, opts = {}) {
+  const { getGallery, updateImageMeta, deleteImage, openImageFolder, loadMeta, copyOutputToInput } = opts.api || krea2Api;
+  const TOOL_ID = opts.id || "krea2", TOOL_LABEL = opts.label || "Krea2", FOLDER = opts.folder || SUBFOLDER;
+  const sendTargets = opts.sendTargets || SEND_TARGETS;
   const ov = el("div", { style: {
     position: "absolute", inset: "0", zIndex: "9997",
     background: "rgba(11,11,11,0.97)", borderRadius: "inherit",
@@ -33,7 +37,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   }});
 
   const topRow = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } });
-  topRow.appendChild(el("div", { text: "🖼 Gallery — Krea 2", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
+  topRow.appendChild(el("div", { text: `🖼 Gallery — ${opts.label || "Krea 2"}`, style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
 
   let favOnly = false, offset = 0, total = 0, loading = false;
   let loadedImages = [];
@@ -80,7 +84,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   }
 
   let activeSub = "";   // sub-folder picked in the tree ("" = the gallery's own folder)
-  const rootSub = () => state.saveSubfolder || SUBFOLDER;
+  const rootSub = () => state.saveSubfolder || FOLDER;
   const moveBtn = btn("📂 Move to…", async () => {
     const files = cellRefs.filter(r => selected.has(r.key)).map(r => ({ filename: r.img.filename, subfolder: r.img.subfolder || "" }));
     if (!files.length) return;
@@ -99,10 +103,10 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   topRow.appendChild(selectBtn);
   topRow.appendChild(favBtn);
   const cacheBtn = btn("⚡ Cache", () => {});
-  wireCacheButton(cacheBtn, () => ({ root: "output", subfolder: SUBFOLDER, recursive: true }));
+  wireCacheButton(cacheBtn, () => ({ root: "output", subfolder: FOLDER, recursive: true }));
   topRow.appendChild(cacheBtn);
   const toolsBtn = btn("🧹 Tools", () => {});
-  wireGalleryTools(toolsBtn, () => ({ nodeKey: "krea2", folder: SUBFOLDER, onChanged: () => reset() }));
+  wireGalleryTools(toolsBtn, () => ({ nodeKey: TOOL_ID, folder: FOLDER, onChanged: () => reset() }));
   topRow.appendChild(toolsBtn);
   const revealBtn = btn("👁 Show", () => {});
   wireRevealButton(revealBtn);
@@ -209,7 +213,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
 
     const sendRow = el("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px", justifyContent: "center" } });
     sendRow.appendChild(el("div", { text: "Send to:", style: { color: C.muted, fontSize: "12px", alignSelf: "center" } }));
-    SEND_TARGETS.forEach(t => {
+    sendTargets.forEach(t => {
       const b = btn(t.label, async () => {
         b.disabled = true; b.textContent = "Copying…";
         try {
@@ -224,6 +228,11 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
 
     ov2.appendChild(prevBtn); ov2.appendChild(nextBtn);
     ov2.appendChild(bigBox); ov2.appendChild(counter);
+    if (opts.info) {
+      const line = el("div", { style: { color: "#dedede", fontSize: "12px", textAlign: "center", maxWidth: "90vw" } });
+      ov2.appendChild(line);
+      loadMeta(img.filename, img.subfolder || "").then(m => { line.textContent = opts.info(m) || ""; });
+    }
     ov2.appendChild(actionRow); ov2.appendChild(sendRow);
     document.body.appendChild(ov2);
     viewerEl = ov2;
@@ -322,7 +331,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
 
   mountGalleryLayout(grid, topRow, { colMin: 110, before: refreshBtn, like: refreshBtn });
   // Left: file-browser style folder tree (create / rename / delete sub-folders, move pictures into them)
-  const galleryTool = { id: "krea2", label: "Krea2", nodeKey: "krea2" };
+  const galleryTool = { id: TOOL_ID, label: TOOL_LABEL, nodeKey: TOOL_ID };
   const sb = createGallerySidebar({
     tools: [galleryTool],
     getSub: rootSub,
@@ -341,7 +350,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     el: ov,
     show() {
       ov.style.display = "flex"; setSelectMode(false);
-      activeSub = ""; sb.state.tool = galleryTool; sb.state.path = rootSub(); sb.state.open.add("krea2:" + rootSub());
+      activeSub = ""; sb.state.tool = galleryTool; sb.state.path = rootSub(); sb.state.open.add(TOOL_ID + ":" + rootSub());
       sb.refresh(); reset();
     },
     hide() { ov.style.display = "none"; },
