@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.95.3
+
+- **Ideogram 4.6 live preview.** The sampler preview did not show because the model reaches the sampler through a guider. Refresh the page.
+
 ## v1.95.2
 
 - **Turbo Mode sets CFG to 1.** It changed only the step count; CFG now goes to 1 as well and comes back when Turbo goes off. Refresh the page.

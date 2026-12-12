@@ -16,14 +16,15 @@ async function hasPreviewNode() {
   return available;
 }
 
-/** Put the preview node in front of every sampler's model in the graph about to be queued. */
+/** Put the preview node in front of every sampler's (or guider's) model in the graph about to be queued.
+ *  SamplerCustomAdvanced takes the model through its guider, so the guider is what gets rewired there. */
 export async function addLivePreview(graph, nodeId) {
   if (!(await hasPreviewNode())) return;
   const key = previewKey(nodeId);
   const links = new Map();                                  // one preview node per distinct model link
   for (const node of Object.values(graph)) {
     const model = node?.inputs?.model;
-    if (!/Sampler/.test(node?.class_type ?? "") || !Array.isArray(model)) continue;
+    if (!/Sampler|Guider/.test(node?.class_type ?? "") || !Array.isArray(model)) continue;
     if (!links.has(model.join())) {
       const id = `${key}_${links.size}`;
       links.set(model.join(), id);
