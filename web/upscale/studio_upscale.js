@@ -121,7 +121,10 @@ export function createUpscaleTab({ node, stateWidget, height }) {
   persist();
 
   const root = el("div", { style: { position: "relative", width: "100%", height: "100%", display: "flex", gap: "10px", padding: "10px", boxSizing: "border-box", background: C.bg0 } });
-  const left = el("div", { style: { width: "330px", flexShrink: "0", display: "flex", flexDirection: "column", gap: "6px", overflowY: "auto", scrollbarWidth: "thin" } });
+  const left = el("div", { style: { width: "330px", flexShrink: "0", display: "flex", flexDirection: "column", gap: "6px", minHeight: "0" } });
+  // the settings scroll; the run buttons stay at the bottom of the left column, as on the generate screens
+  const settings = el("div", { style: { flex: "1", minHeight: "0", display: "flex", flexDirection: "column", gap: "6px", overflowY: "auto", scrollbarWidth: "thin" } });
+  left.append(settings);
   const right = el("div", { style: { flex: "1", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px" } });
   root.append(left, right);
 
@@ -165,7 +168,7 @@ export function createUpscaleTab({ node, stateWidget, height }) {
     b.addEventListener("click", () => { state.upscaleMethod = m.key; persist(); paintMethod(); showResult(); });
     tabBtn[m.key] = b; tabs.appendChild(b);
   }
-  left.append(box("Source Image", el("div", { style: { display: "flex", justifyContent: "center" } }, [src.el])), tabs, body);
+  settings.append(box("Source Image", el("div", { style: { display: "flex", justifyContent: "center" } }, [src.el])), tabs, body);
 
   const builders = {
     async kandinsky(into) {
@@ -231,7 +234,8 @@ export function createUpscaleTab({ node, stateWidget, height }) {
   const status = el("div", { style: { fontSize: "12px", color: C.muted, minHeight: "16px", flexShrink: "0" } });
   const runBtn = el("button", { type: "button", text: "▶ Upscale", style: { flex: "1", cursor: "pointer", fontFamily: "inherit", fontSize: "14px", fontWeight: "700", padding: "10px", borderRadius: "8px", border: "none", background: BRAND, color: "#fff" } });
   const stopBtn = el("button", { type: "button", text: "■ Stop", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "10px 16px", borderRadius: "8px", border: "none", background: "#7a1f1f", color: "#fff", display: "none" } });
-  right.append(view, status, el("div", { style: { display: "flex", gap: "8px", flexShrink: "0" } }, [runBtn, stopBtn]));
+  right.append(view, status);
+  left.append(el("div", { style: { display: "flex", gap: "8px", flexShrink: "0" } }, [runBtn, stopBtn]));
 
   // the same local / RunningHub switch as the image models (its Stop cancels the RunningHub task)
   const rh = createRhImage("upscale", { previewBox: view, genBtn: runBtn, stopBtn });
@@ -263,9 +267,9 @@ export function createUpscaleTab({ node, stateWidget, height }) {
   runBtn.addEventListener("click", async () => {
     if (running) return;
     let graph;
-    try { graph = buildUpscaleTabGraph(state, rh.isOn()); } catch (e) { status.textContent = e.message; return; }
+    try { graph = buildUpscaleTabGraph(state, rh.isOn()); } catch (e) { status.textContent = runBtn._tjError = e.message; return; }
     const snap = { ...state }, t0 = Date.now();
-    running = true; runBtn.textContent = "Upscaling…"; runBtn.disabled = true; stopBtn.style.display = "";
+    runBtn._tjError = ""; running = true; runBtn.textContent = "Upscaling…"; runBtn.disabled = true; stopBtn.style.display = "";
     let pct = "";
     const tick = setInterval(() => { status.textContent = `Running… ${Math.round((Date.now() - t0) / 1000)}s ${pct}`; }, 500);
     try {
@@ -286,6 +290,7 @@ export function createUpscaleTab({ node, stateWidget, height }) {
     } catch (e) {
       clearInterval(tick);
       status.textContent = e.message === "cancelled" ? "Stopped." : `Error: ${e.message}`;
+      if (e.message !== "cancelled") runBtn._tjError = e.message;
     } finally {
       clearInterval(tick);
       running = false; runBtn.textContent = "▶ Upscale"; runBtn.disabled = false; stopBtn.style.display = "none";
@@ -311,5 +316,10 @@ export function createUpscaleTab({ node, stateWidget, height }) {
 
   paintMethod();
   showResult();
-  return { el: root, gallery, setImage, refresh: paintMethod };
+  // the Next Gen queue drives this tab like a model: put a queued panel on it, then press ▶ Upscale
+  const apply = (snap) => {
+    const { results, ...settings } = snap;      // the finished pictures are not part of a queued panel
+    Object.assign(state, settings); persist(); src.setFilename(state.upscaleImage); paintMethod(); showResult();
+  };
+  return { el: root, gallery, setImage, refresh: paintMethod, apply, genBtn: runBtn, previewBox: view };
 }

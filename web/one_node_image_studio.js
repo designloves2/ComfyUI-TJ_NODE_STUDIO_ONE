@@ -155,6 +155,7 @@ app.registerExtension({
         upOv = mk("div", "position:absolute;left:0;right:0;top:0;bottom:0;z-index:8;display:none;background:#0b0b0b;");
         upTab = createUpscaleTab({ node, stateWidget: node.widgets?.find((x) => x.name === "tj_state_upscale") });
         upOv.append(upTab.el); stage.append(upOv); panes[UP.key] = upOv;
+        node._isSubs[UP.key] = { _tjApplyState: upTab.apply };
       };
       const showUp = () => {
         mountUp(); hideAsset();
@@ -649,32 +650,34 @@ app.registerExtension({
       // (Not via .disabled on the others: Z-Image reads its own button's disabled state as "I am generating".)
       const genOf = (key) => {
         const pane = panes[key]; if (!pane) return null;
-        if (!pane._genBtn) pane._genBtn = [...pane.querySelectorAll("button")].find((b) => b.textContent.trim() === "▶ Generate") || null;
+        if (!pane._genBtn) pane._genBtn = key === UP.key ? upTab.genBtn : [...pane.querySelectorAll("button")].find((b) => b.textContent.trim() === "▶ Generate") || null;
         return pane._genBtn;
       };
-      const busyModel = () => MODELS.find((m) => { const b = genOf(m.key); return b && b.disabled && b.textContent.trim() !== "▶ Generate"; });
+      const RUNNERS = [...MODELS, UP];      // everything with a Generate button: the models and the UPSCALE tab
+      const idleText = (key) => (key === UP.key ? "▶ Upscale" : "▶ Generate");
+      const busyModel = () => RUNNERS.find((m) => { const b = genOf(m.key); return b && b.disabled && b.textContent.trim() !== idleText(m.key); });
       const syncGen = () => {
         const busy = busyModel();
-        for (const m of MODELS) {
+        for (const m of RUNNERS) {
           const b = genOf(m.key); if (!b) continue;
           if (busy && busy.key !== m.key) {
             const text = `⏳ ${busy.label} generating…`;
             if (b.textContent !== text) b.textContent = text;
             b.dataset.tjLocked = "1"; b.style.opacity = "0.5"; b.style.cursor = "not-allowed";
           } else if (b.dataset.tjLocked) {
-            delete b.dataset.tjLocked; b.textContent = "▶ Generate"; b.style.opacity = ""; b.style.cursor = "pointer";
+            delete b.dataset.tjLocked; b.textContent = idleText(m.key); b.style.opacity = ""; b.style.cursor = "pointer";
           }
         }
       };
       root.addEventListener("click", (e) => {
         const b = e.target.closest?.("button"); if (!b) return;
-        const mine = MODELS.find((m) => genOf(m.key) === b); if (!mine) return;
+        const mine = RUNNERS.find((m) => genOf(m.key) === b); if (!mine) return;
         const busy = busyModel();
         if (busy && busy.key !== mine.key) { e.preventDefault(); e.stopPropagation(); syncGen(); }
       }, true);
       node._isLockTimer = setInterval(syncGen, 250);
       // Next Gen: one queue for every model (the model's own Generate runs each entry)
-      node._isQueue = createStudioQueue({ node, models: MODELS, C, BRAND, mount: (k) => mount(MODELS.find((m) => m.key === k)), paneOf: (k) => panes[k], genOf, busy: busyModel, syncGen, previewOf: (k) => pvPanes.find((v) => v.pane === panes[k])?.box });
+      node._isQueue = createStudioQueue({ node, models: RUNNERS, C, BRAND, mount: (k) => (k === UP.key ? mountUp() : mount(MODELS.find((m) => m.key === k))), paneOf: (k) => panes[k], genOf, busy: busyModel, syncGen, previewOf: (k) => (k === UP.key ? upTab?.previewBox : pvPanes.find((v) => v.pane === panes[k])?.box) });
 
       node.addDOMWidget("image_studio_ui", "div", root, { serialize: false, computeSize: () => [UI_W, UI_H + (node._isSubs[active]?._extraH || 0)] });
       const first = savedTab();

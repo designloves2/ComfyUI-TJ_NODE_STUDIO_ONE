@@ -12,7 +12,7 @@
 // While a clip samples, ModelPreviewOverrideKJ streams decoded frames over the
 // `kj_preview_override` socket event tagged with this node's id — they are painted into
 // the preview box below, so the user watches the video form instead of a spinner.
-import { queueStore, serverAlive, waitIdle, watchRestart, resumeChip, hoverLift } from "./shared/gen_queue.js";
+import { newId, queueStore, serverAlive, waitIdle, watchRestart, resumeChip, hoverLift } from "./shared/gen_queue.js";
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import "./shared/llm_live.js";
@@ -2574,7 +2574,7 @@ app.registerExtension({
         // the node's own "resume after reload" is already redoing the entry that was running: don't run it twice
         if (saved.hadCurrent && hadRelay) saved.shift();
         qPaused = saved.paused && !nextQueue.length;
-        nextQueue = [...saved, ...nextQueue];
+        nextQueue = qStore.merge(saved, nextQueue);
         qReady = true; renderNextQueue();
         if (nextQueue.length) resumeQueue();
       })();
@@ -2584,7 +2584,7 @@ app.registerExtension({
         return `${active.length} clip${active.length === 1 ? "" : "s"} · ${String(first).slice(0, 40)}${first.length > 40 ? "…" : ""}`;
       }
       function renderNextQueue() {
-        if (qReady && !self._qDead) qStore.save(qCurrent, nextQueue, qPaused);
+        if (!self._qDead) qReady ? qStore.save(qCurrent, nextQueue, qPaused) : qStore.saveEarly(qCurrent, nextQueue);
         nextGenBtn.textContent = `⏭ Next Gen\n(${nextQueue.length})`;
         nextGenBtn.style.background = nextQueue.length ? BRAND : "";
         queueListBtn.textContent = `📋 대기열: 진행 ${qCurrent || genBtn.disabled ? 1 : 0} · 대기 ${nextQueue.length}${qPaused && nextQueue.length ? " · ⏸ 멈춤" : ""}`;
@@ -2593,7 +2593,7 @@ app.registerExtension({
         if (queueListOv.el.style.display !== "none") renderQueueListPopup();
       }
       nextGenBtn.onclick = () => {
-        nextQueue.push(JSON.parse(JSON.stringify(state)));
+        nextQueue.push({ ...JSON.parse(JSON.stringify(state)), _id: newId() });
         qPaused = false;
         renderNextQueue();
       };

@@ -2,12 +2,33 @@
 // The file lives in ComfyUI's user data (user/<user>/<name>): { current: <item running now> | null, items: [<waiting>] }.
 import { api } from "../../../scripts/api.js";
 
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const QUEUE_MAX_TRIES = 3;          // an item that was cut off this many times is dropped (it may be what crashes the server)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function queueStore(name) {
   let chain = Promise.resolve();
+  const mine = new Set();                       // ids of entries this page added before the file was read
+  const write = (d) => api.storeUserData(name, JSON.stringify(d), { overwrite: true, stringify: false, throwOnError: false });
   return {
+    /** While the file has not been read yet (server busy): keep this page's new entries on disk without touching the old ones. */
+    saveEarly(current, items) {
+      const added = [current, ...items].filter(Boolean);
+      for (const x of added) mine.add(x._id ||= newId());
+      chain = chain.then(async () => {
+        const r = await api.getUserData(name);
+        const d = r.ok ? await r.json() : { current: null, items: [] };
+        d.items = (d.items || []).filter((x) => !mine.has(x._id)).concat(added);
+        if (added.length) d.paused = false;
+        await write(d);
+      }).catch(() => {});
+      return chain;
+    },
+    /** What the file holds plus what this page added meanwhile, each entry once. */
+    merge(saved, items) {
+      const fresh = new Set(items.map((x) => x._id).filter(Boolean));
+      return [...saved.filter((x) => !mine.has(x._id) && !fresh.has(x._id)), ...items];
+    },
     /** Everything not finished yet, in run order (the interrupted item first). */
     async load() {
       try {

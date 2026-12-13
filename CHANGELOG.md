@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## v1.96.1
+
+- **Upscale buttons.** They sit at the bottom of the left menu, like on the generate screens. Refresh the page.
+- **Upscale joins the Next Gen queue.** Queue line, Next Gen and pause/resume work there too.
+- **Queued entries are no longer lost.** Entries added while the server was still busy after a page load were not written to disk and vanished on reload.
+
 ## v1.96.0
 
 - **Next Gen in Image Studio ONE.** One queue for all image models; each result and preview stays with its model. Refresh the page.

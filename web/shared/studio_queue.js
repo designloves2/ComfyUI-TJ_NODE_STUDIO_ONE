@@ -17,12 +17,12 @@ export function createStudioQueue({ node, models, C, BRAND, mount, paneOf, genOf
   const label = (key) => models.find((m) => m.key === key)?.label || key;
   const summary = (it) => {
     const s = it.state || {};
-    const text = s.prompts?.[s.mode] ?? Object.entries(s).find(([k, v]) => /prompt/i.test(k) && !/negative|system|Ko$|View$|Newest$/i.test(k) && typeof v === "string" && v.trim())?.[1] ?? "";
+    const text = (it.model === "upscale" ? `${s.upscaleMethod} · ${s.upscaleImage}` : s.prompts?.[s.mode]) ?? Object.entries(s).find(([k, v]) => /prompt/i.test(k) && !/negative|system|Ko$|View$|Newest$/i.test(k) && typeof v === "string" && v.trim())?.[1] ?? "";
     return `${label(it.model)} · ${s.mode || ""} · ${String(text).slice(0, 60)}`;
   };
 
   function paint() {
-    if (ready && !dead) store.save(current, items, paused);
+    if (!dead) ready ? store.save(current, items, paused) : store.saveEarly(current, items);
     for (const c of controls) {
       c.next.style.display = busy() ? "" : "none";
       c.next.textContent = `⏭ Next Gen\n(${items.length})`;
@@ -119,15 +119,17 @@ export function createStudioQueue({ node, models, C, BRAND, mount, paneOf, genOf
     window.alert = (m) => { error = String(m); };
     try {
       syncGen();
+      gen._tjError = "";
       gen.click();
       await sleep(1500);
       while (busy()) await sleep(700);
+      error ||= gen._tjError || "";      // the UPSCALE tab reports on its status line, not with alert()
     } finally {
       window.alert = realAlert;
       pane.removeEventListener("input", mark, true); pane.removeEventListener("change", mark, true);
     }
     // give the panel back what was on it, unless the user edited it meanwhile or the result would be hidden by the switch
-    try { const prev = JSON.parse(before); if (!touched && prev.mode === it.state.mode) sub._tjApplyState(prev); } catch {}
+    try { const prev = JSON.parse(before); if (!touched && prev.mode === it.state.mode && (it.model !== "upscale" || prev.upscaleImage === it.state.upscaleImage)) sub._tjApplyState(prev); } catch {}
     return error;
   }
 
@@ -167,7 +169,7 @@ export function createStudioQueue({ node, models, C, BRAND, mount, paneOf, genOf
     if (dead) return;
     const saved = await store.load();
     paused = saved.paused && !items.length;
-    items = [...saved, ...items]; ready = true; paint();
+    items = store.merge(saved, items); ready = true; paint();
     if (items.length) pump();
   })();
 
