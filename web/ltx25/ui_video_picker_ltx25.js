@@ -47,7 +47,7 @@ export function openVideoGalleryPicker(onPick, opts = {}) {
   }}, [box]);
   const close = () => ov.remove();
   ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
-  head.appendChild(el("button", { type: "button", text: "✕ Close", style: {
+  head.appendChild(el("button", { type: "button", text: "Close", style: {
     cursor: "pointer", fontFamily: "inherit", fontSize: "11px", padding: "4px 10px",
     borderRadius: "6px", background: "transparent", color: C.err,
     border: `1px solid ${C.border}`,

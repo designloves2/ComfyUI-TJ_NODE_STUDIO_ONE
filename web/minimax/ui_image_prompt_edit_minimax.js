@@ -222,7 +222,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     background: bg, color: "#fff", border: "none", borderRadius: "6px", padding: "8px 14px", cursor: "pointer",
     fontSize: "13px", fontWeight: "700", whiteSpace: "nowrap" } });
   const applyClose = btn("✓ Apply", () => { applyNow(); hide(); });
-  const closeBtn = btn("✕ Close", () => hide(), "#5a1f1f");
+  const closeBtn = btn("Close", () => hide(), "#5a1f1f");
   hdr.append(title, modeBox, fmtTag, applyClose, closeBtn);
 
   function renderModes() {

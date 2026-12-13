@@ -117,7 +117,7 @@ export function createTemplateOverlay(state, ctx, onApply, pool = "nl") {
   // ── Header ────────────────────────────────────────────────────────────────
   const topRow = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } });
   topRow.appendChild(el("div", { text: "📋 Prompt Templates", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
-  const closeBtn = button("✕", () => { ov.style.display = "none"; }, "danger");
+  const closeBtn = button("Close", () => { ov.style.display = "none"; }, "danger");
   topRow.appendChild(closeBtn);
   ov.appendChild(topRow);
 

@@ -537,7 +537,7 @@ Model Override — ⚙ Settings에서 활성화 시 외부 모델/CLIP/VAE 노�
   llm_enhance_placeholder: "현재 프롬프트를 LLM으로 강화합니다.\n왼쪽에서 모델을 설정하고 강화하기 버튼을 클릭하세요.",
   llm_result_title:        "📝 강화된 프롬프트",
   llm_btn_replace:         "교체하기",
-  llm_btn_close:           "닫기",
+  llm_btn_close:           "Close",
   llm_img_drop:            "🖼 이미지 클릭 또는 드래그",
   llm_i2p_placeholder:     "이미지를 업로드하고 분석하기를 실행하면\n프롬프트가 여기에 생성됩니다.",
   llm_send_label:          "→ 현재 모드 프롬프트로 전송",

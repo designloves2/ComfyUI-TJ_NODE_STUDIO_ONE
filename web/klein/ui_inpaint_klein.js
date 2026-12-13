@@ -246,7 +246,7 @@ function openPopupEditor(maskRef, state, ctx, onApply, showPopup) {
     } catch(e) { showPopup?.(t("inpaint_save_err") + (e.message || e)); applyBtn.disabled = false; applyBtn.textContent = "✓ 적용 & 닫기"; }
   }, "primary");
 
-  const closeBtn2 = button("✕ 닫기 (저장 안 함)", () => { onApply?.(); document.body.removeChild(overlay); });
+  const closeBtn2 = button("Close (저장 안 함)", () => { onApply?.(); document.body.removeChild(overlay); });
 
   const ctrlPanel = el("div", { style:{ background:C.bg1, border:`1px solid ${C.border}`, borderRadius:"8px", padding:"10px 14px", width:`${popW}px`, boxSizing:"border-box" }});
   ctrlPanel.appendChild(toolRow); ctrlPanel.appendChild(zoomRow); ctrlPanel.appendChild(hint);

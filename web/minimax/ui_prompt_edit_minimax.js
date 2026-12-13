@@ -115,7 +115,7 @@ export function createPromptEditOverlay(state, ctx, onApply) {
   }});
   resetBtn.addEventListener("click", () => resetConfirmOv.style.display = "flex");
   hdr.appendChild(resetBtn);
-  const closeBtn = button("✕ Close", () => hide(), "danger");
+  const closeBtn = button("Close", () => hide(), "danger");
   hdr.appendChild(closeBtn);
 
   // ── reset confirm (A4) — viewport-centered, unlike the node-relative overlays above:
@@ -2374,7 +2374,7 @@ ${name}`, style: {
     cursor: "pointer", fontFamily: "inherit", fontSize: "10.5px", padding: "5px 11px",
     borderRadius: "6px", background: C.bg2, color: C.text, border: `1px solid ${C.border}`,
   }});
-  splitHdr.append(evenBtn, onePerBtn, noneBtn, button("✕", () => { splitOv.style.display = "none"; }, "danger"));
+  splitHdr.append(evenBtn, onePerBtn, noneBtn, button("Close", () => { splitOv.style.display = "none"; }, "danger"));
 
   const splitBody = el("div", { style: { flex: "1", overflowY: "auto", display: "flex", flexDirection: "column", gap: "0" } });
   splitBody.className = "mmh3-lp";
@@ -2509,7 +2509,7 @@ ${name}`, style: {
   const mergeInfo = el("div", { style: { fontSize: "10.5px", color: C.muted, flex: "1" } });
   const mergeAllSepBtn = el("button", { type: "button", text: "All separate", style: mergeBtnStyle });
   const mergeAllOneBtn = el("button", { type: "button", text: "Merge all", style: mergeBtnStyle });
-  mergeHdr.append(mergeInfo, mergeAllSepBtn, mergeAllOneBtn, button("✕", () => closeMerge(), "danger"));
+  mergeHdr.append(mergeInfo, mergeAllSepBtn, mergeAllOneBtn, button("Close", () => closeMerge(), "danger"));
   const mergeBody = el("div", { style: { flex: "1", overflowY: "auto", display: "flex", flexDirection: "column", gap: "0" } });
   mergeBody.className = "mmh3-lp";
   const mergeFoot = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } });

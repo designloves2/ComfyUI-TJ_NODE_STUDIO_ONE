@@ -99,7 +99,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   const selectBtn  = button("Select", () => setSelectMode(!selectMode));
   const favBtn     = button("☆ Favs", () => { favOnly = !favOnly; favBtn.textContent = favOnly ? "★ Favs (ON)" : "☆ Favs"; reset(); });
   const refreshBtn = button("↻ Reload", () => reset());
-  const closeBtn   = button("✕ Close", () => { ov.style.display = "none"; }, "danger");
+  const closeBtn   = button("Close", () => { ov.style.display = "none"; }, "danger");
   topRow.appendChild(bulkDeleteBtn);
   topRow.appendChild(moveBtn);
   topRow.appendChild(selectBtn);

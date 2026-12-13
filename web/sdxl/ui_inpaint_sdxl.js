@@ -329,7 +329,7 @@ function openPopupEditor(maskRef, state, ctx, onApply, showPopup) {
     }
   }, "primary");
 
-  const closeBtn2 = button("✕ 닫기 (저장 안 함)", () => {
+  const closeBtn2 = button("Close (저장 안 함)", () => {
     onApply?.();
     document.body.removeChild(overlay);
   });

@@ -210,10 +210,10 @@ export function openFullscreen(url) {
     maxWidth: "95vw", maxHeight: "95vh", objectFit: "contain",
     borderRadius: "6px", userSelect: "none",
   }});
-  const closeBtn = el("button", { text: "✕", type: "button", style: {
+  const closeBtn = el("button", { text: "Close", type: "button", style: {
     position: "fixed", top: "16px", right: "16px",
     background: "rgba(40,40,40,0.9)", color: "#fff", border: "none",
-    borderRadius: "50%", width: "40px", height: "40px",
+    borderRadius: "20px", height: "40px", padding: "0 12px",
     fontSize: "18px", cursor: "pointer", zIndex: "1",
   }});
   function close() {
@@ -244,10 +244,10 @@ export function openVideoFullscreen(url, { startAt = 0 } = {}) {
     borderRadius: "6px",
   }});
   if (startAt > 0) vid.addEventListener("loadedmetadata", () => { vid.currentTime = startAt; }, { once: true });
-  const closeBtn = el("button", { text: "✕", type: "button", style: {
+  const closeBtn = el("button", { text: "Close", type: "button", style: {
     position: "fixed", top: "16px", right: "16px",
     background: "rgba(40,40,40,0.9)", color: "#fff", border: "none",
-    borderRadius: "50%", width: "40px", height: "40px",
+    borderRadius: "20px", height: "40px", padding: "0 12px",
     fontSize: "18px", cursor: "pointer", zIndex: "1",
   }});
   function close() {

@@ -136,7 +136,7 @@ export function openGalleryTools({ nodeKey, folder, onChanged }) {
     tabBtns[k].addEventListener("click", () => show(k));
     tabs.appendChild(tabBtns[k]);
   }
-  const closeBtn = h("button", { type: "button", text: "✕ Close", style: { ...btnStyle(false), marginLeft: "auto" } });
+  const closeBtn = h("button", { type: "button", text: "Close", style: { ...btnStyle(false), marginLeft: "auto" } });
   closeBtn.addEventListener("click", close);
   tabs.appendChild(closeBtn);
   const statusEl = h("div");   // result line that survives a tab reload (trash restore / delete)

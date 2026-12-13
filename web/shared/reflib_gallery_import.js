@@ -97,7 +97,7 @@ export function openGalleryImport(onDone, options = {}) {
     width: "min(1056px, 96vw)", height: "min(840px, 92vh)", minHeight: "0", boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
     display: "flex", flexDirection: "column", gap: "10px", color: C.text } });
 
-  const closeBtn = btn("✕", () => close(), { background: "#c0392b", color: "#fff", border: "none", padding: "5px 10px" });
+  const closeBtn = btn("Close", () => close(), { background: "#c0392b", color: "#fff", border: "none", padding: "5px 10px" });
   // Same two header buttons as the image gallery picker: build the missing thumbnails, and peek at hidden items.
   const cacheBtn = btn("⚡ Cache", () => {}, { fontSize: "12px", padding: "5px 10px" });
   wireCacheButton(cacheBtn, () => ({

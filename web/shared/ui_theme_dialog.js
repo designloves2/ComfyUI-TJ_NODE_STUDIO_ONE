@@ -77,7 +77,7 @@ function openColorPopover({ anchor, label, value, saved, onChange, onSave, onRem
   const saveBtn = h("button", { type: "button", text: "＋ Save this color", style: { ...inStyle, cursor: "pointer", fontFamily: "inherit", padding: "3px 9px", fontSize: "11px" } });
   const title = h("div", { style: { display: "flex", alignItems: "center", marginBottom: "9px" } }, [
     h("div", { text: label, style: { fontWeight: "700", fontSize: "13px", flex: "1" } }),
-    h("span", { text: "✕", title: "Close (Esc)", style: { cursor: "pointer", color: CH.muted, fontSize: "14px", padding: "0 2px" }, onclick: closeColorPopover }),
+    h("span", { text: "Close", title: "Close (Esc)", style: { cursor: "pointer", color: CH.muted, fontSize: "14px", padding: "0 2px" }, onclick: closeColorPopover }),
   ]);
   const foot = h("div", { style: { display: "flex", gap: "8px", marginTop: "10px", justifyContent: "flex-end" } });
   if (onAuto) foot.append(h("button", { type: "button", text: "↺ Auto", title: "Follow the main colors again", style: { ...inStyle, cursor: "pointer", fontFamily: "inherit" }, onclick: () => { onAuto(); closeColorPopover(); } }));

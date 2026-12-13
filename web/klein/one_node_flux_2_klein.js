@@ -489,11 +489,11 @@ app.registerExtension({
         tryShowCompare();
       }
 
-      ctx.showResult = (im) => {
+      ctx.showResult = (im, mode = state.mode) => {
         const url = `/view?filename=${encodeURIComponent(im.filename)}&subfolder=${encodeURIComponent(im.subfolder||"")}&type=${im.type||"output"}&t=${Date.now()}`;
-        modeResults[state.mode] = { im, url };
+        modeResults[mode] = { im, url };
         loadingOv.style.display = "none";
-        tryShowCompare();
+        if (modeResults[state.mode]) tryShowCompare(); else resetPreview();
         renderSendTo();
         // image output 슬롯에 마지막 이미지 등록
         setLastImage(self.id, im, self._tjLastRun).catch(() => {});
@@ -588,7 +588,7 @@ app.registerExtension({
         imgBil.refresh(); persist(); updateCount();
         promptExpandEl.style.display = "none";
       }, "primary");
-      const pxClose = button("✕ 닫기", () => {
+      const pxClose = button("Close", () => {
         promptExpandEl.style.display = "none";
       }, "danger");
       pxHdr.appendChild(pxApply); pxHdr.appendChild(pxClose);
@@ -769,6 +769,7 @@ app.registerExtension({
       // ── Generate ───────────────────────────────────────────────────────────
       let running = false;
       genBtn.onclick = async () => {
+        const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         if (running || !modeHandle) return;
         running = true;
         genBtn.disabled = true; genBtn.textContent = "⏳ Queuing…";
@@ -854,9 +855,9 @@ app.registerExtension({
           const result = useRh ? await rh.run(prompt) : await queuePrompt(prompt);
           const im = result?.output?.images?.[0];
           if (im) {
-            ctx.showResult(im);
+            ctx.showResult(im, runMode);
             if (state.outputMode !== "preview") {
-              await saveMeta(im.filename, im.subfolder || "", { ...state, mode: state.mode, ...(cameraMeta || {}) });
+              await saveMeta(im.filename, im.subfolder || "", { ...state, mode: runMode, ...(cameraMeta || {}) });
             }
           }
         } catch(err) {
@@ -881,7 +882,7 @@ app.registerExtension({
       }});
       const helpTop = el("div", { style: { display:"flex", alignItems:"center", gap:"8px", flexShrink:"0", marginBottom:"10px" }});
       helpTop.appendChild(el("div", { text: t("help_title_klein"), style: { color:"#ffffff", fontSize:"14px", fontWeight:"700", flex:"1" }}));
-      const helpClose = button("✕", () => { helpEl.style.display = "none"; }, "danger");
+      const helpClose = button("Close", () => { helpEl.style.display = "none"; }, "danger");
       helpTop.appendChild(helpClose);
       helpEl.appendChild(helpTop);
 

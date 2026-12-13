@@ -25,7 +25,7 @@ export function createCommonPromptOverlay(state, ctx, onApply) {
   const hdr = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } });
   hdr.appendChild(el("div", { text: "🧩 Common Prompt", style: { color: "#fff", fontSize: "14px", fontWeight: "700" } }));
   hdr.appendChild(el("div", { text: "sent with every clip", style: { fontSize: "10.5px", color: C.muted, flex: "1" } }));
-  hdr.appendChild(button("✕ Close", () => hide(), "danger"));
+  hdr.appendChild(button("Close", () => hide(), "danger"));
 
   function field(titleText, hintHTML, get, set, key) {
     const wrap = el("div", { style: { flex: "1", display: "flex", flexDirection: "column", gap: "4px", minHeight: "0" } });

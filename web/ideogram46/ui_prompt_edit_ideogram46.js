@@ -13,7 +13,7 @@ export function createMagicPrompt({ state, persist, getModePrompt, setModePrompt
   const ov = el("div", { style: { position: "absolute", inset: "0", zIndex: "9997", background: "rgba(11,11,11,0.97)", borderRadius: "inherit", display: "none", flexDirection: "column", padding: "14px", gap: "8px", boxSizing: "border-box" } });
   const head = el("div", { style: { display: "flex", alignItems: "center", gap: "8px" } });
   head.appendChild(el("div", { text: "🔍 Prompt Edit — Ideogram Magic Prompt", style: { color: "#fff", fontSize: "13px", fontWeight: "700", flex: "1" } }));
-  const applyBtn = btn("✓ Apply"), closeBtn = btn("✕ Close", "#7a1f1f");
+  const applyBtn = btn("✓ Apply"), closeBtn = btn("Close", "#7a1f1f");
   head.append(applyBtn, closeBtn);
   const hint = el("div", { style: { fontSize: "11px", color: C.muted } });
   const ta = el("textarea", { style: { flex: "1", background: C.bg2, color: C.text, border: `1px solid ${BRAND}`, borderRadius: "6px", padding: "10px", fontSize: "13px", fontFamily: "inherit", resize: "none", outline: "none" } });

@@ -29,6 +29,17 @@ export async function rhRunNamed(graph, box, opts) {
 }
 
 /** The "backend: local / RunningHub" line, on/off kept per node. */
+export function rhLock(key) {
+  const store = "tj_rh_lock_" + key;
+  const btn = document.createElement("span");
+  btn.style.cssText = "cursor:pointer;font-size:12px;padding:0 4px;user-select:none;flex-shrink:0;";
+  const locked = () => localStorage.getItem(store) === "1";
+  const paint = () => { btn.textContent = locked() ? "🔒" : "🔓"; btn.title = locked() ? "백엔드 잠김 — 눌러서 풀기" : "백엔드 잠그기 (실수로 바뀌지 않게)"; btn.style.opacity = locked() ? "1" : "0.5"; };
+  btn.onclick = (e) => { e.stopPropagation(); localStorage.setItem(store, locked() ? "0" : "1"); paint(); window.dispatchEvent(new Event("tj-rh-lock")); };
+  paint();
+  return { btn, locked };
+}
+
 export function rhSwitch(nodeKey, popup) {
   const store = "tj_rh_" + nodeKey;
   const isOn = () => localStorage.getItem(store) === "1";
@@ -41,7 +52,12 @@ export function rhSwitch(nodeKey, popup) {
     line.textContent = isOn() ? rhLabel() + " ⇄" : "🖥 백엔드: 로컬 GPU ⇄";
     line.style.color = isOn() ? "#ffb347" : "#9aa0a6";
   };
+  const lock = rhLock(nodeKey);
+  const box = document.createElement("div");
+  box.style.cssText = "display:flex;align-items:center;justify-content:center;gap:2px;flex-shrink:0;";
+  box.append(lock.btn, line);
   line.onclick = async () => {
+    if (lock.locked()) return;
     if (line.textContent.startsWith("⚠")) { await rhHasKey(); return; }   // on, but no key: the box, not a switch
     if (!isOn() && !(await rhHasKey())) return;
     localStorage.setItem(store, isOn() ? "0" : "1");
@@ -49,7 +65,7 @@ export function rhSwitch(nodeKey, popup) {
     window.dispatchEvent(new Event("tj-rh-changed"));
   };
   paint();
-  return { line, isOn, paint };
+  return { line: box, isOn, paint };
 }
 
 export function createRhImage(nodeKey, { previewBox, genBtn, stopBtn, popup }) {

@@ -84,7 +84,7 @@ export function openCategoryManager({ onChange } = {}) {
   box.append(
     el("div", { style: { display: "flex", alignItems: "center" } },
       el("div", { text: "Manage categories", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }),
-      btn("✕", close, { background: "#c0392b", color: "#fff", border: "none", padding: "4px 10px" })),
+      btn("Close", close, { background: "#c0392b", color: "#fff", border: "none", padding: "4px 10px" })),
     el("div", { text: "Drag ⠿ or use ▲▼ to reorder. \"etc\" is fixed. Deleting moves the assets to the category you pick.", style: { color: C.muted } }),
     listEl,
     el("div", { style: { display: "flex", gap: "6px" } }, nameIn, btn("＋ Add", add)),

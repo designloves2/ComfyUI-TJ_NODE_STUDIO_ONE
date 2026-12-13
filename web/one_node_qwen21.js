@@ -339,9 +339,9 @@ app.registerExtension({
         loadingOv.style.display="none"; previewBox.appendChild(loadingOv); previewBox.appendChild(clearBtn); syncPreviewBg();
       }
       function restorePreview(){ const mr=modeResults[state.mode]; if(!mr) resetPreview(); else tryShowCompare(); }
-      const showResult = (im) => {
+      const showResult = (im, mode = state.mode) => {
         const url = `/view?filename=${encodeURIComponent(im.filename)}&subfolder=${encodeURIComponent(im.subfolder||"")}&type=${im.type||"output"}&t=${Date.now()}`;
-        modeResults[state.mode] = { im, url }; loadingOv.style.display="none"; tryShowCompare(); renderSendTo();
+        modeResults[mode] = { im, url }; loadingOv.style.display="none"; if (modeResults[state.mode]) tryShowCompare(); else resetPreview(); renderSendTo();
         setLastImage(self.id, im, self._tjLastRun).catch(()=>{});
       };
 
@@ -388,7 +388,7 @@ app.registerExtension({
       pxHdr.appendChild(el("div",{text:"🔍 Prompt — Full Screen Edit",style:{color:"#fff",fontSize:"13px",fontWeight:"700",flex:"1"}}));
       const pxTA = el("textarea",{style:{flex:"1",background:C.bg2,color:C.text,border:`1px solid ${BRAND}`,borderRadius:"6px",padding:"10px",fontSize:"13px",fontFamily:"inherit",resize:"none",outline:"none"}});
       const pxApply = button("✓ Apply", () => { imgBil.refresh(); persist(); updateCount(); promptExpandEl.style.display="none"; }, "primary");
-      const pxClose = button("✕ Close", () => { promptExpandEl.style.display="none"; }, "danger");
+      const pxClose = button("Close", () => { promptExpandEl.style.display="none"; }, "danger");
       pxHdr.appendChild(pxApply); pxHdr.appendChild(pxClose);
       promptExpandEl.appendChild(pxHdr); promptExpandEl.appendChild(pxTA);
       const promptExpandOv = { show(){ promptExpandEl._tj_llm_onshow?.(); promptExpandEl.style.display="flex"; setTimeout(()=>pxTA.focus(),50); } };
@@ -1065,6 +1065,7 @@ app.registerExtension({
       const report = (m) => { if (seqRun) seqErr = m; else alert(m); };
       const generate = async () => {
         if (running || !modeHandle) return;
+        const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         running = true; genBtn.disabled = true; genBtn.textContent = "⏳ Queuing…";
         previewBox.appendChild(loadingOv); loadingOv.style.display = "flex";
 
@@ -1118,7 +1119,7 @@ app.registerExtension({
           genBtn.textContent = "Generating…";
           const result = useRh ? await rh.run(prompt) : await queuePrompt(prompt);
           const im = result?.output?.images?.[0];
-          if (im) { showResult(im); if (state.outputMode !== "preview") await saveMeta(im.filename, im.subfolder||"", {...state, mode: state.mode, ...(cameraMeta || {}) }); }
+          if (im) { showResult(im, runMode); if (state.outputMode !== "preview") await saveMeta(im.filename, im.subfolder||"", {...state, mode: runMode, ...(cameraMeta || {}) }); }
         } catch (err) {
           if (err.message === "cancelled") seqErr = seqRun ? "cancelled" : null; else report(`Generation error: ${err.message}`);
           loadingOv.style.display = "none"; if (!modeResults[state.mode]) resetPreview();
@@ -1134,7 +1135,7 @@ app.registerExtension({
       const helpEl = el("div",{style:{position:"absolute",inset:"0",zIndex:"9998",background:"rgba(11,11,11,0.98)",borderRadius:"inherit",display:"none",flexDirection:"column",padding:"14px",gap:"0",boxSizing:"border-box"}});
       const helpTop = el("div",{style:{display:"flex",alignItems:"center",gap:"8px",flexShrink:"0",marginBottom:"10px"}});
       helpTop.appendChild(el("div",{text:"❓ Help — QWEN IMAGE 2.1 ONE STUDIO (TJ)",style:{color:"#fff",fontSize:"14px",fontWeight:"700",flex:"1"}}));
-      helpTop.appendChild(button("✕",()=>helpEl.style.display="none","danger"));
+      helpTop.appendChild(button("Close",()=>helpEl.style.display="none","danger"));
       helpEl.appendChild(helpTop);
       const helpBody = el("div",{style:{flex:"1",overflowY:"auto",display:"flex",flexDirection:"column",gap:"10px"}});
       helpBody.className = "q21v1-lp";
@@ -1259,7 +1260,7 @@ function createSettingsOverlay(state, ctx, showPopup) {
   const hdr = el_("div",{style:{display:"flex",alignItems:"center",gap:"8px"}});
   hdr.appendChild(el_("div",{text:"⚙ Settings — QWEN IMAGE 2.1 ONE STUDIO (TJ)",style:{color:"#fff",fontSize:"14px",fontWeight:"700",flex:"1"}}));
   const saveAllBtn = el_("button",{type:"button",text:"💾 Save All",style:{cursor:"pointer",background:BRAND,color:"#fff",border:"none",borderRadius:"6px",padding:"6px 12px",fontSize:"12px",fontWeight:"700"},onclick:()=>saveAll()});
-  const closeBtn = el_("button",{type:"button",text:"✕ Close",style:{cursor:"pointer",background:C.bg2,color:C.text,border:`1px solid ${C.border}`,borderRadius:"6px",padding:"6px 12px",fontSize:"12px"},onclick:()=>{wrap.style.display="none";}});
+  const closeBtn = el_("button",{type:"button",text:"Close",style:{cursor:"pointer",background:C.bg2,color:C.text,border:`1px solid ${C.border}`,borderRadius:"6px",padding:"6px 12px",fontSize:"12px"},onclick:()=>{wrap.style.display="none";}});
   hdr.appendChild(saveAllBtn); hdr.appendChild(closeBtn);
   wrap.appendChild(hdr);
 

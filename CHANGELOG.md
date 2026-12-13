@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+## v1.96.0
+
+- **Next Gen in Image Studio ONE.** One queue for all image models; each result and preview stays with its model. Refresh the page.
+- **Queues carry on after an interruption.** Image Studio ONE, MiniMax H3 and LTX 2.5 keep the queue on disk and resume by themselves after a reload, crash or server restart. A clip or picture that finished while the page was away may be made again.
+- **Queue button, pause and resume.** The queue line below the backend switch opens the list over the preview. Stop pauses the queue; "▶ 이어서 진행" continues it; Clear all empties it.
+- **Results stay on their own tab.** A result now lands on the mode tab it was started from, even if you switch tabs while it renders.
+- **Backend lock.** A lock beside the Local / RunningHub switch keeps it from being changed by accident.
+- **Close buttons.** Windows and menus now say "Close" instead of ✕; ✕ is kept for removing things.
+
 ## v1.95.4
 
 - **Live preview after another studio run.** ComfyUI could reuse the preview step of an identical graph from another node or the web app, so no frames arrived. Refresh the page.

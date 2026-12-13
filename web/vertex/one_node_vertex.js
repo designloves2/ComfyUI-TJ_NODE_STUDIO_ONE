@@ -336,7 +336,7 @@ app.registerExtension({
       pxHdr.appendChild(el("div", { text: "🔍 Prompt — Full Screen Edit", style: { color: "#fff", fontSize: "13px", fontWeight: "700", flex: "1" } }));
       const pxTA = el("textarea", { style: { flex: "1", background: C.bg2, color: C.text, border: `1px solid ${BRAND}`, borderRadius: "6px", padding: "10px", fontSize: "13px", fontFamily: "inherit", resize: "none", outline: "none" } });
       pxHdr.append(button("✓ Apply", () => { imgBil.refresh(); persist(); updateCount(); promptExpandEl.style.display = "none"; }, "primary"),
-                   button("✕ Close", () => { promptExpandEl.style.display = "none"; }, "danger"));
+                   button("Close", () => { promptExpandEl.style.display = "none"; }, "danger"));
       promptExpandEl.append(pxHdr, pxTA);
       const promptExpandOv = { show() { promptExpandEl._tj_llm_onshow?.(); promptExpandEl.style.display = "flex"; setTimeout(() => pxTA.focus(), 50); } };
 
@@ -750,7 +750,7 @@ app.registerExtension({
       const helpEl = el("div", { style: { position: "absolute", inset: "0", zIndex: "9998", background: "rgba(11,11,11,0.98)", borderRadius: "inherit", display: "none", flexDirection: "column", padding: "14px", boxSizing: "border-box" } });
       helpEl.appendChild(el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0", marginBottom: "10px" } }, [
         el("div", { text: "Manual — Vertex Image ONE STUDIO", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }),
-        button("✕", () => helpEl.style.display = "none", "danger")]));
+        button("Close", () => helpEl.style.display = "none", "danger")]));
       const helpBody = el("div", { text: MANUAL_TEXT, style: { flex: "1", overflowY: "auto", fontSize: "11.5px", lineHeight: "1.7", color: C.text, whiteSpace: "pre-wrap" } });
       helpBody.className = "vertexv1-lp";
       helpEl.appendChild(helpBody);

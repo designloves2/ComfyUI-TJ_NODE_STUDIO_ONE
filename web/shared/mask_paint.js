@@ -372,7 +372,7 @@ function openPopupEditor(maskRef, onSave, onClose, filenamePrefix, showPopup) {
     }
   }, "primary");
 
-  const closeBtn2 = button("✕ Close (don't save)", () => {
+  const closeBtn2 = button("Close (don't save)", () => {
     document.body.removeChild(overlay);
     onClose?.();
   });

@@ -12,6 +12,8 @@
 // While a clip samples, ModelPreviewOverrideKJ streams decoded frames over the
 // `kj_preview_override` socket event tagged with this node's id — they are painted into
 // the preview box below, so the user watches the video form instead of a spinner.
+import { rhLock } from "./shared/runninghub_image.js";
+import { queueStore, serverAlive, waitIdle, watchRestart, resumeChip, hoverLift } from "./shared/gen_queue.js";
 import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
@@ -305,7 +307,7 @@ app.registerExtension({
           ? `⚠ Required node packs missing — this node cannot render (${mc.length}).`
           : `⚠ ${mo.length} optional node pack${mo.length > 1 ? "s" : ""} not installed — the matching features stay off.` ,
           style: { flex: "1", fontWeight: "700" } }));
-        const x = el("span", { text: "✕", title: "Dismiss until reload", style: { cursor: "pointer", padding: "0 4px" } });
+        const x = el("span", { text: "Close", title: "Dismiss until reload", style: { cursor: "pointer", padding: "0 4px" } });
         x.addEventListener("click", () => { depDismissed = true; depBanner.style.display = "none"; });
         head.appendChild(x);
         depBanner.appendChild(head);
@@ -569,7 +571,7 @@ app.registerExtension({
           display: "flex", alignItems: "center", gap: "6px", padding: "10px 14px",
           borderBottom: `1px solid ${C.border}`, background: "#14141a", flexShrink: "0",
         }});
-        const closeBtn = el("button", { type: "button", text: "✕ Close", style: {
+        const closeBtn = el("button", { type: "button", text: "Close", style: {
           marginLeft: "auto", cursor: "pointer", fontFamily: "inherit", fontSize: "12px",
           padding: "6px 12px", borderRadius: "6px", background: "transparent", color: C.err,
           border: `1px solid ${C.border}`,
@@ -1053,6 +1055,7 @@ app.registerExtension({
         stopWakeAudio();
         stopQueueWatch();
         window.removeEventListener("beforeunload", onBeforeUnload);
+        self._qDead = true;   // the Next Gen queue stays on disk for the next node
         origOnRemoved?.apply(this, arguments);
       };
 
@@ -5029,8 +5032,7 @@ app.registerExtension({
         } finally {
           // Next Gen (Image Generator): entry #1 takes over the panel and runs when this one finished cleanly;
           // Stop drops the whole queue (same rules as the video run).
-          const queued = (final && !stopRequested && nextQueue.length) ? nextQueue.shift() : null;
-          if (final && stopRequested) nextQueue = [];
+          const queued = final ? await takeQueued(stopRequested) : null;
           if (final && !queued) nextGenBtn.style.display = "none";
           running = false; if (final) stopRequested = false;
           genBtn.disabled = false; genBtn.textContent = genLabel || "▶ Generate";
@@ -5189,7 +5191,7 @@ app.registerExtension({
         }
         renderShotRow();
 
-        const closeBtn = el("button", { type: "button", text: "✕ Close", style: {
+        const closeBtn = el("button", { type: "button", text: "Close", style: {
           cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "6px 14px",
           borderRadius: "6px", border: "none", background: "#c0392b", color: "#fff", alignSelf: "flex-end",
         }});
@@ -6430,6 +6432,7 @@ app.registerExtension({
         if (ppPreviewWrap.parentNode && ppPreviewWrap !== wrap) ppPreviewWrap.parentNode.removeChild(ppPreviewWrap);
         leftOuter.appendChild(wrap);
         wrap.insertBefore(backendBox, wrap.lastElementChild);   // the one backend toggle sits above whichever Generate shows
+        wrap.insertBefore(queueListBtn, wrap.lastElementChild);   // queue button sits between the switch and Generate
         // Default hidden every time — only Image Generator's own render (t2i/ref2i) turns
         // it back on, right after calling this. Without this reset it stayed visible after
         // switching away from Image Generator into any other mode (video modes included).
@@ -6486,18 +6489,66 @@ app.registerExtension({
       nextGenBtn.title = "Snapshot this exact panel and append it to the queue — takes over once everything ahead of it finishes.";
       // Small badge button next to it opens the full list — same idea as ComfyUI's own
       // queue button, just scoped to this node's Next Gen entries.
-      const queueListBtn = el("button", { type: "button", text: "📋", title: "View queued runs", style: {
-        cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "0 8px",
-        borderRadius: "6px", background: C.bg3, color: C.text, border: `1px solid ${C.border}`,
-        display: "none", flexShrink: "0", position: "relative",
-      }});
-      const queueCountDot = el("div", { style: {
-        position: "absolute", top: "-5px", right: "-5px", minWidth: "14px", height: "14px",
-        borderRadius: "7px", background: BRAND, color: "#fff", fontSize: "9px", fontWeight: "700",
-        display: "flex", alignItems: "center", justifyContent: "center", padding: "0 2px",
-      }});
-      queueListBtn.appendChild(queueCountDot);
+      // queue status line, between the backend switch and Generate; a click opens the list
+      const queueListBtn = el("div", { text: "📋 대기열: 대기 0", title: "View queued runs" });
+      queueListBtn.style.cssText = "cursor:pointer;font-size:11px;text-align:center;padding:5px 8px;user-select:none;border-radius:6px;border:1px solid #4a4a52;background:#26262b;color:#9aa0a6;flex-shrink:0;";
+      queueListBtn.onmouseenter = () => { queueListBtn.style.borderColor = "#7612DA"; };
+      queueListBtn.onmouseleave = () => { queueListBtn.style.borderColor = "#4a4a52"; };
       let nextQueue = [];
+      // The queue is kept on disk and carries on by itself after a reload, crash or server restart.
+      const qStore = queueStore("tj_queue_minimax_h3.json");
+      let qCurrent = null, qReady = false, qLost = false, qResuming = false, qPaused = false;
+      const qStart = () => {
+        qCurrent = nextQueue.shift();
+        qCurrent._qTries = (qCurrent._qTries || 0) + 1;
+        const snap = { ...qCurrent }; delete snap._qTries;
+        return snap;
+      };
+      // The entry to run after the one that just ended (null: stop here)
+      async function takeQueued(stopped) {
+        if (self._qDead) {   // node removed: mark the finished entry done on disk, run nothing more here
+          if (qReady && !stopped && !qLost && await serverAlive()) await qStore.save(null, nextQueue, qPaused);
+          return null;
+        }
+        if (stopped) { qCurrent = null; qPaused = nextQueue.length > 0; return null; }   // Stop pauses the queue
+        if (qPaused) { qCurrent = null; return null; }
+        if (qLost || !(await serverAlive())) {
+          if (qCurrent) nextQueue.unshift(qCurrent);
+          qCurrent = null; qLost = false;
+          if (nextQueue.length) resumeQueue();
+          return null;
+        }
+        if (!nextQueue.length) { qCurrent = null; return null; }
+        return qStart();
+      }
+      async function resumeQueue() {
+        if (qResuming) return;
+        qResuming = true;
+        await waitIdle();
+        await new Promise(r => setTimeout(r, 5000));
+        qResuming = false;
+        if (self._qDead || qPaused || running || !nextQueue.length) return;
+        Object.assign(state, qStart());
+        persist(); renderPills(); renderLeft(); renderPrompts();
+        renderNextQueue();
+        nextGenBtn.style.display = "";
+        runGeneration();
+      }
+      watchRestart(() => running && !!qCurrent, () => { qLost = true; });
+      // read the file only once the server is idle: a removed node may still be finishing its last entry
+      (async () => {
+        await new Promise(r => setTimeout(r, 0));
+        const hadRelay = !!state._relay;    // read now: the record is cleared when that resumed run ends
+        await waitIdle(); await new Promise(r => setTimeout(r, 5000));
+        if (self._qDead) return;
+        const saved = await qStore.load();
+        // the node's own "resume after reload" is already redoing the entry that was running: don't run it twice
+        if (saved.hadCurrent && hadRelay) saved.shift();
+        qPaused = saved.paused && !nextQueue.length;
+        nextQueue = [...saved, ...nextQueue];
+        qReady = true; renderNextQueue();
+        if (nextQueue.length) resumeQueue();
+      })();
       function summarizeQueued(snap) {
         if (snap.generationMode === "imagegen") {
           const t = String(snap.imgPrompt || snap.charSheetPrompt || "(no prompt text)");
@@ -6508,18 +6559,22 @@ app.registerExtension({
         return `${active.length} clip${active.length === 1 ? "" : "s"} · ${String(first).slice(0, 40)}${first.length > 40 ? "…" : ""}`;
       }
       function renderNextQueue() {
-        nextGenBtn.textContent = nextQueue.length ? `⏭ Next Gen (${nextQueue.length})` : "⏭ Next Gen";
+        if (qReady && !self._qDead) qStore.save(qCurrent, nextQueue, qPaused);
+        nextGenBtn.textContent = `⏭ Next Gen\n(${nextQueue.length})`;
         nextGenBtn.style.background = nextQueue.length ? BRAND : "";
-        queueListBtn.style.display = nextQueue.length ? "flex" : "none";
-        queueCountDot.textContent = String(nextQueue.length);
+        queueListBtn.textContent = `📋 대기열: 진행 ${qCurrent || genBtn.disabled ? 1 : 0} · 대기 ${nextQueue.length}${qPaused && nextQueue.length ? " · ⏸ 멈춤" : ""}`;
+        queueListBtn.style.color = qCurrent || nextQueue.length ? "#ffffff" : "#9aa0a6";
+        if (qPaused && nextQueue.length) queueListBtn.append(resumeChip(() => { qPaused = false; renderNextQueue(); resumeQueue(); }));
         if (queueListOv.el.style.display !== "none") renderQueueListPopup();
       }
       nextGenBtn.onclick = () => {
         nextQueue.push(JSON.parse(JSON.stringify(state)));
+        qPaused = false;
         renderNextQueue();
       };
       queueListBtn.addEventListener("click", () => {
         renderQueueListPopup();
+        previewBox.appendChild(queueListOv.el);   // over the preview area, not the whole node
         queueListOv.el.style.display = "flex";
       });
       // Image Generator only (t2i/ref2i): a preview-resolution look before spending the
@@ -6546,6 +6601,10 @@ app.registerExtension({
       gpuSelect.addEventListener("change", () => rhSetGpu(gpuSelect.value));
       backendLine.style.flex = "1";
       const backendBox = el("div", { style: { display: "flex", gap: "6px", flexShrink: "0" } }, [backendLine, gpuSelect]);
+      const backendLock = rhLock("h3");
+      backendBox.prepend(backendLock.btn);
+      backendLock.btn.addEventListener("click", () => { gpuSelect.disabled = backendLock.locked(); });
+      gpuSelect.disabled = backendLock.locked();
       const showBackend = async () => {
         const c = await rhConfig();
         const rh = c.enabled && rhCapable();
@@ -6563,7 +6622,7 @@ app.registerExtension({
         gpuSelect.value = rhGpu();
       };
       backendLine.addEventListener("click", async () => {
-        if (!rhCapable()) return;
+        if (!rhCapable() || backendLock.locked()) return;
         if (backendLine.textContent.startsWith("⚠")) { await rhHasKey(); return; }   // on, but no key: the box, not a switch
         const c = await rhConfig();
         if (!c.enabled && !(await rhHasKey())) return;
@@ -6579,25 +6638,43 @@ app.registerExtension({
       root.addEventListener("click", () => setTimeout(showBackend, 50));
       showBackend();
       seedGenWrap.appendChild(backendBox);
-      seedGenWrap.appendChild(row([genBtn, stopBtn, nextGenBtn, queueListBtn]));
+      seedGenWrap.appendChild(queueListBtn);
+      nextGenBtn.textContent = "⏭ Next Gen\n(0)";
+      nextGenBtn.style.whiteSpace = "pre"; nextGenBtn.style.flexShrink = "0"; nextGenBtn.style.lineHeight = "1.25";
+      const genRow = row([genBtn, stopBtn, nextGenBtn]);
+      genRow.style.alignItems = "stretch";    // Generate, Stop and Next Gen share one height
+      seedGenWrap.appendChild(genRow);
 
       // ── Queued-runs popup ──────────────────────────────────────────────────
       const queueListOv = { el: el("div", { style: {
-        position: "absolute", inset: "0", zIndex: "9998", background: "rgba(11,11,11,0.97)",
-        borderRadius: "inherit", display: "none", flexDirection: "column", padding: "14px", boxSizing: "border-box",
+        position: "absolute", inset: "0", zIndex: "60", background: "rgba(11,11,11,0.97)",
+        borderRadius: "inherit", cursor: "default", display: "none", flexDirection: "column", padding: "14px", boxSizing: "border-box",
       }})};
       const queueListTop = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0", marginBottom: "10px" } });
       queueListTop.appendChild(el("div", { text: "Next Gen queue", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
-      const queueListClose = el("button", { type: "button", text: "✕", style: {
+      const queueListClose = el("button", { type: "button", text: "Close", style: {
         cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px",
-        borderRadius: "6px", border: "none", background: "#c0392b", color: "#fff",
+        borderRadius: "6px", border: "none", background: C.bg2, color: "#fff",
       }});
       queueListClose.addEventListener("click", () => { queueListOv.el.style.display = "none"; });
+      const queueListClear = el("button", { type: "button", text: "Clear all", style: {
+        cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "5px 10px",
+        borderRadius: "6px", border: "none", background: C.bg2, color: "#fff",
+      }});
+      queueListClear.addEventListener("click", () => { nextQueue = []; qPaused = false; renderNextQueue(); renderQueueListPopup(); });
+      queueListTop.appendChild(queueListClear);
       queueListTop.appendChild(queueListClose);
-      const queueListBody = el("div", { style: { flex: "1", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" } });
-      queueListOv.el.append(queueListTop, queueListBody);
+      const queueListBody = el("div", { style: { flex: "1", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px", minHeight: "0" } });
+      const queueListGo = el("button", { type: "button", text: "▶ 이어서 진행", style: {
+        cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "8px 10px", marginTop: "8px",
+        borderRadius: "7px", background: BRAND, color: "#fff", border: "none", flexShrink: "0", display: "none",
+      }});
+      hoverLift(queueListGo);
+      queueListGo.addEventListener("click", () => { qPaused = false; renderNextQueue(); resumeQueue(); });
+      queueListOv.el.append(queueListTop, queueListBody, queueListGo);   // the button stays at the bottom; only the list scrolls
       function renderQueueListPopup() {
         clear(queueListBody);
+        queueListGo.style.display = qPaused && nextQueue.length ? "" : "none";
         if (!nextQueue.length) {
           queueListBody.appendChild(el("div", { text: "Nothing queued.", style: { color: C.muted, fontSize: "11px" } }));
           return;
@@ -7808,8 +7885,7 @@ app.registerExtension({
           // Entry #1 of the Next Gen queue takes over the live panel and restarts, but
           // only on a clean finish — a stopped or errored run shouldn't silently barrel
           // into whatever's queued, so Stop drops the whole queue, not just this run.
-          const queued = (!stopRequested && nextQueue.length) ? nextQueue.shift() : null;
-          if (stopRequested) nextQueue = [];
+          const queued = await takeQueued(stopRequested);
           if (!queued && lastResultURL) showResultVideo(lastResultURL, { final: true });
           // Truly idle now (nothing queued to hand off to) — Next Gen only makes sense
           // while a run is live to append behind, so hide it instead of leaving it sitting
@@ -7840,7 +7916,7 @@ app.registerExtension({
       }});
       const helpTop = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0", marginBottom: "10px" } });
       helpTop.appendChild(el("div", { text: "MiniMax H3 ONE STUDIO — Help", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
-      helpTop.appendChild(button("✕", () => helpEl.style.display = "none", "danger"));
+      helpTop.appendChild(button("Close", () => helpEl.style.display = "none", "danger"));
       helpEl.appendChild(helpTop);
       const helpBody = el("div", { style: { flex: "1", overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px" } });
       helpBody.className = "mmh3-lp";
@@ -8149,7 +8225,7 @@ app.registerExtension({
       ctx.pickVideoFromGallery = (onPick, opts) => galleryOv.showPicker(onPick, opts);
 
       root.appendChild(helpEl);
-      root.appendChild(queueListOv.el);
+      for (const t of ["click", "dblclick", "pointerdown", "mousedown", "wheel"]) queueListOv.el.addEventListener(t, (e) => e.stopPropagation());
 
       document.addEventListener("keydown", e => {
         if (e.key !== "Escape") return;

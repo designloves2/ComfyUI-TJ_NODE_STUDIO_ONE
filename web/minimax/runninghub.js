@@ -45,7 +45,7 @@ function payNotice(kind, text) {
       el("div", { text, style: { fontSize: "13px", lineHeight: "1.6", whiteSpace: "pre-line" } }),
       el("div", { style: { display: "flex", gap: "8px", justifyContent: "center" } }, [
         btn(action, "#c96a00", () => { window.open(url, "_blank", "noopener"); notice.remove(); }),
-        btn("닫기", "#444", () => notice.remove())]),
+        btn("Close", "#444", () => notice.remove())]),
     ])]);
   document.body.appendChild(notice);
 }
@@ -96,7 +96,7 @@ async function rhCheckKey() {
 }
 export function rhOpenKeyBox() {
   if (keyBox?.isConnected) return;
-  const close = el("button", { type: "button", text: "닫기", style: { cursor: "pointer", alignSelf: "flex-end",
+  const close = el("button", { type: "button", text: "Close", style: { cursor: "pointer", alignSelf: "flex-end",
     borderRadius: "6px", padding: "7px 14px", fontSize: "12px", background: "#7612DA", color: "#fff", border: "none" } });
   const title = el("div", { style: { fontWeight: "700", fontSize: "14px" } });
   keyBox = el("div", { style: { position: "fixed", inset: "0", zIndex: "100100", background: "rgba(0,0,0,0.6)", display: "flex",
@@ -175,7 +175,7 @@ export function cancelTask(taskId) {
     mine.delete(taskId);
     keep(taskId, { beat: 0 });
     refused.get(taskId)?.remove();
-    refused.set(taskId, card(`RunningHub 취소 실패: ${r.error || "응답 없음"}\n작업이 계속 돌면 과금됩니다. 작업 번호 ${taskId}`, [["닫기", (n) => n.remove()]]));
+    refused.set(taskId, card(`RunningHub 취소 실패: ${r.error || "응답 없음"}\n작업이 계속 돌면 과금됩니다. 작업 번호 ${taskId}`, [["Close", (n) => n.remove()]]));
     cancelling.delete(taskId);
     return false;
   })());

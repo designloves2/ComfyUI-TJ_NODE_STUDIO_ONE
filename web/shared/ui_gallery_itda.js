@@ -54,7 +54,7 @@ export function createItdaGalleryOverlay(root, { getProject, onImported, showSta
     borderRadius: "6px", background: C.bg2, color: C.text, border: `1px solid ${C.border}`,
   }});
   refreshBtn.addEventListener("click", () => refresh());
-  const closeBtn = el("button", { type: "button", text: "✕ Close", style: {
+  const closeBtn = el("button", { type: "button", text: "Close", style: {
     cursor: "pointer", fontFamily: "inherit", fontSize: "10.5px", padding: "5px 11px",
     borderRadius: "6px", background: C.bg2, color: "#ff6767", border: `1px solid ${C.border}`,
   }});

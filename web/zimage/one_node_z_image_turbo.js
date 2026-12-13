@@ -392,9 +392,9 @@ app.registerExtension({
         loadingOv.style.display="none";
       }
 
-      ctx.showResult=(im,originalURL)=>{
+      ctx.showResult=(im,originalURL,mode=state.mode)=>{
         const resultURL=`/view?filename=${encodeURIComponent(im.filename)}&subfolder=${encodeURIComponent(im.subfolder||"")}&type=${im.type||"output"}&t=${Date.now()}`;
-        modeResults[state.mode]={im,url:resultURL,originalURL:originalURL||null};
+        modeResults[mode]={im,url:resultURL,originalURL:originalURL||null};
         restorePreview(); renderSendTo(); publishOutput(im);
       };
 
@@ -600,6 +600,7 @@ app.registerExtension({
       }
 
       genBtn.onclick=async()=>{
+        const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         if(!modeHandle) return;
         // Model override 읽기
         if(state.useModelOverride) {
@@ -659,8 +660,8 @@ app.registerExtension({
           const result=useRh ? await rh.run(graph) : await queuePrompt(graph,{onProgress:()=>{}});
           const imgs=result?.output?.images;
           if(!imgs?.length) throw new Error("No output images returned.");
-          ctx.showResult(imgs[0],originalURL);
-          saveMeta(imgs[0].filename,imgs[0].subfolder||"",{...state,...(cameraMeta||{})});
+          ctx.showResult(imgs[0],originalURL,runMode);
+          saveMeta(imgs[0].filename,imgs[0].subfolder||"",{...state,mode:runMode,...(cameraMeta||{})});
         }catch(e){
           if(e.message !== "cancelled")
             showPopup("Generation error: "+(e.message||String(e)));
@@ -735,7 +736,7 @@ app.registerExtension({
         imgBil.refresh(); persist(); updateCount();
         promptExpandEl.style.display="none";
       },"primary");
-      const pxClose=button("✕",()=>{promptExpandEl.style.display="none";},"danger");
+      const pxClose=button("Close",()=>{promptExpandEl.style.display="none";},"danger");
       pxTopRow.appendChild(pxApply); pxTopRow.appendChild(pxClose);
       const pxTA=el("textarea",{
         placeholder:"Write your prompt here…",
@@ -782,7 +783,7 @@ app.registerExtension({
         text: t("help_title_zimage"),
         style:{color:"#ffffff",fontSize:"14px",fontWeight:"700",flex:"1"},
       }));
-      const helpClose=button("✕",()=>{helpEl.style.display="none";},"danger");
+      const helpClose=button("Close",()=>{helpEl.style.display="none";},"danger");
       helpTop.appendChild(helpClose);
       helpEl.appendChild(helpTop);
 

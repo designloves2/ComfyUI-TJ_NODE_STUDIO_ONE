@@ -79,7 +79,7 @@ export function createSettingsOverlay(state, ctx) {
   topRow.appendChild(el("div", { text: "⚙ Settings — MiniMax H3 ONE STUDIO (TJ)", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
   const saveAllBtn = button("💾 Save All", () => saveAll(), "primary");
   topRow.appendChild(saveAllBtn);
-  topRow.appendChild(button("✕", () => { ov.style.display = "none"; }, "danger"));
+  topRow.appendChild(button("Close", () => { ov.style.display = "none"; }, "danger"));
   ov.appendChild(topRow);
 
   // ── tab bar ────────────────────────────────────────────────────────────────
@@ -1292,7 +1292,7 @@ export function createSettingsOverlay(state, ctx) {
     const close = () => { quickChanged = null; dlg.remove(); onChange?.(); };
     const head = el("div", { style: { display: "flex", alignItems: "center", gap: "8px" } });
     head.appendChild(el("div", { text: "LLM Setting — Brief / Vision", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
-    head.appendChild(button("✕", close, "danger"));
+    head.appendChild(button("Close", close, "danger"));
     const body = el("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } });
     box.append(head, body, el("div", {
       text: "Same settings as Settings → LLM Setting. Each change applies to Prompt Edit right away and is saved.",

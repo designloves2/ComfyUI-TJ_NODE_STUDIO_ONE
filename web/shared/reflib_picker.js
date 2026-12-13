@@ -18,7 +18,7 @@ function overlay(title, width) {
   ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
   box.append(el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } },
     el("div", { text: title, style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }),
-    btn("✕", close, { background: "#c0392b", color: "#fff", border: "none", padding: "5px 10px" })));
+    btn("Close", close, { background: "#c0392b", color: "#fff", border: "none", padding: "5px 10px" })));
   ov.append(box);
   document.body.append(ov);
   return { box, close };

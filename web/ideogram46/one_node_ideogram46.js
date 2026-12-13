@@ -219,9 +219,9 @@ app.registerExtension({
         loadingOv.style.display="none"; previewBox.appendChild(loadingOv); previewBox.appendChild(zoomLockBtn); previewBox.appendChild(clearBtn);
       }
       function restorePreview(){ const mr=modeResults[state.mode]; if(!mr)resetPreview(); else tryShowCompare(); }
-      ctx.showResult = (im) => {
+      ctx.showResult = (im, mode = state.mode) => {
         const url=`/view?filename=${encodeURIComponent(im.filename)}&subfolder=${encodeURIComponent(im.subfolder||"")}&type=${im.type||"output"}&t=${Date.now()}`;
-        modeResults[state.mode]={im,url}; loadingOv.style.display="none"; tryShowCompare(); renderSendTo();
+        modeResults[mode]={im,url}; loadingOv.style.display="none"; if (modeResults[state.mode]) tryShowCompare(); else resetPreview(); renderSendTo();
         setLastImage(self.id, im, self._tjLastRun).catch(()=>{});
       };
 
@@ -366,6 +366,7 @@ app.registerExtension({
       // ── Generate ───────────────────────────────────────────────────────────
       let running=false;
       genBtn.onclick = async()=>{
+        const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         if(running||!modeHandle)return;
         running=true; genBtn.disabled=true; genBtn.textContent="⏳ Queuing…";
         previewBox.appendChild(loadingOv); loadingOv.style.display="flex";
@@ -419,7 +420,7 @@ app.registerExtension({
           genBtn.textContent = "Generating…";
           const result = useRh ? await rh.run(prompt) : await queuePrompt(prompt);
           const im=result?.output?.images?.[0];
-          if(im){ ctx.showResult(im); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:state.mode, ...(cameraMeta || {}) }); }
+          if(im){ ctx.showResult(im, runMode); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:runMode, ...(cameraMeta || {}) }); }
         }catch(err){
           if(err.message!=="cancelled") alert(`Generation error: ${err.message}`);
           loadingOv.style.display="none"; if(!modeResults[state.mode])resetPreview();
@@ -430,7 +431,7 @@ app.registerExtension({
       const helpEl = el("div",{style:{position:"absolute",inset:"0",zIndex:"9998",background:"rgba(11,11,11,0.98)",borderRadius:"inherit",display:"none",flexDirection:"column",padding:"14px",gap:"0",boxSizing:"border-box"}});
       const helpTop = el("div",{style:{display:"flex",alignItems:"center",gap:"8px",flexShrink:"0",marginBottom:"10px"}});
       helpTop.appendChild(el("div",{text:"Manual — Ideogram 4.6 ONE STUDIO",style:{color:"#fff",fontSize:"14px",fontWeight:"700",flex:"1"}}));
-      helpTop.appendChild(button("✕",()=>helpEl.style.display="none","danger"));
+      helpTop.appendChild(button("Close",()=>helpEl.style.display="none","danger"));
       helpEl.appendChild(helpTop);
       const helpBody=el("div",{style:{flex:"1",overflowY:"auto",fontSize:"11.5px",lineHeight:"1.7",color:C.text,whiteSpace:"pre-wrap"}});
       helpBody.className="ig46v1-lp";

@@ -14,6 +14,7 @@ import { copyOutputToInput } from "./krea2/api_krea2.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 import { createNodeFullscreen } from "./shared/node_fullscreen.js";
 import { createUpscaleTab } from "./upscale/studio_upscale.js";
+import { createStudioQueue } from "./shared/studio_queue.js";
 
 const TAB_H = 30;
 const UI_W = OUTER_W - 30;
@@ -101,6 +102,7 @@ app.registerExtension({
     nodeType.prototype.getSlotMenuOptions = function () { return []; };
     nodeType.prototype.onRemoved = function () {
       clearInterval(this._isLockTimer);
+      this._isQueue?.destroy();
       this._isExitFs?.();
       for (const sub of Object.values(this._isSubs || {})) { try { sub._tjOnRemoved?.(); } catch {} }
     };
@@ -257,7 +259,7 @@ app.registerExtension({
         galBar.append(mk("span", `color:#fff;font-size:12px;font-weight:700;margin-right:6px;`, "🖼 Gallery"));
         { const b = mk("button", "", "All"); b.type = "button"; b.dataset.k = "all"; b.onclick = () => showAll(); galBar.append(b); }
         for (const m of [...MODELS, UP]) { const b = mk("button", "", m.label); b.type = "button"; b.dataset.k = m.key; b.onclick = () => showGal(m.key); galBar.append(b); }
-        const x = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:#7a1f1f;color:#fff;`, "✕");
+        const x = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:#7a1f1f;color:#fff;`, "Close");
         x.type = "button"; x.onclick = closeGal; galBar.append(x);
         document.body.append(galBar);
         let seen = false, miss = 0;
@@ -538,7 +540,7 @@ app.registerExtension({
       };
       for (const m of MODELS) { const b = mk("button", "", m.label); b.type = "button"; b.onclick = () => sPick(m.key); sbtn[m.key] = b; sbar.append(b); }
       for (const [k, t] of [["LLM", "LLM"], ["TRANSLATION", "Translation"], ["COMMON", "Common"], ["OUTPUT", "OUTPUT"], ["NODE SKIN", "NODE SKIN"]]) { const b = mk("button", "", t); b.type = "button"; b.onclick = () => sPick(k); sbtn[k] = b; sbar.append(b); }
-      { const x = mk("button", `margin-left:auto;padding:4px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};flex-shrink:0;`, "✕"); x.type = "button"; x.title = "Close settings"; x.onclick = () => gear.onclick(); sbar.append(x); }
+      { const x = mk("button", `margin-left:auto;padding:4px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};flex-shrink:0;`, "Close"); x.type = "button"; x.title = "Close settings"; x.onclick = () => gear.onclick(); sbar.append(x); }
       const closeSettings = () => { sbar.style.display = "none"; outOv.style.display = "none"; skinOv.style.display = "none"; commonOv.style.display = "none"; dirtyOut = false; outChanged.clear(); clearInterval(sTimer); };
       let sTimer = 0;
       gear.onclick = () => {
@@ -587,7 +589,7 @@ app.registerExtension({
           h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up); h.addEventListener("lostpointercapture", up);
           window.addEventListener("pointermove", mv, true); window.addEventListener("pointerup", up, true);
         });
-        box.parentElement.style.position = "relative"; box.parentElement.append(h); pvPanes.push({ box, last, lastH, h }); applyPv();
+        box.parentElement.style.position = "relative"; box.parentElement.append(h); pvPanes.push({ pane, box, last, lastH, h }); applyPv();
       };
 
       // the model's UI is built by its own single-node code, with a stand-in for the node that keeps its per-model bits apart
@@ -671,6 +673,8 @@ app.registerExtension({
         if (busy && busy.key !== mine.key) { e.preventDefault(); e.stopPropagation(); syncGen(); }
       }, true);
       node._isLockTimer = setInterval(syncGen, 250);
+      // Next Gen: one queue for every model (the model's own Generate runs each entry)
+      node._isQueue = createStudioQueue({ node, models: MODELS, C, BRAND, mount: (k) => mount(MODELS.find((m) => m.key === k)), paneOf: (k) => panes[k], genOf, busy: busyModel, syncGen, previewOf: (k) => pvPanes.find((v) => v.pane === panes[k])?.box });
 
       node.addDOMWidget("image_studio_ui", "div", root, { serialize: false, computeSize: () => [UI_W, UI_H + (node._isSubs[active]?._extraH || 0)] });
       const first = savedTab();

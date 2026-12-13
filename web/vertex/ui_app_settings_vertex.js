@@ -16,7 +16,7 @@ export function createSettingsOverlay(state, ctx) {
   }});
   const topRow = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } });
   topRow.appendChild(el("div", { text: "Settings — Vertex Image ONE STUDIO (TJ)", style: { color: "#fff", fontSize: "14px", fontWeight: "700", flex: "1" } }));
-  topRow.appendChild(button("✕", () => { ov.style.display = "none"; }, "danger"));
+  topRow.appendChild(button("Close", () => { ov.style.display = "none"; }, "danger"));
   ov.appendChild(topRow);
 
   const body = el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });

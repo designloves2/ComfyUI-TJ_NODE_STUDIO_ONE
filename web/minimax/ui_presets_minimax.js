@@ -36,7 +36,7 @@ function dialog(title, width = "340px") {
 
   function open() { ov.style.display = "flex"; }
   function close() { ov.style.display = "none"; }
-  head.appendChild(button("✕", () => close(), "danger"));
+  head.appendChild(button("Close", () => close(), "danger"));
   return { el: ov, body, open, close };
 }
 

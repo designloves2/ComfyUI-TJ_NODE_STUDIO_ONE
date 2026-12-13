@@ -17,7 +17,7 @@ export function createGalleryOverlay(state, ctx) {
 
   const favToggle  = el("button",{type:"button",text:"☆ Favs",style:{cursor:"pointer",background:C.bg2,color:C.text,border:`1px solid ${C.border}`,borderRadius:"6px",padding:"4px 10px",fontSize:"12px",fontFamily:"inherit"}});
   const refreshBtn = el("button",{type:"button",text:"↻",style:{cursor:"pointer",background:C.bg2,color:C.text,border:`1px solid ${C.border}`,borderRadius:"6px",padding:"4px 8px",fontSize:"13px",fontFamily:"inherit"}});
-  const closeBtn   = el("button",{type:"button",text:"✕",style:{cursor:"pointer",background:"transparent",color:C.err,border:"none",fontSize:"18px",padding:"0 4px",fontFamily:"inherit"},onclick:()=>ov.style.display="none"});
+  const closeBtn   = el("button",{type:"button",text:"Close",style:{cursor:"pointer",background:"transparent",color:C.err,border:"none",fontSize:"18px",padding:"0 4px",fontFamily:"inherit"},onclick:()=>ov.style.display="none"});
   topRow.append(refreshBtn, favToggle, closeBtn);
   ov.appendChild(topRow);
 

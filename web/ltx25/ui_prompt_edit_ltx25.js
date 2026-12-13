@@ -102,7 +102,7 @@ export function createPromptEditOverlay(state, ctx, onApply) {
   }});
   resetBtn.addEventListener("click", () => resetConfirmOv.style.display = "flex");
   hdr.appendChild(resetBtn);
-  const closeBtn = button("✕ Close", () => hide(), "danger");
+  const closeBtn = button("Close", () => hide(), "danger");
   hdr.appendChild(closeBtn);
 
   // ── reset confirm (A4) — viewport-centered, unlike the node-relative overlays above:
