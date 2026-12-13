@@ -471,6 +471,8 @@ export function createInlineMaskEditor(opts) {
     toolRow, zoomRow, hint, actionRow,
   ]);
   editorPanel.style.display = "none";
+  editorPanel.dataset.tjMask = "1";          // the Next Gen queue saves the painted mask before it takes the panel
+  editorPanel._tjFlush = autoSaveMask;
 
   function loadSourceImage(filename) {
     if (!filename) { editorPanel.style.display = "none"; return; }

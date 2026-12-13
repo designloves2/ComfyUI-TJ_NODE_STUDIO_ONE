@@ -81,7 +81,9 @@ export function createStudioQueue({ node, models, C, BRAND, mount, paneOf, genOf
     const next = mk("button", BTN, "⏭ Next Gen"), line = mk("div", "cursor:pointer;font-size:11px;text-align:center;padding:5px 8px;user-select:none;border-radius:6px;border:1px solid #4a4a52;background:#26262b;");
     next.type = "button";
     next.title = "Add this panel, as it is now, to the queue.";
-    next.onclick = () => {
+    next.onclick = async () => {
+      // a mask that is only painted so far goes in too, as ▶ Generate does
+      for (const el of paneOf(key).querySelectorAll("[data-tj-mask]")) if (el.offsetParent) await el._tjFlush?.().catch(() => false);
       const raw = stateOf(key);
       if (!raw) return;
       items.push({ model: key, state: JSON.parse(raw) });

@@ -148,6 +148,8 @@ export function mountInpaintLeft(leftEl, state, ctx) {
     el("div", { style:{ display:"flex", gap:"6px" }}, [saveMaskBtn]),
   ]);
   editorPanel.style.display = "none";
+  editorPanel.dataset.tjMask = "1";          // the Next Gen queue saves the painted mask before it takes the panel
+  editorPanel._tjFlush = autoSaveMask;
 
   function loadSourceImage(filename) {
     if (!filename) { editorPanel.style.display="none"; return; }

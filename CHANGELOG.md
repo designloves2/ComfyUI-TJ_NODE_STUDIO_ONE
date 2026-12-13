@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.2
+
+- **Next Gen keeps a painted mask.** A mask you have only painted is saved when you press Next Gen, as Generate does. Refresh the page.
+
 ## v1.96.1
 
 - **Upscale buttons.** They sit at the bottom of the left menu, like on the generate screens. Refresh the page.
