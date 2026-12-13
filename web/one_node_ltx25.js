@@ -3092,6 +3092,7 @@ app.registerExtension({
               mem = watchMemory();
               try {
                 res = await queuePrompt(built.graph, {
+                  onQueued: (pid) => { if (state._relay) { state._relay.promptId = pid; persist(); } },
                   onProgress: onClipProgress,
                   samplerNode: progressNodes,
                 });
@@ -3583,6 +3584,12 @@ app.registerExtension({
           const hit = [...(d.queue_running || []), ...(d.queue_pending || [])]
             .find(item => item[2] && Object.prototype.hasOwnProperty.call(item[2], key));
           if (hit) inFlightPromptId = hit[1];
+          // finished while the page was reloading: take that result instead of rendering the clip again
+          if (!inFlightPromptId && saved.promptId) {
+            const h = await (await api.fetchApi(`/history/${saved.promptId}`)).json();
+            const st = h[saved.promptId]?.status;
+            if (st?.completed && st.status_str !== "error") inFlightPromptId = saved.promptId;
+          }
         } catch {}
         setStatus(`Resuming clip ${saved.pos + 1}/${saved.totClip} after reload…`);
         runGeneration({

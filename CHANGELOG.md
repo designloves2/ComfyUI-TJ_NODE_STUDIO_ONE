@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.3
+
+- **No second render after a reload.** If a MiniMax H3 or LTX 2.5 clip finished while the page was reloading, that result is now used instead of rendering the clip again. Refresh the page.
+
 ## v1.96.2
 
 - **Next Gen keeps a painted mask.** A mask you have only painted is saved when you press Next Gen, as Generate does. Refresh the page.
