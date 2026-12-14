@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.6
+
+- **Full color palette for the pad color.** The preset swatches are replaced by a palette with every color (click or drag), plus the hex code box. Refresh the page.
+
 ## v1.96.5
 
 - **Choose the pad color.** The "ComfyUI native — Generate Text details" block in the LLM settings now has a pad color for H3 / LTX reference images: preset swatches, a color picker, or a hex code. Default black. Refresh the page.

@@ -145,30 +145,48 @@ export function mountNativeLLMOptions(parent, { skip = [] } = {}) {
     chk("use_default_template", o.use_default_template, "Wrap the prompt in the model's chat template", v => { o.use_default_template = v; save(); }),
   );
   box.appendChild(row);
-  // Pad color: preset swatches, the system color picker, or a typed hex code (#rgb / #rrggbb).
-  const pad = mk("input", "width:36px;height:26px;padding:0;border:none;background:none;cursor:pointer");
-  pad.type = "color";
-  const hex = mk("input", inputCss + ";width:90px;font-family:monospace");
+  // Pad color: a full palette (hue left to right, white → pure color → black top to bottom, gray strip
+  // at the bottom) to click or drag on, plus a typed hex code (#rgb / #rrggbb).
+  const W = 360, H = 130, GRAY = 16;
+  const pal = mk("canvas", "width:100%;height:146px;border-radius:5px;cursor:crosshair;touch-action:none;display:block");
+  pal.width = W; pal.height = H + GRAY;
+  const g = pal.getContext("2d", { willReadFrequently: true });
+  const grad = (x0, y0, x1, y1, stops) => {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    stops.forEach((col, i) => gr.addColorStop(i / (stops.length - 1), col));
+    return gr;
+  };
+  g.fillStyle = grad(0, 0, W, 0, ["#f00", "#ff0", "#0f0", "#0ff", "#00f", "#f0f", "#f00"]); g.fillRect(0, 0, W, H);
+  g.fillStyle = grad(0, 0, 0, H, ["#fff", "rgba(255,255,255,0)", "rgba(0,0,0,0)", "#000"]); g.fillRect(0, 0, W, H);
+  g.fillStyle = grad(0, 0, W, 0, ["#000", "#fff"]); g.fillRect(0, H, W, GRAY);
+
+  const now = mk("span", "width:26px;height:26px;flex:none;border-radius:5px;border:1px solid rgba(128,128,128,.7)");
+  const hex = mk("input", inputCss + ";width:100px;font-family:monospace");
   hex.type = "text"; hex.maxLength = 7; hex.placeholder = "#000000";
-  const setPad = (v) => { o.pad_color = v; pad.value = v; hex.value = v; save(); };
-  pad.value = o.pad_color; hex.value = o.pad_color;
-  pad.addEventListener("input", () => setPad(pad.value));
+  const show = () => { now.style.background = o.pad_color; hex.value = o.pad_color; };
+  const setPad = (v) => { o.pad_color = v; show(); save(); };
+  const pick = (e) => {
+    const r = pal.getBoundingClientRect();
+    const x = Math.max(0, Math.min(W - 1, Math.floor((e.clientX - r.left) / r.width * W)));
+    const y = Math.max(0, Math.min(H + GRAY - 1, Math.floor((e.clientY - r.top) / r.height * (H + GRAY))));
+    // the very edges give pure black / white
+    if (y >= H && (x === 0 || x === W - 1)) return setPad(x ? "#ffffff" : "#000000");
+    setPad("#" + [...g.getImageData(x, y, 1, 1).data.slice(0, 3)].map(n => n.toString(16).padStart(2, "0")).join(""));
+  };
+  pal.addEventListener("pointerdown", (e) => { e.preventDefault(); pal.setPointerCapture?.(e.pointerId); pick(e); });
+  pal.addEventListener("pointermove", (e) => { if (e.buttons & 1) pick(e); });
   hex.addEventListener("change", () => {
     let v = hex.value.trim().replace(/^#?/, "#").toLowerCase();
     if (/^#[0-9a-f]{3}$/.test(v)) v = "#" + [...v.slice(1)].map(ch => ch + ch).join("");
-    if (/^#[0-9a-f]{6}$/.test(v)) setPad(v); else hex.value = o.pad_color;
+    if (/^#[0-9a-f]{6}$/.test(v)) setPad(v); else show();
   });
-  const padRow = mk("div", "display:flex;flex-wrap:wrap;align-items:center;gap:5px");
-  ["#000000", "#404040", "#808080", "#bfbfbf", "#ffffff", "#00b140", "#0047bb"].forEach(v => {
-    const sw = mk("button", `width:22px;height:22px;border-radius:4px;border:1px solid rgba(128,128,128,.7);cursor:pointer;background:${v}`);
-    sw.type = "button"; sw.title = v; sw.addEventListener("click", () => setPad(v));
-    padRow.appendChild(sw);
-  });
-  padRow.append(pad, hex);
-  const padBox = mk("div", "display:flex;flex-direction:column;gap:3px;font-size:10.5px");
+  show();
+  const hexRow = mk("div", "display:flex;align-items:center;gap:6px");
+  hexRow.append(now, hex);
+  const padBox = mk("div", "display:flex;flex-direction:column;gap:4px;font-size:10.5px");
   padBox.title = "Fills the space around pictures of a different shape, so none is cut";
   const padLabel = mk("span"); padLabel.textContent = "Pad color (H3 · LTX reference images)";
-  padBox.append(padLabel, padRow);
+  padBox.append(padLabel, pal, hexRow);
   box.appendChild(padBox);
   const reset = mk("button", "align-self:flex-start;font-size:11px;padding:3px 10px;border-radius:5px;cursor:pointer");
   reset.type = "button"; reset.textContent = "Reset to defaults";
