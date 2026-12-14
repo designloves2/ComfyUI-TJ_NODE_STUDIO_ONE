@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.96.5 (2026-12-15 릴리즈, 새로고침만)**: Pad 색을 사용자가 선택(견본·색 선택창·HEX; `native_llm_opts.js` `pad_color`, 모든 노드 공유, 기본 검정). 초록으로 바꿔 실제 분석에서 확인. 웹에도 지시.
 - **v1.96.4 (2026-12-15 릴리즈, 새로고침만)**: H3·LTX의 Native 이미지 분석이 비율이 다른 참조 이미지를 Center Crop으로 잘라 보내던 것 수정 → `TJ_MultiImageLoader` `scale_method: "Pad"`(object_info에 없으면 Force Fit). 코어 Pad는 미커밋·미릴리즈 상태(코어 세션). 비율 다른 두 장으로 실제 분석 확인. 참고: 기본 `nativeVisionClip` 파일명(`qwen_3vl_8b_nvfp4`)은 이 PC에 없음.
 - **v1.96.3 (2026-12-13 릴리즈, 새로고침만)**: H3·LTX 생성 중 새로고침했는데 그 사이 렌더가 끝난 경우 같은 클립을 다시 만들던 것 수정(`_relay.promptId` 저장 → `/history`에서 결과 재사용). 두 노드 모두 페이지를 벗어난 동안 렌더를 끝내고 돌아와 생성 1회임을 확인. 웹에도 같은 수정 지시.
 - **v1.96.2 (2026-12-13 릴리즈, 새로고침만)**: Next Gen이 칠만 한 마스크를 먼저 저장(`[data-tj-mask]`·`_tjFlush`, 마스크 편집기 4파일 + `studio_queue.js`; 새 마스크 편집기를 만들면 같은 표시를 붙일 것). SDXL Inpaint에서 실제 확인, 다른 편집기는 같은 코드만. 웹 v0.54.0 릴리즈(대기열 전체+마스크; 웹 보고, Z-Image로 확인).

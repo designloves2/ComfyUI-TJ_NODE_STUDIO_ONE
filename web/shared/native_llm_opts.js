@@ -19,6 +19,7 @@ export const NATIVE_LLM_DEFAULTS = {
   thinking: false,
   use_default_template: true,
   mtp: "auto",              // auto | on | off  (multi-token prediction)
+  pad_color: "#000000",     // fill around reference pictures of another shape (H3 / LTX image analysis)
 };
 
 export function loadNativeLLMOpts() {
@@ -144,6 +145,31 @@ export function mountNativeLLMOptions(parent, { skip = [] } = {}) {
     chk("use_default_template", o.use_default_template, "Wrap the prompt in the model's chat template", v => { o.use_default_template = v; save(); }),
   );
   box.appendChild(row);
+  // Pad color: preset swatches, the system color picker, or a typed hex code (#rgb / #rrggbb).
+  const pad = mk("input", "width:36px;height:26px;padding:0;border:none;background:none;cursor:pointer");
+  pad.type = "color";
+  const hex = mk("input", inputCss + ";width:90px;font-family:monospace");
+  hex.type = "text"; hex.maxLength = 7; hex.placeholder = "#000000";
+  const setPad = (v) => { o.pad_color = v; pad.value = v; hex.value = v; save(); };
+  pad.value = o.pad_color; hex.value = o.pad_color;
+  pad.addEventListener("input", () => setPad(pad.value));
+  hex.addEventListener("change", () => {
+    let v = hex.value.trim().replace(/^#?/, "#").toLowerCase();
+    if (/^#[0-9a-f]{3}$/.test(v)) v = "#" + [...v.slice(1)].map(ch => ch + ch).join("");
+    if (/^#[0-9a-f]{6}$/.test(v)) setPad(v); else hex.value = o.pad_color;
+  });
+  const padRow = mk("div", "display:flex;flex-wrap:wrap;align-items:center;gap:5px");
+  ["#000000", "#404040", "#808080", "#bfbfbf", "#ffffff", "#00b140", "#0047bb"].forEach(v => {
+    const sw = mk("button", `width:22px;height:22px;border-radius:4px;border:1px solid rgba(128,128,128,.7);cursor:pointer;background:${v}`);
+    sw.type = "button"; sw.title = v; sw.addEventListener("click", () => setPad(v));
+    padRow.appendChild(sw);
+  });
+  padRow.append(pad, hex);
+  const padBox = mk("div", "display:flex;flex-direction:column;gap:3px;font-size:10.5px");
+  padBox.title = "Fills the space around pictures of a different shape, so none is cut";
+  const padLabel = mk("span"); padLabel.textContent = "Pad color (H3 · LTX reference images)";
+  padBox.append(padLabel, padRow);
+  box.appendChild(padBox);
   const reset = mk("button", "align-self:flex-start;font-size:11px;padding:3px 10px;border-radius:5px;cursor:pointer");
   reset.type = "button"; reset.textContent = "Reset to defaults";
   reset.addEventListener("click", () => { saveNativeLLMOpts(NATIVE_LLM_DEFAULTS); box.replaceWith(mountNativeLLMOptions(null, { skip })); });

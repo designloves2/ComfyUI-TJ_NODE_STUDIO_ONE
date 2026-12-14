@@ -1,7 +1,7 @@
 // api_ltx25.js — Backend communication for LTX 2.5 ONE STUDIO (TJ)
 import { api } from "../../../scripts/api.js";
 import { API, SUBFOLDER } from "./core_ltx25.js";
-import { nativeGenNode } from "../shared/native_llm_opts.js";
+import { nativeGenNode, loadNativeLLMOpts } from "../shared/native_llm_opts.js";
 
 export async function getModels() {
   const r = await api.fetchApi(`${API}/models`);
@@ -659,6 +659,7 @@ export async function analyzeImagesNative(clipName, images, promptText, clipType
       megapixel: 1.0,
       interpolation: "lanczos",
       scale_method: fit,
+      pad_color: loadNativeLLMOpts().pad_color,
       batch_select: "",
     }},
     gen:    await nativeGenNode(["clip", 0], promptText, { images: ["batch", 0], maxLength: 1024 }),

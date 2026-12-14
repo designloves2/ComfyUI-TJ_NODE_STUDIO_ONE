@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.5
+
+- **Choose the pad color.** The "ComfyUI native — Generate Text details" block in the LLM settings now has a pad color for H3 / LTX reference images: preset swatches, a color picker, or a hex code. Default black. Refresh the page.
+
 ## v1.96.4
 
 - **Reference images are no longer cut.** ComfyUI-native image analysis (MiniMax H3 and LTX 2.5) now pads pictures of different shapes instead of center-cropping them. Padding needs a ComfyUI-TJ_NODE with the "Pad" option in Multi Image Loader; an older one stretches them instead. Refresh the page.
