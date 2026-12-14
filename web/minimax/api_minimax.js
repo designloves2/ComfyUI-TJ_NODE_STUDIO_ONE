@@ -653,6 +653,16 @@ export async function historyEntry(promptId) {
   } catch { return null; }
 }
 
+// Keep every reference picture whole: pad to the batch size. A core without "Pad" yet stretches
+// instead (nothing is cut off).
+async function batchFit() {
+  try {
+    const d = await (await api.fetchApi("/object_info/TJ_MultiImageLoader")).json();
+    if (d.TJ_MultiImageLoader.input.required.scale_method[0].includes("Pad")) return "Pad";
+  } catch {}
+  return "Force Fit";
+}
+
 /**
  * Native Image → Brief analysis — no Ollama, no HTTP proxy. Batches the given images
  * through TJ_MultiImageLoader and hands the batch to TextGenerate on the given CLIP
@@ -667,6 +677,7 @@ export async function historyEntry(promptId) {
  */
 export async function analyzeImagesNative(clipName, images, promptText, clipType = "minimax") {
   const isGguf = String(clipName || "").toLowerCase().endsWith(".gguf");
+  const fit = await batchFit();
   const g = {
     clip: isGguf
       ? { class_type: "TJ_LTX25ClipLoaderGGUF", inputs: { clip_name: clipName } }
@@ -681,7 +692,7 @@ export async function analyzeImagesNative(clipName, images, promptText, clipType
       custom_height: 1536,
       megapixel: 1.0,
       interpolation: "lanczos",
-      scale_method: "Center Crop",
+      scale_method: fit,
       batch_select: "",
     }},
     gen:    await nativeGenNode(["clip", 0], promptText, { images: ["batch", 0], maxLength: 1024 }),

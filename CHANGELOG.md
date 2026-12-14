@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.4
+
+- **Reference images are no longer cut.** ComfyUI-native image analysis (MiniMax H3 and LTX 2.5) now pads pictures of different shapes instead of center-cropping them. Padding needs a ComfyUI-TJ_NODE with the "Pad" option in Multi Image Loader; an older one stretches them instead. Refresh the page.
+
 ## v1.96.3
 
 - **No second render after a reload.** If a MiniMax H3 or LTX 2.5 clip finished while the page was reloading, that result is now used instead of rendering the clip again. Refresh the page.
