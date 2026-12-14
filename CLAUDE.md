@@ -30,14 +30,14 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `.claude/skills/`: 프롬프트 작성 가이드 4종(`hermes-job-json`, `ltx25prompt`, `minimax-h3-prompt`, `studio-image-prompt`). `SKILL.md`와 `references/`는 일반 마크다운이라 다른 모델도 읽어 쓸 수 있음.
 
 ## 4. 실행·설치·확인 명령 (실제 확인된 것)
-- ComfyUI 실행: `C:\AI\ComfyUI-Easy-Install\ComfyUI.bat` (바탕화면 `ComfyUI.lnk`가 가리킴, 포트 8188).
+- ComfyUI 실행: **AI One Studio Manager** 앱이 띄우고 관리한다(`C:\AI\AI-One-Server\src-tauri\target\release\ai-one-studio-manager.exe`, 포트 8188). `ComfyUI.bat`으로 직접 띄우지 않는다.
 - 의존 팩 설치: `install_requirements.bat` / `.sh`, 팩 일괄 갱신: `update_all_nodes.bat`, 수동 설치 참조: `requirements.txt`.
 - **자동 테스트는 없음** (tests 폴더 없음). 확인 방법:
   - JS 문법: `node --check <파일.js>` (ES 모듈이라 임시로 `.mjs`로 복사해서 검사).
   - Python 문법: `python -c "import ast;ast.parse(open('nodes.py',encoding='utf-8').read())"`.
   - 동작: ComfyUI 프런트엔드(브라우저)에서 실제 노드를 만들어 확인. `web/` 변경은 새로고침, `nodes.py` 변경은 서버 재시작 필요.
-- ComfyUI 재시작(기본): `POST /api/manager/reboot` (브라우저 fetch는 "Failed to fetch"가 정상 신호). 재시작 전 `GET /queue`가 비어 있는지 확인(렌더 중 금지).
-- 서버가 죽었다고 의심되면(8188 무응답): 8188 프로세스를 종료하고 `ComfyUI.bat`으로 다시 실행. (옛 "로컬 LLM 5분 넘으면 멈춤" 규칙은 폐기 — 시간이 아니라 왼쪽 아래 LLM 실시간 줄의 토큰 수 증가로 판단.)
+- ComfyUI 재시작(살아 있는 서버): `POST /api/manager/reboot` (`Content-Type: application/json`, 본문 `{}`; 브라우저 fetch는 "Failed to fetch"가 정상 신호). 호출 전 `GET /queue`가 비어 있는지 확인(렌더 중 금지), 호출 뒤 8188이 돌아오는지 확인하고 안 돌아오면 사용자에게 알린다.
+- 서버가 죽었다고 의심되면(8188 무응답): bat 실행·프로세스 종료 금지. Manager 앱의 ComfyUI 카드 **Restart**를 누른다(외부 API 없음). `[Claude 전용]` computer-use `request_access`에 위 exe 경로를 주고(세션마다 사용자 승인 1회) `app_screenshot`/`app_click`; 창이 트레이에 숨어 있으면 exe를 다시 실행하면 기존 창이 뜬다. 다시 뜨는 데 몇 분 걸릴 수 있다. 로그는 살아 있으면 `GET /internal/logs`, 아니면 앱의 서버 로그 탭. (옛 "로컬 LLM 5분 넘으면 멈춤" 규칙은 폐기 — 시간이 아니라 아래 가운데 LLM 실시간 줄의 토큰 수 증가로 판단.)
 
 ## 5. 코딩 규칙 (이 저장소에서 지켜 온 것)
 - 작게, 필요한 곳만 고친다. 기존 노드 이름·상태 키·워크플로 호환을 유지한다.
@@ -67,7 +67,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
 - **v1.96.6 (2026-12-15 릴리즈, 새로고침만)**: Pad 색 견본을 전체 색 팔레트(클릭·드래그, 캔버스) + HEX 입력으로 교체(사용자 지시). 웹에도 지시.
 - **v1.96.5 (2026-12-15 릴리즈, 새로고침만)**: Pad 색을 사용자가 선택(견본·색 선택창·HEX; `native_llm_opts.js` `pad_color`, 모든 노드 공유, 기본 검정). 초록으로 바꿔 실제 분석에서 확인. 웹에도 지시.
-- **v1.96.4 (2026-12-15 릴리즈, 새로고침만)**: H3·LTX의 Native 이미지 분석이 비율이 다른 참조 이미지를 Center Crop으로 잘라 보내던 것 수정 → `TJ_MultiImageLoader` `scale_method: "Pad"`(object_info에 없으면 Force Fit). 코어 Pad는 미커밋·미릴리즈 상태(코어 세션). 비율 다른 두 장으로 실제 분석 확인. 참고: 기본 `nativeVisionClip` 파일명(`qwen_3vl_8b_nvfp4`)은 이 PC에 없음.
+- **v1.96.4 (2026-12-15 릴리즈, 새로고침만)**: H3·LTX의 Native 이미지 분석이 비율이 다른 참조 이미지를 Center Crop으로 잘라 보내던 것 수정 → `TJ_MultiImageLoader` `scale_method: "Pad"`(object_info에 없으면 Force Fit). 코어 Pad는 ComfyUI-TJ_NODE v2.38.0으로 릴리즈됨(코어 세션 보고). 비율 다른 두 장으로 실제 분석 확인. 참고: 기본 `nativeVisionClip` 파일명(`qwen_3vl_8b_nvfp4`)은 이 PC에 없음.
 - **v1.96.3 (2026-12-13 릴리즈, 새로고침만)**: H3·LTX 생성 중 새로고침했는데 그 사이 렌더가 끝난 경우 같은 클립을 다시 만들던 것 수정(`_relay.promptId` 저장 → `/history`에서 결과 재사용). 두 노드 모두 페이지를 벗어난 동안 렌더를 끝내고 돌아와 생성 1회임을 확인. 웹에도 같은 수정 지시.
 - **v1.96.2 (2026-12-13 릴리즈, 새로고침만)**: Next Gen이 칠만 한 마스크를 먼저 저장(`[data-tj-mask]`·`_tjFlush`, 마스크 편집기 4파일 + `studio_queue.js`; 새 마스크 편집기를 만들면 같은 표시를 붙일 것). SDXL Inpaint에서 실제 확인, 다른 편집기는 같은 코드만. 웹 v0.54.0 릴리즈(대기열 전체+마스크; 웹 보고, Z-Image로 확인).
 - **v1.96.1 (2026-12-13 릴리즈, 새로고침만)**: UPSCALE 탭의 버튼을 왼쪽 메뉴 아래로(사용자 지적: 생성 화면과 같게), UPSCALE도 Next Gen 대기열에 포함, 페이지를 연 뒤 서버가 바쁜 동안 추가한 대기 항목이 저장 안 되던 것 수정(`gen_queue.js` `saveEarly`/`merge`, H3·LTX·Image Studio). 확인: VOSR 실제 업스케일+대기열, 오류 표시, 저장 로직 단위 확인. 못 본 것: 서버가 바쁜 상태에서 실제 새로고침, 수정 뒤 H3·LTX 영상 대기열 렌더. 웹은 같은 수정과 남은 모드 시험 중이며, 이상 없으면 웹 커밋·푸시·릴리즈를 지시하라고 사용자가 승인함(2026-12-13).
