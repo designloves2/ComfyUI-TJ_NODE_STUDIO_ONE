@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.96.7 (2026-12-15 릴리즈, 새로고침만)**: LLM 설정(mmproj 등)이 저장해도 다시 열면 옛 값이던 것 수정 — `llm_panel.js` `pushLLMSettings`가 이 브라우저 캐시 전체가 아니라 바뀐 키만 서버로 보냄(오래 열린 화면/탭의 낡은 값이 덮어쓰던 것; 재현·수정 확인). 웹(`src/shared/llmSettingsStore.ts` `pushLLMSettings`)도 같은 구조라 웹 세션에 수정 지시. 참고: 이 PC 설정은 Gemma 모델+Qwen mmproj 짝(사용자가 바꾸면 이제 유지됨).
 - **v1.96.6 (2026-12-15 릴리즈, 새로고침만)**: Pad 색 견본을 전체 색 팔레트(클릭·드래그, 캔버스) + HEX 입력으로 교체(사용자 지시). 웹에도 지시.
 - **v1.96.5 (2026-12-15 릴리즈, 새로고침만)**: Pad 색을 사용자가 선택(견본·색 선택창·HEX; `native_llm_opts.js` `pad_color`, 모든 노드 공유, 기본 검정). 초록으로 바꿔 실제 분석에서 확인. 웹에도 지시.
 - **v1.96.4 (2026-12-15 릴리즈, 새로고침만)**: H3·LTX의 Native 이미지 분석이 비율이 다른 참조 이미지를 Center Crop으로 잘라 보내던 것 수정 → `TJ_MultiImageLoader` `scale_method: "Pad"`(object_info에 없으면 Force Fit). 코어 Pad는 ComfyUI-TJ_NODE v2.38.0으로 릴리즈됨(코어 세션 보고). 비율 다른 두 장으로 실제 분석 확인. 참고: 기본 `nativeVisionClip` 파일명(`qwen_3vl_8b_nvfp4`)은 이 PC에 없음.

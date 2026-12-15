@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.7
+
+- **LLM settings no longer jump back to an old value.** Saving any LLM setting sent this browser's whole cached copy to the server, so a page or tab that had been open for a while put an old value (for example the mmproj file) back over what you saved elsewhere. Now only the keys you changed are sent. Reproduced (server kept Gemma mmproj, an unrelated save from a stale page reverted it to Qwen) and confirmed fixed. Refresh the page; no server restart.
+
 ## v1.96.6
 
 - **Full color palette for the pad color.** The preset swatches are replaced by a palette with every color (click or drag), plus the hex code box. Refresh the page.

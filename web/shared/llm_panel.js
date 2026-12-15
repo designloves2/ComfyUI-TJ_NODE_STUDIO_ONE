@@ -39,12 +39,17 @@ function loadLLMSettings() {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch { return {}; }
 }
 let _pushTimer = null;
-function pushLLMSettings(s) {
+let _pushPending = {};
+// Only the keys that were just changed go to the server (it merges them). Sending this browser's whole cached copy let a page
+// that had been open for a while put an old value (e.g. the mmproj file) back over what was saved from another page or tab.
+function pushLLMSettings(patch) {
+  Object.assign(_pushPending, patch);
   clearTimeout(_pushTimer);
   _pushTimer = setTimeout(() => {
+    const body = _pushPending; _pushPending = {};
     fetch("/tj_shared/llm_settings", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ settings: s }),
+      body: JSON.stringify({ settings: body }),
     }).catch(() => {});
   }, 300);
 }
@@ -52,7 +57,7 @@ function saveLLMSettings(patch) {
   const s = loadLLMSettings();
   Object.assign(s, patch);
   localStorage.setItem(LS_KEY, JSON.stringify(s));
-  pushLLMSettings(s);
+  pushLLMSettings(patch);
 }
 async function syncLLMSettingsFromServer() {
   try {
