@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.10
+
+- **Postprocess list order.** "Resize" is now the last item (H) and "Motion Smooth" is G. Only the list order and labels changed; the run order was already Resize last. Refresh the page.
+
 ## v1.96.9
 
 - **Motion Smooth in H3 Postprocess (local only).** New "H. Motion Smooth" step uses the core `TJ_MotionSmooth` node (ComfyUI-TJ_NODE v2.39.0+): re-times frames whose timing is off (RIFE 4.9, needs `rife49.pth`) and adds motion blur only where things move. Same size, frame count and fps, so audio stays in sync. Options: Fix timing, Motion blur, Blur strength 0-3 (default 1.0). It runs right after Skin Retouch, before Grain and Interpolate. RunningHub does not have this node, so it is local-only (marked Local Backend; RunningHub submit stops with a message). **Restart ComfyUI** (node availability list in `nodes.py`) and refresh the page.

@@ -2272,7 +2272,7 @@ export function buildPostprocessGraph(opts, avail) {
     usedSteps.push("skin retouch");
   }
 
-  // H. Motion Smooth — TJ_MotionSmooth (TJ_NODE v2.39.0+): re-times frames whose timing is off with
+  // Motion Smooth (accordion G) — TJ_MotionSmooth (TJ_NODE v2.39.0+): re-times frames whose timing is off with
   // RIFE 4.9 and adds motion blur only where things move. Frame count / fps / size do not change, so the
   // audio stays in sync. Placed before Grain (grain must not be blurred) and before Interpolate (which
   // changes the frame rate this node's timing check relies on). Needs rife49.pth (the node says so itself).
@@ -2337,7 +2337,7 @@ export function buildPostprocessGraph(opts, avail) {
     usedSteps.push("interpolate");
   }
 
-  // G. Resize — TJ_VideoResize, same param shape as buildResizeGraph.
+  // Resize (accordion H, always last) — TJ_VideoResize, same param shape as buildResizeGraph.
   if (resize.enabled) {
     if (!has(avail, "TJ_VideoResize")) throw new Error("Video Resize (TJ) is not installed.");
     g[PPX.resize] = { class_type: "TJ_VideoResize", inputs: {
