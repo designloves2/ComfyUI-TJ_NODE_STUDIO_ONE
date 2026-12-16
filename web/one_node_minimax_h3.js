@@ -4282,28 +4282,32 @@ app.registerExtension({
       // the run record kept in state._ppRelay, so a reload resumes with the next piece (or reattaches to the one in flight).
       async function ppRunSegments(R) {
         const N = R.passes.length, info = R.info;
-        const h3 = R.kind === "h3", tag = h3 ? "H3" : "LTX", sampler = h3 ? "MM:hr_sampler" : "LX:sampler";
+        // kind "chunk" = the plain filter chain (grain, deblur, resize, ...) run in frame pieces so a long / large clip never
+        // holds every frame in RAM at once (a 10 s 8 MP clip is ~46 GB as float32); pieces are joined with ffmpeg below
+        const chunk = R.kind === "chunk";
+        const h3 = R.kind === "h3", tag = chunk ? "chunk" : h3 ? "H3" : "LTX", sampler = chunk ? undefined : h3 ? "MM:hr_sampler" : "LX:sampler";
         const folder = R.args.folder, prefix = `${R.args.folder}/${R.args.stem}${R.args.saveSuffix}`;
         let inFlightId = R.resumed ? R.curPromptId : null;
         for (let i = R.parts.length; i < N; i++) {
           if (ppStopRequested) throw new Error("Stopped.");
           const p = R.passes[i];
+          const segLabel = chunk ? `piece ${i + 1}/${N}` : `${tag} segment ${i + 1}/${N}`;   // what the status line says is running
           const prog = (v, m) => {
             const frac = (i + (m ? v / m : 0)) / N;
             barInner.style.width = `${(info.barBase + (100 - info.barBase) * frac).toFixed(1)}%`;
-            setStatus(`Postprocess: ${tag} segment ${i + 1}/${N}${m ? ` — ${Math.round((v / m) * 100)}%` : ""}`);
+            setStatus(`Postprocess: ${segLabel}${m ? ` — ${Math.round((v / m) * 100)}%` : ""}`);
           };
-          setStatus(`Postprocess: ${tag} segment ${i + 1}/${N} (frames ${p.window.skip}–${p.window.skip + p.window.cap})`);
+          setStatus(`Postprocess: ${segLabel} (frames ${p.window.skip}–${p.window.skip + p.window.cap})`);
           // each LTX piece continues from the last frame of the one before, or the joins show; H3 pieces are cut from the source itself
           let anchorImage = null;
-          if (i > 0 && !h3) {
+          if (i > 0 && !h3 && !chunk) {
             setStatus(`Postprocess: LTX segment ${i + 1}/${N} — reading the previous segment's last frame…`);
             anchorImage = await getClipLastFrame(R.parts[i - 1].filename, R.parts[i - 1].subfolder || "");
           }
           const built = buildPostprocessGraph({
             ...R.args, skipFirstFrames: (R.args.skipFirstFrames || 0) + p.window.skip, frameLoadCap: p.window.cap,
             saveSuffix: p.suffix,
-            upscale: h3 ? { ...R.args.upscale, h3: { ...R.args.upscale.h3, frames: p.window.cap } } : { ...R.args.upscale, ltxAnchor: anchorImage },
+            upscale: chunk ? R.args.upscale : h3 ? { ...R.args.upscale, h3: { ...R.args.upscale.h3, frames: p.window.cap } } : { ...R.args.upscale, ltxAnchor: anchorImage },
           }, ctx.availability || {});
           let r = null;
           if (inFlightId) {
@@ -4325,11 +4329,13 @@ app.registerExtension({
         }
         let vid = R.parts[0];
         if (R.parts.length > 1) {
-          setStatus(`Postprocess: joining ${R.parts.length} segments with ffmpeg…`);
+          setStatus(`Postprocess: joining ${R.parts.length} ${chunk ? "pieces" : "segments"} with ffmpeg…`);
+          // chunk pieces keep their own audio and are stream-copied: swapping in the source soundtrack goes through "-shortest",
+          // which cuts the last frame or two off the joined clip
           // H3 pieces are cut from the source, so its own soundtrack goes under the joined clip: joining the pieces' audio would
           // leave a few milliseconds of AAC padding at every join
           const srcAudio = h3 ? { filename: R.args.inputFile, subfolder: "", type: "input", start: (R.args.skipFirstFrames || 0) / (info.sourceMeta?.fps || FPS) } : null;
-          const st = await stitchClips(R.parts.map(q => ({ filename: q.filename, subfolder: q.subfolder || "" })), prefix, null, R.overlapSec || null, srcAudio);
+          const st = await stitchClips(R.parts.map(q => ({ filename: q.filename, subfolder: q.subfolder || "" })), prefix, chunk ? 0 : null, chunk ? 0 : (R.overlapSec || null), srcAudio);   // pieces join back to back: no trim, no overlap
           vid = { filename: st.filename, subfolder: st.subfolder || "", type: "output" };
           // the pieces were scratch: drop them so the gallery keeps only the joined clip
           for (const q of R.parts) { try { await deleteImage(q.filename, q.subfolder || ""); } catch {} }
@@ -4465,7 +4471,7 @@ app.registerExtension({
               targetHeight: state.resizeTargetHeight, cropMode: state.resizeCropMode,
             },
           };
-          const built = buildPostprocessGraph(ppArgs, ctx.availability || {});
+          let built = buildPostprocessGraph(ppArgs, ctx.availability || {});
 
           setStatus(`Postprocess: ${built.usedSteps.join(" + ")}…`);
           const info = {
@@ -4475,10 +4481,44 @@ app.registerExtension({
             tiledTiles, tiledLo, barBase, h3: !!h3Opts,
           };
           const h3Split = !!(state.ppUpscaleOn && ppMethod === "h3lat" && full && state.ppH3Split);
-          const segPlan = (state.ppUpscaleOn && ppMethod === "ltx" && full) ? await ltxSegmentPasses(state, state.ppSource, state.ppSourceMeta)
+          let segPlan = (state.ppUpscaleOn && ppMethod === "ltx" && full) ? await ltxSegmentPasses(state, state.ppSource, state.ppSourceMeta)
             : h3Split ? h3SegmentPasses(state, h3Total, h3Fps) : null;
+          let segKind = h3Split ? "h3" : "ltx", segOverlap = h3Split && segPlan ? segPlan.overlap / h3Fps : 0;
+          // Plain filter chain on a clip too big to hold in RAM: run it in pieces (not for RunningHub, which has its own machine,
+          // nor for the LTX / H3 latent upscalers, which already split themselves)
+          const latentUp = state.ppUpscaleOn && (ppMethod === "ltx" || ppMethod === "h3lat");
+          if (!segPlan && !latentUp && !(await rhConfig()).enabled) {
+            // the source's frame count / size: the card's record, else read the file now (a clip set without the card has neither)
+            let si = _ppSrcInfo;
+            if (!si || !si.frames) { try { const d = await getMediaInfo(state.ppSource); if (d && d.ok) si = d; } catch {} }
+            const fps1 = srcMeta.fps || si?.fps || FPS;
+            const total1 = si?.frames || srcMeta.frames || Math.round((si?.duration || srcMeta.duration || 0) * fps1);
+            const w1 = srcMeta.w || si?.width || 0, h1 = srcMeta.h || si?.height || 0;
+            if (total1 && w1 && h1) {
+              // float32 RGB per frame in + out (an upscale makes the out side bigger) against an 8 GiB piece budget
+              const upS = state.ppUpscaleOn ? Math.max(1, Number(state.rtxScale) || Number(state.flashvsrScale) || 2) : 1;
+              const perFrame = w1 * h1 * 12 * (1 + upS * upS);
+              const cf = Math.max(8, Math.min(240, Math.floor(8 * 1024 ** 3 / perFrame)));
+              const avail1 = total1 - skipFirstFrames;
+              const want = frameLoadCap ? Math.min(frameLoadCap, avail1) : avail1;
+              if (want > cf * 1.2) {
+                if (!full) {
+                  // a preview is not saved or joined, so it can only show one piece: the opening one
+                  ppArgs.frameLoadCap = cf;
+                  built = buildPostprocessGraph(ppArgs, ctx.availability || {});
+                  info.saveNode = built.saveNode;
+                  showPopup(`This clip is large (${w1}x${h1}, ${want} frames): Preview shows only the first ${cf} frames. Generate runs the whole clip in pieces.`, false);
+                } else {
+                  const n = Math.ceil(want / cf), size = Math.ceil(want / n), passes = [];
+                  for (let k = 0; k < n; k++) passes.push({ window: { skip: k * size, cap: Math.min(size, want - k * size) }, suffix: `_c${String(k).padStart(3, "0")}` });
+                  segPlan = { passes, overlap: 0 }; segKind = "chunk"; segOverlap = 0;
+                  showPopup(`This clip is large (${w1}x${h1}, ${want} frames), so it is processed in ${n} pieces and joined at the end (piece 1/${n}, 2/${n}, …).`, false);
+                }
+              }
+            }
+          }
           if (segPlan && segPlan.passes.length > 1) {
-            state._ppRelay = { v: 2, seg: true, kind: h3Split ? "h3" : "ltx", overlapSec: h3Split ? segPlan.overlap / h3Fps : 0, args: ppArgs, passes: segPlan.passes, parts: [], curPromptId: null, info: { ...info }, startedAt: Date.now() };
+            state._ppRelay = { v: 2, seg: true, kind: segKind, overlapSec: segOverlap, args: ppArgs, passes: segPlan.passes, parts: [], curPromptId: null, info: { ...info }, startedAt: Date.now() };
             persist();
             await ppRunSegments(state._ppRelay);
             return;

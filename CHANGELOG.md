@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.12
+
+- **Big clips run in pieces in Postprocess.** Generate on a clip too big to hold in RAM (a 10 s 2304x3456 clip is ~46 GB as float32) now splits it into pieces (status "piece 1/6 … 6/6"), runs the same steps on each, and joins them with ffmpeg (stream copy, pieces keep their own audio, no frames lost). Measured: 243 frames at 8 MP with Add Grain, 128 s, lowest free RAM 36 GB (the single run dropped to 2.2 GB and was stopped). Preview of a big clip shows only the first piece. Not used for the LTX / H3 latent upscalers (they already split) or RunningHub. Steps that look across frames (Motion Smooth, Interpolate, VSR) are not checked at piece joins. Refresh only.
+
 ## v1.96.11
 
 - **Add Grain is fast now (Film Grain (TJ)).** Postprocess "E. Add Grain" uses the core `TJ_FilmGrain` node (ComfyUI-TJ_NODE v2.40.0+): the same grain computed on the GPU in chunks. The old ComfyUI `GLSLShader` path kept every frame as float32 RGBA x 4 outputs in RAM, so a 10 s 2 MP clip (about 36 GB) swapped and ran for 10+ minutes. Measured here: 54 frames at 2304x3456 (8 MP), 26 s. New option "Animated (different grain every frame)", on by default (the old shader used one fixed pattern for all frames). Older cores without the node still use the old path. Local-only (not on RunningHub). **Restart ComfyUI** (node list in `nodes.py`) and refresh the page.
