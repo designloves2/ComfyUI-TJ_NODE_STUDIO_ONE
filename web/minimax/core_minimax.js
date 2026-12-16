@@ -1746,6 +1746,9 @@ export function defaultState(saved) {
     // already over 4096 before generation even starts (observed failure: a silent empty
     // result, no error).
     h3LlamaNCtx:         saved.h3LlamaNCtx         ?? 16000,
+    // How the local GGUF vision model reads several reference images: "each" (one request per image, the
+    // default) or "batch" (all in one request - only for models that accept several pictures).
+    h3LlamaImageMode:    saved.h3LlamaImageMode === "batch" ? "batch" : "each",
     // 4096 — a real full brief (opening style + multiple [Shot N] + Ambient sound +
     // Music) got cut off mid-sentence at 2000 in testing; a truncated brief is exactly
     // as unusable as an empty one.

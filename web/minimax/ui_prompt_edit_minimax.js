@@ -25,7 +25,7 @@ import { RH_NA } from "./runninghub.js";
 import { libraryRefFor, libraryContextCached } from "../shared/reflib_llm.js";
 import { reflib } from "../shared/reflib_api.js";
 import { attachAtComplete } from "../shared/reflib_at.js";
-import { getMediaFiles, getSystemPrompt, uploadImage, uploadMedia, analyzeImagesNative, writeBriefNative, analyzeImagesOpenRouter, writeBriefOpenRouter, analyzeImageLlama, writeBriefLlama, analyzeImagesCustom, writeBriefCustom, listPromptSets, getPromptSet, savePromptSet, deletePromptSet, missingInputFiles } from "./api_minimax.js";
+import { getMediaFiles, getSystemPrompt, uploadImage, uploadMedia, analyzeImagesNative, writeBriefNative, analyzeImagesOpenRouter, writeBriefOpenRouter, analyzeImageLlama, analyzeImagesLlamaBatch, writeBriefLlama, analyzeImagesCustom, writeBriefCustom, listPromptSets, getPromptSet, savePromptSet, deletePromptSet, missingInputFiles } from "./api_minimax.js";
 import { H3_SYSTEM_PROMPT_BASE, H3_SYSTEM_PROMPT_REF, H3_REALISM_RULES } from "./system_prompt_h3.js";
 
 // A prompt entry may still arrive as a plain string (mid-migration data); normalize once.
@@ -1644,7 +1644,15 @@ ${name}`, style: {
     const visionCustom = (state.h3VisionBackend || state.h3LlmBackend) === "custom";
     onStage(`Analyzing ${images.length} image${images.length > 1 ? "s" : ""}...`);
     let imageSummary;
-    if (visionLlama) {
+    if (visionLlama && state.h3LlamaImageMode === "batch" && images.length > 1) {
+      // Setting "Analyze images: All images at once": one request carrying every picture. Only for models that accept
+      // several pictures; the answer must keep them apart, so ask for "Image N:" lines like the other batch paths.
+      const prompt = `${VISION_SYSTEM_PROMPT} There are ${images.length} images, in order. `
+        + `Describe each one separately, each on its own line starting with "Image N: ".`;
+      const all = [];
+      for (const im of images) all.push(await imageToB64(im));
+      imageSummary = String(await analyzeImagesLlamaBatch(all, state.h3LlamaVisionModel, state.h3LlamaVisionMmproj, prompt, state.h3LlamaNCtx, state.h3LlamaMaxTokens) || "").trim();
+    } else if (visionLlama) {
       // The shared /tj_studio_one/llm/image_to_prompt route (same one the image
       // nodes' Enhance panel uses) takes one image per call - no true multi-image
       // batching like the native TextGenerate path has - so loop client-side.

@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.96.8 (2026-12-16 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: 로컬 GGUF 이미지 분석 옵션 "Analyze images: 한 장씩 / 한 번에"(H3·LTX 2.5 설정 LLM→Vision, 상태 키 `h3LlamaImageMode` "each"(기본)/"batch", config `h3_llama_image_mode`). 한 번에 = 서버 `/tj_studio_one/llm/image_to_prompt`에 `images_b64`(목록, backend local) → `nodes.py` `_studio_images_in_one_call`이 코어 `LLMSession`(nodes/llm/custom_llm.py)으로 요청 1번에 여러 장. 확인: Qwen3.5-9B+짝 mmproj, 그림 3장 한 장씩 74초 vs 한 번에 19.9초, 둘 다 정확; 화면에서 H3 설정 선택·저장 상태 확인. 못 본 것: LTX 설정 화면, Qwen4·Gemma4·Qwen3-VL 멀티 이미지(코어도 Qwen3.5만 확인), 이미지 노드(H3 Image `writeTwoStep`)의 같은 옵션 — 아직 안 넣음. 웹에 지시(`docs/specs/SPEC_RELAY_V1_96_8.md`).
 - **v1.96.7 (2026-12-15 릴리즈, 새로고침만)**: LLM 설정(mmproj 등)이 저장해도 다시 열면 옛 값이던 것 수정 — `llm_panel.js` `pushLLMSettings`가 이 브라우저 캐시 전체가 아니라 바뀐 키만 서버로 보냄(오래 열린 화면/탭의 낡은 값이 덮어쓰던 것; 재현·수정 확인). 웹(`src/shared/llmSettingsStore.ts` `pushLLMSettings`)도 같은 구조라 웹 세션에 수정 지시. 참고: 이 PC 설정은 Gemma 모델+Qwen mmproj 짝(사용자가 바꾸면 이제 유지됨).
 - **v1.96.6 (2026-12-15 릴리즈, 새로고침만)**: Pad 색 견본을 전체 색 팔레트(클릭·드래그, 캔버스) + HEX 입력으로 교체(사용자 지시). 웹에도 지시.
 - **v1.96.5 (2026-12-15 릴리즈, 새로고침만)**: Pad 색을 사용자가 선택(견본·색 선택창·HEX; `native_llm_opts.js` `pad_color`, 모든 노드 공유, 기본 검정). 초록으로 바꿔 실제 분석에서 확인. 웹에도 지시.

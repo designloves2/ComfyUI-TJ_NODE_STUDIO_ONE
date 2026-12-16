@@ -2683,7 +2683,70 @@ async def studio_llm_image_to_prompt(request):
     data = await request.json()
     if data.get("model_format") in _local_model_formats():   # text-rewrite formats do not apply to image analysis
         data["model_format"] = "Universal Natural Language"
+    if data.get("images_b64") and (data.get("backend") or "").lower() == "local":
+        return await _studio_images_in_one_call(data)      # several pictures in ONE request to the local vision model
     return await _llm_with_events(data, _studio_image_to_prompt)
+
+
+def _tj_llm_session_class():
+    """The core pack's LLMSession (nodes/llm/custom_llm.py). The copy ComfyUI already imported is used when there is one -
+    importing the file a second time would register its routes twice."""
+    import sys
+    for mod in list(sys.modules.values()):
+        f = str(getattr(mod, "__file__", "") or "").replace("\\", "/")
+        if f.endswith("/nodes/llm/custom_llm.py") and hasattr(mod, "LLMSession"):
+            return mod.LLMSession, mod
+    _try_import_tj_llm()                                    # registers the alias packages
+    import importlib.util
+    pkg = "_tjnode_nodes.llm"
+    key = f"{pkg}.custom_llm"
+    if key not in sys.modules:
+        path = os.path.join(sys.modules[pkg].__path__[0], "custom_llm.py")
+        spec = importlib.util.spec_from_file_location(key, path, submodule_search_locations=[])
+        mod = importlib.util.module_from_spec(spec)
+        mod.__package__ = pkg
+        sys.modules[key] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[key].LLMSession, sys.modules[key]
+
+
+async def _studio_images_in_one_call(data):
+    """Local GGUF, several pictures in ONE request (the core LLMSession puts each as its own image part and runs the
+    model once). The page chooses this ("Analyze images: all at once") only for models that can take several pictures."""
+    import asyncio, base64
+    from io import BytesIO
+    no_model = _llm_no_model_error(data)
+    if no_model:
+        return web.json_response({"ok": False, "error": no_model})
+    mmproj = data.get("mmproj_file") or "none"
+    if str(mmproj).lower() in ("", "none"):
+        return web.json_response({"ok": False, "error": "Analyzing several images at once needs an mmproj file: choose one in the GGUF settings."})
+    try:
+        frames = []
+        for b64 in (data.get("images_b64") or [])[:16]:
+            pil = Image.open(BytesIO(base64.b64decode(str(b64).split(",")[-1]))).convert("RGB")
+            frames.append(torch.from_numpy(np.array(pil).astype(np.float32) / 255.0))
+        LLMSession, mod = _tj_llm_session_class()
+        instruction = str(data.get("custom_instruction", "") or "")
+        max_tokens = int(data.get("max_tokens", 1000))
+        n_ctx = max(int(data.get("n_ctx") or 16000), int(mod._needed_n_ctx("", instruction, frames, max_tokens, 1024)))
+        loop = asyncio.get_event_loop()
+
+        def _run():
+            _wait_prompt_worker_idle()
+            session = LLMSession("GGUF / llama.cpp", gguf_model=data.get("gguf_model", ""), mmproj_file=mmproj,
+                                 chat_handler=data.get("chat_handler", "Auto-detect"), n_gpu_layers=int(data.get("n_gpu_layers", -1)),
+                                 n_ctx=n_ctx, max_image_px=1024, temperature=float(data.get("temperature", 0.7)), strip_thinking=True)
+            try:
+                return session.generate(instruction or "Describe each image.", system="", images=frames, max_tokens=max_tokens,
+                                        seed=int(data.get("seed", 0)), call_id=str(data.get("call_id") or ""))
+            finally:
+                session.close()
+                _release_llama()
+        text, usage = await loop.run_in_executor(None, _run)
+        return web.json_response({"ok": True, "result": _reject_reasoning(_clean_llm_output(text)), "usage": usage, "images": len(frames)})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
 
 
 async def _studio_image_to_prompt(data):

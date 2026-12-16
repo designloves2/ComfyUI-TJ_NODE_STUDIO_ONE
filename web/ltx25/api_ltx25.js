@@ -767,6 +767,28 @@ export async function analyzeImageLlama(imageB64, ggufModel, mmprojFile, customI
   return d.result;
 }
 
+/**
+ * Local Llama.cpp GGUF vision, ALL images in ONE request ("Analyze images: all at once").
+ * Same route as analyzeImageLlama; the server hands the pictures to the core LLMSession,
+ * which sends each as its own image part and runs the model once. Only for models that
+ * can take several pictures - the page offers it as a GGUF setting (h3LlamaImageMode).
+ */
+export async function analyzeImagesLlamaBatch(imagesB64, ggufModel, mmprojFile, customInstruction, nCtx, maxTokens) {
+  const r = await api.fetchApi("/tj_studio_one/llm/image_to_prompt", { timeoutMs: null,
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      images_b64: imagesB64, backend: "local",
+      gguf_model: ggufModel || "", mmproj_file: mmprojFile || "none",
+      custom_instruction: customInstruction || "",
+      n_ctx: nCtx || 16000,
+      max_tokens: maxTokens || 1200,
+    }),
+  });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error || "Llama GGUF vision failed");
+  return d.result;
+}
+
 /** Local Llama.cpp GGUF brief writing — /tj_studio_one/llm/enhance with
  *  model_format "Minimax H3 (Video)", the same instruction TJ_NODE's model_formats.json
  *  entry supplies to the native/OpenRouter paths (see system_prompt below is unused here

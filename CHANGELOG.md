@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.8
+
+- **Analyze images: one at a time or all at once (local GGUF).** H3 and LTX 2.5 ⚙ Settings → LLM → Vision (Llama GGUF) has a new "Analyze images" choice. "One image at a time" (default, as before) reads each reference image in its own request and joins the text. "All images at once" sends every image in ONE request to the model (core `LLMSession`), so it is faster and the model sees them together, but only for models that accept several pictures (checked with Qwen3.5-9B: 3 images, 20 s instead of 74 s, each described correctly). Needs ComfyUI-TJ_NODE v2.38.0 or newer. **Restart ComfyUI** (new `images_b64` path in `/tj_studio_one/llm/image_to_prompt`) and refresh the page.
+
 ## v1.96.7
 
 - **LLM settings no longer jump back to an old value.** Saving any LLM setting sent this browser's whole cached copy to the server, so a page or tab that had been open for a while put an old value (for example the mmproj file) back over what you saved elsewhere. Now only the keys you changed are sent. Reproduced (server kept Gemma mmproj, an unrelated save from a stale page reverted it to Qwen) and confirmed fixed. Refresh the page; no server restart.

@@ -23,7 +23,7 @@ import { recordPrompt, markMachine, unmark, historyButton } from "../shared/prom
 import { orModelMessage } from "../shared/or_model_guard.js";
 import { reflib } from "../shared/reflib_api.js";
 import {
-  analyzeImagesNative, writeBriefNative, analyzeImagesOpenRouter, writeBriefOpenRouter, analyzeImageLlama, writeBriefLlama,
+  analyzeImagesNative, writeBriefNative, analyzeImagesOpenRouter, writeBriefOpenRouter, analyzeImageLlama, analyzeImagesLlamaBatch, writeBriefLlama,
   analyzeImagesCustom, writeBriefCustom, listPromptSets, getPromptSet, savePromptSet, deletePromptSet, missingInputFiles
 } from "./api_ltx25.js";
 
@@ -1061,7 +1061,13 @@ This cannot be undone.`,
     const b = visionBackend();
     onStage(`Analyzing ${files.length} image${files.length > 1 ? "s" : ""}...`);
     let summary;
-    if (b === "llamagguf") {
+    if (b === "llamagguf" && state.h3LlamaImageMode === "batch" && files.length > 1) {
+      // "Analyze images: All images at once" - one request with every picture (models that accept several pictures only).
+      const prompt = `${LTX_VISION_SYSTEM} There are ${files.length} images, in order. Describe each one separately, each on its own line starting with "Image N: ".`;
+      const all = [];
+      for (const f of files) all.push(await imageToB64(f));
+      summary = String(await analyzeImagesLlamaBatch(all, state.h3LlamaVisionModel, state.h3LlamaVisionMmproj, prompt, state.h3LlamaNCtx, state.h3LlamaMaxTokens) || "").trim();
+    } else if (b === "llamagguf") {
       const lines = [];
       for (let k = 0; k < files.length; k++) {
         onStage(`Analyzing image ${k + 1}/${files.length}...`);

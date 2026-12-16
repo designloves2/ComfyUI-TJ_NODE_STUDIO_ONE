@@ -518,6 +518,14 @@ export function createSettingsOverlay(state, ctx) {
             const nCtxField = numberField(state.h3LlamaNCtx ?? 16000,
               v => { state.h3LlamaNCtx = Math.max(512, Math.round(v)); changed(); }, 512);
             holder.appendChild(col([label("Context length (n_ctx)"), nCtxField]));
+            // Several reference images: one request per image (works with every vision model) or all in one request
+            // (only for models that accept several pictures; the pictures keep their own sizes, no padding is needed).
+            {
+              const modes = ["One image at a time", "All images at once"];
+              const modePick = searchableSelect(modes, state.h3LlamaImageMode === "batch" ? modes[1] : modes[0],
+                v => { state.h3LlamaImageMode = v === modes[1] ? "batch" : "each"; changed(); });
+              holder.appendChild(col([label("Analyze images"), modePick.el]));
+            }
             // A truncated brief is exactly as unusable as an empty one — this needs real
             // headroom (a full multi-shot brief measured well over 2000 tokens), not just
             // enough to dodge an error.
@@ -1059,6 +1067,7 @@ export function createSettingsOverlay(state, ctx) {
       h3_llama_vision_mmproj: state.h3LlamaVisionMmproj || "",
       h3_llama_brief_model:   state.h3LlamaBriefModel   || "",
       h3_llama_n_ctx:         state.h3LlamaNCtx         ?? 16000,
+      h3_llama_image_mode:    state.h3LlamaImageMode === "batch" ? "batch" : "each",
       h3_llama_max_tokens:    state.h3LlamaMaxTokens    ?? 4096,
       ltx_llama_model:        state.ltxLlamaModel       || "",
       ltx_llama_mmproj:       state.ltxLlamaMmproj      || "",
@@ -1227,6 +1236,7 @@ export function createSettingsOverlay(state, ctx) {
     if (cfg.h3_llama_vision_mmproj)   state.h3LlamaVisionMmproj = cfg.h3_llama_vision_mmproj;
     if (cfg.h3_llama_brief_model)     state.h3LlamaBriefModel   = cfg.h3_llama_brief_model;
     if (cfg.h3_llama_n_ctx != null)   state.h3LlamaNCtx         = cfg.h3_llama_n_ctx;
+    if (cfg.h3_llama_image_mode)      state.h3LlamaImageMode    = cfg.h3_llama_image_mode === "batch" ? "batch" : "each";
     if (cfg.h3_llama_max_tokens != null) state.h3LlamaMaxTokens = cfg.h3_llama_max_tokens;
     if (cfg.ltx_llama_model)          state.ltxLlamaModel       = cfg.ltx_llama_model;
     if (cfg.ltx_llama_mmproj)         state.ltxLlamaMmproj      = cfg.ltx_llama_mmproj;
@@ -1273,6 +1283,7 @@ export function createSettingsOverlay(state, ctx) {
       h3_llama_vision_mmproj: state.h3LlamaVisionMmproj || "",
       h3_llama_brief_model:   state.h3LlamaBriefModel   || "",
       h3_llama_n_ctx:         state.h3LlamaNCtx         ?? 16000,
+      h3_llama_image_mode:    state.h3LlamaImageMode === "batch" ? "batch" : "each",
       h3_llama_max_tokens:    state.h3LlamaMaxTokens    ?? 4096,
     }).catch(() => {});
   }
