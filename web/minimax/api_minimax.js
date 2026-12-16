@@ -87,6 +87,8 @@ export const MMH3_OPTIONAL_NODES = [
   // ComfyUI core — used by Postprocess's Add Grain step (GLSLShader's own output is RGBA;
   // SplitImageWithAlpha strips it back to RGB for whatever runs after Grain)
   "GLSLShader", "SplitImageWithAlpha",
+  // ships with TJ_NODE v2.40.0+ — "Film Grain (TJ)", Postprocess item E (fast GPU grain; replaces the slow GLSLShader path)
+  "TJ_FilmGrain",
   // video/audio save via VHS's nvenc_h264-mp4 format (real GPU encoding) — falls back
   // to core CreateVideo/SaveVideo (CPU) when not installed
   "VHS_VideoCombine",

@@ -2291,8 +2291,25 @@ export function buildPostprocessGraph(opts, avail) {
   // E. Add Grain — GLSLShader (ComfyUI core), the fixed grain shader above. `amount`/
   // `size`/`color`/`lumBias` map straight to the shader's u_float0-3; `noiseMode` picks
   // u_int0 (0 = smooth/interpolated, 1 = grainy/pure hash noise).
-  if (grain.enabled) {
-    if (!has(avail, "GLSLShader")) throw new Error("GLSLShader is not installed (ComfyUI core is out of date).");
+  if (grain.enabled && has(avail, "TJ_FilmGrain")) {
+    // TJ_FilmGrain (TJ_NODE v2.40.0+): the same grain computed with torch on the GPU, in chunks. The GLSLShader
+    // path below holds every frame as float32 RGBA x 4 outputs in RAM (10 s at 2 MP = ~36 GB -> paging, 10+ min).
+    // Output is plain RGB, so no SplitImageWithAlpha step is needed.
+    g[PPX.grain] = { class_type: "TJ_FilmGrain", inputs: {
+      images,
+      amount: grain.amount ?? 0.25,
+      size: grain.size ?? 0.1,
+      color: grain.color ?? 0,
+      lum_bias: grain.lumBias ?? 0,
+      noise_mode: grain.noiseMode === "grainy" ? "grainy" : "smooth",
+      seed: 0,
+      animated: grain.animated !== false,
+    }};
+    images = [PPX.grain, 0];
+    usedSteps.push("grain");
+  } else if (grain.enabled) {
+    // Older ComfyUI-TJ_NODE (before v2.40.0): the slow GLSLShader path.
+    if (!has(avail, "GLSLShader")) throw new Error("Film Grain (TJ_FilmGrain) is not installed — update ComfyUI-TJ_NODE to v2.40.0 or newer.");
     // GLSLShader's images/floats/ints groups are COMFY_AUTOGROW_V3. A live /prompt
     // submission's own validation error is the actual ground truth here (two earlier
     // guesses both wrong): the rejected node's extra_info names the missing input as

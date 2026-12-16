@@ -1884,6 +1884,7 @@ export function defaultState(saved) {
     ppGrainColor: saved.ppGrainColor ?? 0,
     ppGrainLumBias: saved.ppGrainLumBias ?? 0,
     ppGrainNoiseMode: saved.ppGrainNoiseMode || "smooth",
+    ppGrainAnimated: saved.ppGrainAnimated !== false,
     ppInterpolateOn: saved.ppInterpolateOn ?? false,
     ppInterpolateTargetFps: saved.ppInterpolateTargetFps ?? null,
     ppInterpolateScale: saved.ppInterpolateScale ?? 1.0,

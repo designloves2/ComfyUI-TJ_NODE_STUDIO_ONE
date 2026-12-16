@@ -99,6 +99,8 @@ def _post_nodes(g):
                 raise ValueError("RunningHub: Resize의 Ratio 방식은 지원하지 않습니다. Long side / Short side / Mega Pixel / Width x Height를 고르세요.")
         elif kind == "FlashVSRInitPipe":   # RunningHub's copy only knows "cuda"
             i["device"] = "cuda"
+        elif kind == "TJ_FilmGrain":
+            raise ValueError("RunningHub에는 Film Grain (TJ) 노드가 없습니다. 끄거나 로컬 GPU로 실행하세요.")
         elif kind == "GLSLShader":   # runs there but speckles the picture with coloured dots
             raise ValueError("RunningHub에서는 Film Grain이 색 점을 만듭니다. 끄고 실행한 뒤 로컬에서 Grain을 적용하세요.")
         elif kind == "TJ_SkinRetouch":

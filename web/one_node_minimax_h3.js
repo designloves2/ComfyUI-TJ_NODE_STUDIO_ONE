@@ -3969,6 +3969,7 @@ app.registerExtension({
             !state.ppGrainOn ? null : row([col([label("Noise"), select(
               [{ value: "smooth", label: "Smooth" }, { value: "grainy", label: "Grainy" }],
               state.ppGrainNoiseMode || "smooth", v => { state.ppGrainNoiseMode = v; persist(); })])]),
+            !state.ppGrainOn || !ctx.availability?.TJ_FilmGrain ? null : checkboxRow("Animated (different grain every frame)", state.ppGrainAnimated !== false, v => { state.ppGrainAnimated = v; persist(); }),
           ]));
 
         // ── F. Interpolate ───────────────────────────────────────────────────
@@ -4451,6 +4452,7 @@ app.registerExtension({
             grain: {
               enabled: state.ppGrainOn, amount: state.ppGrainAmount, size: state.ppGrainSize,
               color: state.ppGrainColor, lumBias: state.ppGrainLumBias, noiseMode: state.ppGrainNoiseMode,
+              animated: state.ppGrainAnimated,
             },
             interpolate: {
               enabled: state.ppInterpolateOn, targetFps: state.ppInterpolateTargetFps,

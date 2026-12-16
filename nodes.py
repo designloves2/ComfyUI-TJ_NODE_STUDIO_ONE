@@ -4334,6 +4334,8 @@ MMH3_OPTIONAL_NODES = [
     "TJ_VideoResize",
     # ComfyUI core (comfy_extras/nodes_glsl.py) — used by Postprocess's Add Grain step
     "GLSLShader",
+    # ships with TJ_NODE v2.40.0+ — "Film Grain (TJ)" (fast torch grain, replaces the GLSLShader path)
+    "TJ_FilmGrain",
     # ComfyUI core (comfy_extras/nodes_images.py) — alpha-channel split used by gallery
     # post-processing; web's MMH3_OPTIONAL_NODES already lists this correctly, this list
     # was just missing it (caused a false "1 optional node pack not installed" warning)
@@ -7509,7 +7511,7 @@ LTX25_OPTIONAL_NODES = [
     # gallery upscale / interpolate / resize and the Postprocess mode check these by name (graph_builder_ltx25.js,
     # ui_gallery_ltx25.js); with them missing here every one of those threw "... is not installed" on a machine that had them
     "RTXVideoSuperResolution", "FlashVSRInitPipe", "FlashVSRNodeAdv", "RIFEInterpolation", "TJ_VideoResize",
-    "TJ_NODE_RTXVSR", "TJ_NODE_RTXDenoise", "TJ_SkinRetouch", "TJ_MotionSmooth", "GLSLShader", "SplitImageWithAlpha",
+    "TJ_NODE_RTXVSR", "TJ_NODE_RTXDenoise", "TJ_SkinRetouch", "TJ_MotionSmooth", "TJ_FilmGrain", "GLSLShader", "SplitImageWithAlpha",
 ]
 
 

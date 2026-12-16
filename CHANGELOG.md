@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.11
+
+- **Add Grain is fast now (Film Grain (TJ)).** Postprocess "E. Add Grain" uses the core `TJ_FilmGrain` node (ComfyUI-TJ_NODE v2.40.0+): the same grain computed on the GPU in chunks. The old ComfyUI `GLSLShader` path kept every frame as float32 RGBA x 4 outputs in RAM, so a 10 s 2 MP clip (about 36 GB) swapped and ran for 10+ minutes. Measured here: 54 frames at 2304x3456 (8 MP), 26 s. New option "Animated (different grain every frame)", on by default (the old shader used one fixed pattern for all frames). Older cores without the node still use the old path. Local-only (not on RunningHub). **Restart ComfyUI** (node list in `nodes.py`) and refresh the page.
+
 ## v1.96.10
 
 - **Postprocess list order.** "Resize" is now the last item (H) and "Motion Smooth" is G. Only the list order and labels changed; the run order was already Resize last. Refresh the page.
