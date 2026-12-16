@@ -4302,6 +4302,8 @@ MMH3_OPTIONAL_NODES = [
     # non-generative (YCbCr skin-likelihood mask, no model/checkpoint) — ported from
     # VRGDG-SeedVR2-TensorRT-Studio's apply_skin_finishing()/apply_skin_microtexture().
     "TJ_SkinRetouch",
+    # ships with TJ_NODE v2.39.0+ — "Motion Smooth (TJ)", Postprocess item H
+    "TJ_MotionSmooth",
     # Image Generator (T2I/Ref2I) — 2nd-pass latent upscale between the cheap preview-res
     # first pass and the final-res decode.
     "MinimaxH3LatentUpscaler3D",
@@ -7507,7 +7509,7 @@ LTX25_OPTIONAL_NODES = [
     # gallery upscale / interpolate / resize and the Postprocess mode check these by name (graph_builder_ltx25.js,
     # ui_gallery_ltx25.js); with them missing here every one of those threw "... is not installed" on a machine that had them
     "RTXVideoSuperResolution", "FlashVSRInitPipe", "FlashVSRNodeAdv", "RIFEInterpolation", "TJ_VideoResize",
-    "TJ_NODE_RTXVSR", "TJ_NODE_RTXDenoise", "TJ_SkinRetouch", "GLSLShader", "SplitImageWithAlpha",
+    "TJ_NODE_RTXVSR", "TJ_NODE_RTXDenoise", "TJ_SkinRetouch", "TJ_MotionSmooth", "GLSLShader", "SplitImageWithAlpha",
 ]
 
 

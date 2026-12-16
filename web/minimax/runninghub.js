@@ -5,7 +5,7 @@ import { el, C } from "./core_minimax.js";
 const base = "/tj_studio_one/runninghub/";
 export const RH_NA = "RunningHub에서는 사용할 수 없습니다";
 // node classes only this PC can run: selectable on RunningHub when installed here, and that job runs locally
-export const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|ReCaVSR|MiniMaxH3RefMod|ApplyMiniMaxH3FirstBlockCache|H3SparseAttention)/;
+export const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|TJ_MotionSmooth|ReCaVSR|MiniMaxH3RefMod|ApplyMiniMaxH3FirstBlockCache|H3SparseAttention)/;
 const call = async (path, body) => {
   const r = await api.fetchApi(base + path, body
     ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);

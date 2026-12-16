@@ -4016,6 +4016,20 @@ app.registerExtension({
             return kids;
           }));
 
+        // ── H. Motion Smooth ─────────────────────────────────────────────────
+        // TJ_MotionSmooth (TJ_NODE v2.39.0+). Listed last, but in the chain it runs right after Skin
+        // Retouch (before Grain and Interpolate). Needs rife49.pth.
+        leftPanel.appendChild(accordion("ppMotion", "H. Motion Smooth",
+          state.ppMotionOn ? "on" : "OFF", () => [
+            checkboxRow("Enable Motion Smooth (TJ)", state.ppMotionOn, v => { state.ppMotionOn = v; persist(); renderLeft(); }),
+            !state.ppMotionOn ? null : checkboxRow("Fix timing (re-time frames that are off)", state.ppMotionFixTiming !== false, v => { state.ppMotionFixTiming = v; persist(); }),
+            !state.ppMotionOn ? null : checkboxRow("Motion blur (only where things move)", state.ppMotionBlur !== false, v => { state.ppMotionBlur = v; persist(); renderLeft(); }),
+            !state.ppMotionOn || state.ppMotionBlur === false ? null : row([
+              col([label("Blur strength (0–3)"), numberField(state.ppMotionBlurStrength ?? 1.0, v => { state.ppMotionBlurStrength = Math.max(0, Math.min(3, v)); persist(); }, 0.1)]),
+            ]),
+            !state.ppMotionOn ? null : el("div", { text: "Same size, frame count and fps (audio stays in sync). Uses RIFE 4.9 (rife49.pth). 0.5 keeps more detail; 3.0 is too strong.", style: { fontSize: "10px", color: C.muted } }),
+          ]));
+
         useBottomWrap(ppPreviewWrap);
         leftPanel.scrollTop = prevScroll;
       }
@@ -4325,8 +4339,8 @@ app.registerExtension({
       async function runPostprocess({ full = true } = {}) {
         if (ppRunning) return;
         if (!state.ppSource) { showPopup("Pick a source clip first.", true); return; }
-        const steps = ["ppDeblurOn", "ppDenoiseOn", "ppUpscaleOn", "ppSkinRetouchOn", "ppGrainOn", "ppInterpolateOn", "ppResizeOn"];
-        if (!steps.some(k => state[k])) { showPopup("Enable at least one effect (A-F) first.", true); return; }
+        const steps = ["ppDeblurOn", "ppDenoiseOn", "ppUpscaleOn", "ppSkinRetouchOn", "ppMotionOn", "ppGrainOn", "ppInterpolateOn", "ppResizeOn"];
+        if (!steps.some(k => state[k])) { showPopup("Enable at least one effect (A-H) first.", true); return; }
         let prog = null;
         ppBusyOn({ full, source: state.ppSource });
         setStatus("Postprocess running…");
@@ -4429,6 +4443,10 @@ app.registerExtension({
               enabled: state.ppSkinRetouchOn, evenness: state.ppSkinEvenness, smoothing: state.ppSkinSmoothing,
               redness: state.ppSkinRedness, shine: state.ppSkinShine, blemishMode: state.ppSkinBlemishMode,
               preserveMarks: state.ppSkinPreserveMarks, microtextureStrength: state.ppSkinMicrotexture,
+            },
+            motionSmooth: {
+              enabled: state.ppMotionOn, fixTiming: state.ppMotionFixTiming, motionBlur: state.ppMotionBlur,
+              blurStrength: state.ppMotionBlurStrength,
             },
             grain: {
               enabled: state.ppGrainOn, amount: state.ppGrainAmount, size: state.ppGrainSize,

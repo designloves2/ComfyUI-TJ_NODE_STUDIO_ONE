@@ -103,6 +103,8 @@ def _post_nodes(g):
             raise ValueError("RunningHub에서는 Film Grain이 색 점을 만듭니다. 끄고 실행한 뒤 로컬에서 Grain을 적용하세요.")
         elif kind == "TJ_SkinRetouch":
             raise ValueError("RunningHub에는 Skin Retouch 노드가 없습니다. 끄거나 로컬 GPU로 실행하세요.")
+        elif kind == "TJ_MotionSmooth":
+            raise ValueError("RunningHub에는 Motion Smooth 노드가 없습니다. 끄거나 로컬 GPU로 실행하세요.")
 
 
 def _input_file(data, ext):

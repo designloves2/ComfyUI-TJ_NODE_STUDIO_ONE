@@ -22,7 +22,7 @@ const OPTIONS = [
   [/^SolAttn$/, ["SolAttnPatch"]],
 ];
 
-const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|ReCaVSR|TJ_NODE_Krea2UnetLoaderGGUF)/;
+const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|TJ_MotionSmooth|ReCaVSR|TJ_NODE_Krea2UnetLoaderGGUF)/;
 const missing = (names) => {
   const reg = window.LiteGraph?.registered_node_types;
   if (!reg || !Object.keys(reg).length) return [];

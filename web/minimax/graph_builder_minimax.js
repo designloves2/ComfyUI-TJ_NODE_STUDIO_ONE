@@ -1987,6 +1987,7 @@ const PPX = {
   upModel:"PPX:upscale_model",
   upApply:"PPX:upscale",
   skinRetouch: "PPX:skin_retouch",
+  motion: "PPX:motion_smooth",
   grain:  "PPX:grain",
   grainDealpha: "PPX:grain_dealpha",
   rife:   "PPX:rife",
@@ -2115,6 +2116,8 @@ void main() {
  * @param opts.skinRetouch{ enabled, evenness, smoothing, redness, shine,
  *                          blemishMode: "off"|"subtle"|"strong", preserveMarks,
  *                          microtextureStrength }
+ * @param opts.motionSmooth{ enabled, fixTiming, motionBlur, blurStrength } — TJ_MotionSmooth (TJ_NODE v2.39.0+), runs after
+ *                          Skin Retouch and before Grain/Interpolate (frame count, fps and size stay the same)
  * @param opts.grain      { enabled, amount, size, color, lumBias, noiseMode: "smooth"|"grainy" }
  * @param opts.interpolate{ enabled, targetFps, scale, modelName, batchSize, useFp16 }
  * @param opts.resize     { enabled, mode, upscaleMethod, targetPx, ratioW, ratioH,
@@ -2123,7 +2126,7 @@ void main() {
 export function buildPostprocessGraph(opts, avail) {
   const {
     inputFile, folder, stem,
-    deblur = {}, denoise = {}, upscale = {}, skinRetouch = {}, grain = {}, interpolate = {}, resize = {},
+    deblur = {}, denoise = {}, upscale = {}, skinRetouch = {}, motionSmooth = {}, grain = {}, interpolate = {}, resize = {},
     skipFirstFrames = 0, frameLoadCap = 0,
     saveSuffix = "_post", preview = false,
   } = opts;
@@ -2267,6 +2270,22 @@ export function buildPostprocessGraph(opts, avail) {
     }};
     images = [PPX.skinRetouch, 0];
     usedSteps.push("skin retouch");
+  }
+
+  // H. Motion Smooth — TJ_MotionSmooth (TJ_NODE v2.39.0+): re-times frames whose timing is off with
+  // RIFE 4.9 and adds motion blur only where things move. Frame count / fps / size do not change, so the
+  // audio stays in sync. Placed before Grain (grain must not be blurred) and before Interpolate (which
+  // changes the frame rate this node's timing check relies on). Needs rife49.pth (the node says so itself).
+  if (motionSmooth.enabled) {
+    if (!has(avail, "TJ_MotionSmooth")) throw new Error("Motion Smooth (TJ_MotionSmooth) is not installed — update ComfyUI-TJ_NODE to v2.39.0 or newer.");
+    const fixT = motionSmooth.fixTiming !== false, blurOn = motionSmooth.motionBlur !== false;
+    if (!fixT && !blurOn) throw new Error("Motion Smooth: turn on Fix timing and/or Motion blur.");
+    g[PPX.motion] = { class_type: "TJ_MotionSmooth", inputs: {
+      images, fix_timing: fixT, motion_blur: blurOn,
+      blur_strength: Math.max(0, Math.min(3, Number(motionSmooth.blurStrength ?? 1.0))),
+    }};
+    images = [PPX.motion, 0];
+    usedSteps.push("motion smooth");
   }
 
   // E. Add Grain — GLSLShader (ComfyUI core), the fixed grain shader above. `amount`/

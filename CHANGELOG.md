@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.96.9
+
+- **Motion Smooth in H3 Postprocess (local only).** New "H. Motion Smooth" step uses the core `TJ_MotionSmooth` node (ComfyUI-TJ_NODE v2.39.0+): re-times frames whose timing is off (RIFE 4.9, needs `rife49.pth`) and adds motion blur only where things move. Same size, frame count and fps, so audio stays in sync. Options: Fix timing, Motion blur, Blur strength 0-3 (default 1.0). It runs right after Skin Retouch, before Grain and Interpolate. RunningHub does not have this node, so it is local-only (marked Local Backend; RunningHub submit stops with a message). **Restart ComfyUI** (node availability list in `nodes.py`) and refresh the page.
+
 ## v1.96.8
 
 - **Analyze images: one at a time or all at once (local GGUF).** H3 and LTX 2.5 ⚙ Settings → LLM → Vision (Llama GGUF) has a new "Analyze images" choice. "One image at a time" (default, as before) reads each reference image in its own request and joins the text. "All images at once" sends every image in ONE request to the model (core `LLMSession`), so it is faster and the model sees them together, but only for models that accept several pictures (checked with Qwen3.5-9B: 3 images, 20 s instead of 74 s, each described correctly). Needs ComfyUI-TJ_NODE v2.38.0 or newer. **Restart ComfyUI** (new `images_b64` path in `/tj_studio_one/llm/image_to_prompt`) and refresh the page.
