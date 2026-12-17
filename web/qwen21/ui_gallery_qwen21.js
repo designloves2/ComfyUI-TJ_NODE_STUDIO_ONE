@@ -2,10 +2,11 @@
 // Ported 1:1 from qwen2511's ui_gallery_qe2511.js (pagination, lightbox viewer,
 // favorite/delete/multi-select, sensitive-media blur) — the node's own bespoke
 // "simple grid" gallery only fetched the first page and had no viewer at all.
+import { openGrainDialog } from "../shared/film_grain.js";
 import { C, el, clear, SUBFOLDER, BRAND } from "./core_qwen21.js";
 import { setThumb, wireCacheButton } from "../shared/gallery_thumb.js";
 import { wireGalleryTools } from "../shared/gallery_tools.js";
-import { getGallery, updateImageMeta, deleteImage, openImageFolder, loadMeta, copyOutputToInput } from "./api_qwen21.js";
+import { getGallery, updateImageMeta, deleteImage, openImageFolder, loadMeta, saveMeta as __saveMeta, copyOutputToInput } from "./api_qwen21.js";
 import { attachSensitiveToggle, mediaKey, isBlurred, isSensitive, setSensitive, wireRevealButton } from "../shared/ui_sensitive_media.js";
 import { mountGalleryLayout } from "../shared/gallery_layout.js";
 import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
@@ -63,11 +64,12 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   bulkDeleteBtn.style.display = "none";
 
   function updateSelectionUI() {
+    try { syncGrain(); } catch {}
     selectBtn.textContent = selected.size > 0 ? `${selected.size} Select` : "Select";
     if (selected.size > 0) {
       bulkDeleteBtn.textContent = `Delete ${selected.size} Image${selected.size > 1 ? "s" : ""}`;
-      bulkDeleteBtn.style.display = "";
-      moveBtn.style.display = "";
+      bulkDeleteBtn.style.display = grainOn ? "none" : "";
+      moveBtn.style.display = grainOn ? "none" : "";
     } else {
       bulkDeleteBtn.style.display = "none";
       moveBtn.style.display = "none";
@@ -354,6 +356,34 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });
   const bodyRow = el("div", { style: { flex: "1", minHeight: "0", display: "flex", gap: "10px" } });
   bodyRow.append(sb.el, main);
+  // ✨ Grain: switches the gallery to select mode; Apply (to its right) opens the settings window for the picked pictures.
+  const grainBtn = btn("✨ Grain", () => { grainOn = !grainOn; setSelectMode(grainOn); syncGrain(); });
+  grainBtn.title = "Select pictures, then Apply to add film grain";
+  const grainApply = btn("Apply", () => {
+    const sel = cellRefs.filter(r => selected.has(r.key)).map(r => r.img);
+    if (!sel.length) return;
+    openGrainDialog(sel, () => { grainOn = false; setSelectMode(false); syncGrain(); try { reset(); } catch {} }, { load: (i) => loadMeta(i.filename, i.subfolder || ""), save: (o, m) => __saveMeta(o.filename, o.subfolder || "", m) });
+  });
+  var grainOn = false;
+  function syncGrain() {
+    grainBtn.style.outline = grainOn ? "2px solid #7612DA" : "";
+    grainApply.style.display = grainOn ? "" : "none";
+    grainApply.textContent = selected.size ? `Apply (${selected.size})` : "Apply";
+    grainApply.style.opacity = selected.size ? "1" : "0.5";
+  }
+  const grainRow = el("div", { style: { display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-start", flex: "1", minWidth: "0", boxSizing: "border-box" } }, [grainBtn, grainApply]);
+  // sits in the top bar, its left edge lined up with the first picture of the grid
+  topRow.children[0].style.flex = "0 0 auto";
+  topRow.insertBefore(grainRow, topRow.children[1] || null);
+  const alignGrain = () => {
+    if (!grid.offsetParent) return;
+    grainRow.style.paddingLeft = "0px";
+    const pad = Math.round(grid.getBoundingClientRect().left - grainRow.getBoundingClientRect().left);
+    grainRow.style.paddingLeft = Math.max(0, Math.min(pad, 600)) + "px";
+  };
+  try { new ResizeObserver(alignGrain).observe(grid); } catch {}
+  window.addEventListener("resize", alignGrain); setTimeout(alignGrain, 300);
+  syncGrain();
   main.appendChild(grid);
   ov.appendChild(bodyRow);
   main.appendChild(statusEl);

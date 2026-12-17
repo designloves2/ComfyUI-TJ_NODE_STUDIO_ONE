@@ -22,6 +22,7 @@ import { createOverrideToggle } from "../shared/override_toggle.js";
 import { OUTER_W, OUTER_H } from "../shared/node_size.js";
 import { attachPanZoom, createCompareView } from "../shared/pan_zoom.js";
 import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
+import { createGrainControl, applyGrain } from "../shared/film_grain.js";
 import { createTurboToggle, chainRestore } from "../shared/turbo_lora.js";
 import { createRhImage } from "../shared/runninghub_image.js";
 
@@ -335,10 +336,11 @@ app.registerExtension({
         set turboMode(v){ if(state.mode==="edit") state.turbo=v; else state.turboT2I=v; },
       };
       const turboToggle = createTurboToggle(turboView, ctx, { onChange: () => renderMode() });
-      seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(createGrainControl(state, ctx).el);
       ctx.onModels = () => turboToggle.refresh();
       ctx.onSteps = () => renderMode();   // Settings changed a step count: redraw the left panel
       seedGenWrap.appendChild(cameraCtl.el);
+      seedGenWrap.appendChild(turboToggle.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedField]),col([label("MODE"),seedModeSel])])]));
 
       const genBtn  = button("▶ Generate",null,"primary");
@@ -418,7 +420,7 @@ app.registerExtension({
         try{
           genBtn.textContent="⏳ Running…";
           genBtn.textContent = "Generating…";
-          const result = useRh ? await rh.run(prompt) : await queuePrompt(prompt);
+          const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im=result?.output?.images?.[0];
           if(im){ ctx.showResult(im, runMode); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:runMode, ...(cameraMeta || {}) }); }
         }catch(err){

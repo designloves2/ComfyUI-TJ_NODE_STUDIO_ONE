@@ -66,6 +66,7 @@ export function defaultState(saved) {
     turboStrength: saved.turboStrength ?? 1,
     turboSteps:    saved.turboSteps    ?? 0,
     stepsBeforeTurbo: saved.stepsBeforeTurbo ?? null,
+    grain: saved.grain || null,   // optional film grain on the finished picture (shared/film_grain.js)
     turboMode:     saved.turboMode     ?? false,
     cameraOn: saved.cameraOn ?? false, camera: saved.camera || null, cameraApplied: saved.cameraApplied || {},
 

@@ -87,6 +87,7 @@ export function defaultState(saved) {
     })) : [],
 
     useBaseVariant: saved.useBaseVariant || "base", // "base" | "preview3" — T2I only
+    grain: saved.grain || null,   // optional film grain on the finished picture (shared/film_grain.js)
     turboMode:      saved.turboMode ?? false,
     cameraOn: saved.cameraOn ?? false, camera: saved.camera || null, cameraApplied: saved.cameraApplied || {},
     steps:     saved.steps     ?? BASE_STEPS,

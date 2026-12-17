@@ -6,6 +6,7 @@ import { panel, label, row, col } from "../klein/ui_common.js";
 import { createImageUpload } from "../krea2/ui_image_upload.js";
 import { queuePrompt, interrupt, uploadImage } from "../krea2/api_krea2.js";
 import { createGalleryOverlay } from "../krea2/ui_gallery_krea2.js";
+import { createGrainControl, applyGrain } from "../shared/film_grain.js";
 import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
 import { createCompareView } from "../shared/pan_zoom.js";
 import { createRhImage } from "../shared/runninghub_image.js";
@@ -235,6 +236,7 @@ export function createUpscaleTab({ node, stateWidget, height }) {
   const runBtn = el("button", { type: "button", text: "▶ Upscale", style: { flex: "1", cursor: "pointer", fontFamily: "inherit", fontSize: "14px", fontWeight: "700", padding: "10px", borderRadius: "8px", border: "none", background: BRAND, color: "#fff" } });
   const stopBtn = el("button", { type: "button", text: "■ Stop", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "10px 16px", borderRadius: "8px", border: "none", background: "#7a1f1f", color: "#fff", display: "none" } });
   right.append(view, status);
+  left.append(createGrainControl(state, { persist }).el);   // optional film grain on the upscaled picture
   left.append(el("div", { style: { display: "flex", gap: "8px", flexShrink: "0" } }, [runBtn, stopBtn]));
 
   // the same local / RunningHub switch as the image models (its Stop cancels the RunningHub task)
@@ -267,7 +269,7 @@ export function createUpscaleTab({ node, stateWidget, height }) {
   runBtn.addEventListener("click", async () => {
     if (running) return;
     let graph;
-    try { graph = buildUpscaleTabGraph(state, rh.isOn()); } catch (e) { status.textContent = runBtn._tjError = e.message; return; }
+    try { graph = applyGrain(buildUpscaleTabGraph(state, rh.isOn()), state); } catch (e) { status.textContent = runBtn._tjError = e.message; return; }
     const snap = { ...state }, t0 = Date.now();
     runBtn._tjError = ""; running = true; runBtn.textContent = "Upscaling…"; runBtn.disabled = true; stopBtn.style.display = "";
     let pct = "";

@@ -49,6 +49,7 @@ export function defaultState(saved) {
     textEncoder: saved.textEncoder || "",   // qwen3vl_8b_* (CLIPLoader type ideogram4)
     vae:         saved.vae         || "",   // flux2-vae
     magicLora:   saved.magicLora   || "",   // qwen3vl_8b_ideogram_4.6_magic_prompt_lora (text encoder only)
+    grain: saved.grain || null,   // optional film grain on the finished picture (shared/film_grain.js)
     turboLora:   saved.turboLora   || "",   // ideogram_4_turbotime_v1 (EDIT, 2 steps)
     turboLoraT2I: saved.turboLoraT2I || "",  // a text-to-image turbo LoRA (T2I / LAYOUT); none published yet
     turboT2I:      saved.turboT2I      ?? false,

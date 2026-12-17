@@ -15,7 +15,7 @@ const COL_V = "#00e5c8", COL_Z = "#ffd740";
 
 const STR = {
   ko: {
-    title: "카메라 컨트롤", on: "ON", off: "OFF", applied: "프롬프트에 반영됨",
+    title: "Camera Prompt", on: "ON", off: "OFF", applied: "프롬프트에 반영됨",
     missing: "ComfyUI-TJ_NODE의 카메라 기능이 없습니다. TJ_NODE(v2.32.0 이상)를 업데이트하고 ComfyUI를 재시작하세요.",
     angle: "앵글", lateral: "좌우", frame: "배치", lens: "렌즈", focus: "초점", subject: "피사체",
     reset: "초기화", values: "문장에 수치 넣기", reappend: "생성 때 다시 붙이기", person: "* 인물용 표현", copy: "클릭하면 복사", copied: "프롬프트 복사됨",
@@ -25,7 +25,7 @@ const STR = {
     fail: "카메라 문구를 가져오지 못했습니다: ",
   },
   en: {
-    title: "Camera Control", on: "ON", off: "OFF", applied: "in prompt",
+    title: "Camera Prompt", on: "ON", off: "OFF", applied: "in prompt",
     missing: "ComfyUI-TJ_NODE has no camera feature here. Update TJ_NODE (v2.32.0 or later) and restart ComfyUI.",
     angle: "Angle", lateral: "Side", frame: "Frame", lens: "Lens", focus: "Focus", subject: "Subject",
     reset: "Reset", values: "Numbers in sentence", reappend: "Add again on Generate", person: "* wording for people", copy: "Click to copy", copied: "Prompt copied",

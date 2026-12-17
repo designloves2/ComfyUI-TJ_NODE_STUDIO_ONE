@@ -13,6 +13,7 @@ import { mountControlLeft } from "./ui_control_anima.js";
 import { mountUpscaleLeft } from "./ui_upscale_anima.js";
 import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { resolvePipeOverrides, applyOverridesTemp, labelPipeInput } from "../shared/promptdb_pipe.js";
+import { createGrainControl, applyGrain } from "../shared/film_grain.js";
 import { createTurboToggle, chainRestore } from "../shared/turbo_lora.js";
 import { createCameraControl } from "../shared/camera_control.js";
 import { mountPromptButtons } from "../shared/prompt_header.js";
@@ -358,8 +359,9 @@ app.registerExtension({
         state.steps = on ? (state.turboSteps || TURBO_STEPS) : BASE_STEPS; state.cfg = on ? TURBO_CFG : BASE_CFG;
         persist(); renderMode();
       } });
-      seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(createGrainControl(state, ctx).el);
       seedGenWrap.appendChild(cameraCtl.el);
+      seedGenWrap.appendChild(turboToggle.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedField]),col([label("MODE"),seedModeSel])])]));
 
       const genBtn  = button("▶ Generate",null,"primary");
@@ -435,7 +437,7 @@ app.registerExtension({
         try{
           genBtn.textContent="⏳ Running…";
           genBtn.textContent = "Generating…";
-          const result = useRh ? await rh.run(prompt) : await queuePrompt(prompt);
+          const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im=result?.output?.images?.[0];
           if(im){ ctx.showResult(im, runMode); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:runMode, ...(cameraMeta || {}) }); }
         }catch(err){

@@ -23,6 +23,7 @@ import { mediaKey, isBlurred, attachSensitiveToggle, makeSensitiveControl, wireR
 import { mountGalleryLayout, keepScroll } from "../shared/gallery_layout.js";
 import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
+import { openGrainDialog } from "../shared/film_grain.js";
 
 // Named aspect ratios a real render is actually likely to land on — same table the video
 // gallery's own card badge uses.
@@ -165,7 +166,7 @@ export function createImageGalleryOverlay(state, ctx) {
   // ── header ───────────────────────────────────────────────────────────────────────
   const hdr = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexShrink: "0" } });
   hdr.appendChild(el("div", { text: "🖼 Image Gallery", style: { color: "#fff", fontSize: "14px", fontWeight: "700" } }));
-  const countTag = el("div", { style: { fontSize: "10.5px", color: C.muted, flex: "1" } });
+  const countTag = el("div", { style: { fontSize: "10.5px", color: C.muted, flex: "0 0 auto" } });
   hdr.appendChild(countTag);
 
   // ── multi-select (same pattern as the image-node galleries' own Select/bulk-delete) ─
@@ -181,16 +182,17 @@ export function createImageGalleryOverlay(state, ctx) {
     borderRadius: "6px", background: C.bg2, color: C.text, border: `1px solid ${C.border}`,
   }});
   function updateSelectionUI() {
+    try { syncGrain(); } catch {}
     selectBtn.textContent = selected.size ? `${selected.size} Select` : "Select";
     bulkDeleteBtn.textContent = `Delete ${selected.size} Image${selected.size === 1 ? "" : "s"}`;
-    bulkDeleteBtn.style.display = selected.size ? "" : "none";
-    moveBtn.style.display = selected.size ? "" : "none";
+    bulkDeleteBtn.style.display = selected.size && !grainOn ? "" : "none";
+    moveBtn.style.display = selected.size && !grainOn ? "" : "none";
   }
   function setSelectMode(on) {
     selectMode = on; if (!on) selected.clear();
     selectBtn.style.background  = on ? BRAND : C.bg2;
     selectBtn.style.borderColor = on ? BRAND : C.border;
-    cellRefs.forEach(ref => { ref.checkbox.style.display = on ? "" : "none"; ref.info.style.display = on ? "none" : ""; });
+    cellRefs.forEach(ref => { ref.checkbox.style.display = on ? "" : "none"; ref.info.style.display = on ? "none" : ""; if (!on) { ref.checkbox.checked = false; if (ref.card) ref.card.style.borderColor = C.border; } });
     updateSelectionUI();
   }
   selectBtn.addEventListener("click", () => setSelectMode(!selectMode));
@@ -315,6 +317,7 @@ export function createImageGalleryOverlay(state, ctx) {
   deblurSel.addEventListener("change", refreshPostBar);
   rtxCb.addEventListener("change", refreshPostBar);
   const postGoBtn = button("▶ Run", () => runImagePost(), "primary");
+  const H3META = { load: async (i) => i.meta, save: (o, m) => saveMeta(o.filename, o.subfolder || imgFolder(state), m) };
   postBar.append(postProgText, deblurWrap, rtxLabel, rtxScaleIn, rtxQualSel, postGoBtn);
 
   function pickedImage() { return postPick ? images.find(v => vKey(v) === postPick) : null; }
@@ -429,7 +432,7 @@ export function createImageGalleryOverlay(state, ctx) {
       updateSelectionUI();
     });
     thumbWrap.appendChild(checkbox);
-    cellRefs.push({ key, checkbox, info: infoBtn });
+    cellRefs.push({ key, checkbox, info: infoBtn, card });
     if (selectMode) { infoBtn.style.display = "none"; checkbox.style.display = ""; }
 
     const del = el("button", { type: "button", text: "✕", title: "Delete", style: {
@@ -768,6 +771,34 @@ export function createImageGalleryOverlay(state, ctx) {
     onToast: (m) => { countTag.textContent = m; },
   });
   const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });
+  // ✨ Grain: switches to select mode; Apply (to its right) opens the settings window for the picked pictures.
+  var grainOn = false;
+  const grainBtn = button("✨ Grain", () => { grainOn = !grainOn; setSelectMode(grainOn); syncGrain(); });
+  grainBtn.title = "Select pictures, then Apply to add film grain";
+  const grainApply = button("Apply", () => {
+    const sel = filtered.filter(x => selected.has(mediaKey(x.filename, x.subfolder || "")));
+    if (!sel.length) return;
+    openGrainDialog(sel, () => { grainOn = false; setSelectMode(false); syncGrain(); refresh(); }, H3META);
+  });
+  function syncGrain() {
+    grainBtn.style.outline = grainOn ? `2px solid ${BRAND}` : "";
+    grainApply.style.display = grainOn ? "" : "none";
+    grainApply.textContent = selected.size ? `Apply (${selected.size})` : "Apply";
+    grainApply.style.opacity = selected.size ? "1" : "0.5";
+  }
+  const grainRow = el("div", { style: { display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-start", flex: "1", minWidth: "0", boxSizing: "border-box" } }, [grainBtn, grainApply]);
+  // sits in the top bar, its left edge lined up with the first picture of the grid
+  hdr.children[0].style.flex = "0 0 auto";
+  hdr.insertBefore(grainRow, hdr.children[1] || null);
+  const alignGrain = () => {
+    if (!grid.offsetParent) return;
+    grainRow.style.paddingLeft = "0px";
+    const pad = Math.round(grid.getBoundingClientRect().left - grainRow.getBoundingClientRect().left);
+    grainRow.style.paddingLeft = Math.max(0, Math.min(pad, 600)) + "px";
+  };
+  try { new ResizeObserver(alignGrain).observe(grid); } catch {}
+  window.addEventListener("resize", alignGrain); setTimeout(alignGrain, 300);
+  syncGrain();
   main.append(postBar, grid, hint);
   const bodyRow = el("div", { style: { flex: "1", minHeight: "0", display: "flex", gap: "10px" } });
   bodyRow.append(sb.el, main);

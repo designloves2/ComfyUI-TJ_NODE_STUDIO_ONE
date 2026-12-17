@@ -5,6 +5,7 @@ import { C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
          el, clear, loadState, saveState, defaultState, randomSeed, LS_KEY, buildAgentJob } from "./krea2/core_krea2.js";
 import { downloadAgentJob, agentStamp } from "./shared/agent_job.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "./shared/promptdb_pipe.js";
+import { createGrainControl, applyGrain } from "./shared/film_grain.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "./shared/turbo_lora.js";
 import { createCameraControl } from "./shared/camera_control.js";
 import { mountPromptButtons } from "./shared/prompt_header.js";
@@ -410,8 +411,9 @@ app.registerExtension({
       const seedGenWrap = el("div",{style:{display:"flex",flexDirection:"column",gap:"4px",paddingTop:"6px",flexShrink:"0",borderTop:`1px solid ${C.border}`}});
       ctx.rerender = () => renderMode();
       const turboToggle = createTurboToggle(state, ctx);
-      seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(createGrainControl(state, ctx).el);
       seedGenWrap.appendChild(cameraCtl.el);
+      seedGenWrap.appendChild(turboToggle.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedInput]),col([label("MODE"),seedModeDD])])]));
 
       const genBtn  = button("▶ Generate",null,"primary");
@@ -496,7 +498,7 @@ app.registerExtension({
         try{
           genBtn.textContent="⏳ Running…";
           genBtn.textContent = "Generating…";
-          const result = useRh ? await rh.run(prompt) : await queuePrompt(prompt);
+          const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im=result?.output?.images?.[0];
           if(im){ ctx.showResult(im, runMode); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:runMode,...(sentCamera||{})}); }
         }catch(err){

@@ -1795,6 +1795,7 @@ export function defaultState(saved) {
     imgSecondPassSteps: saved.imgSecondPassSteps ?? 3,
     imgLatentMode: saved.imgLatentMode === "fizgig" ? "fizgig" : "basic",
     imgTurboOn: saved.imgTurboOn ?? false,
+    grain: saved.grain || null,   // optional film grain on the Image Generator picture (shared/film_grain.js)
     imgTurboLoraT2i: saved.imgTurboLoraT2i || "none",
     imgTurboLoraRef2i: saved.imgTurboLoraRef2i || "none",
     imgTurboLoraStrength: saved.imgTurboLoraStrength ?? 1.0,

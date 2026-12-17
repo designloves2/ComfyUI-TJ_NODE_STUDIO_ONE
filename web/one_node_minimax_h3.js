@@ -13,6 +13,7 @@
 // `kj_preview_override` socket event tagged with this node's id — they are painted into
 // the preview box below, so the user watches the video form instead of a spinner.
 import { rhLock } from "./shared/runninghub_image.js";
+import { applyGrain, createGrainControl } from "./shared/film_grain.js";
 import { newId, queueStore, serverAlive, waitIdle, watchRestart, resumeChip, hoverLift } from "./shared/gen_queue.js";
 import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
@@ -5044,6 +5045,7 @@ app.registerExtension({
             savePreview: !!state.imgPreviewSaveToGallery,
             latentMode: state.imgLatentMode,
           });
+          applyGrain(built.graph, state);   // optional film grain in front of the save / preview node
           let res;
           if ((await rhConfig()).enabled && await onRh(built.graph)) {
             // an unsaved preview has no file to download, so it is saved to its own folder
@@ -6478,6 +6480,11 @@ app.registerExtension({
          { value: "increment", label: "+1" }, { value: "decrement", label: "-1" }],
         state.seedMode, v => { state.seedMode = v; persist(); });
       const seedGenWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px", paddingTop: "6px", flexShrink: "0", borderTop: `1px solid ${C.border}` } });
+      // Film Grain switch (same as the image nodes), above Camera; Image Generator T2I / R2I only — its options show only while it is on
+      const grainCtl = createGrainControl(state, { persist });
+      const syncGrainVis = () => { grainCtl.el.style.display = (state.generationMode === "imagegen" && state.imageGenMode !== "charsheet") ? "" : "none"; };
+      syncGrainVis(); setInterval(syncGrainVis, 400);
+      seedGenWrap.appendChild(grainCtl.el);
       seedGenWrap.appendChild(cameraCtl.el);   // hidden outside Image Generator T2I / R2I
       seedGenWrap.appendChild(panel([row([col([label("SEED"), seedInput]), col([label("MODE"), seedModeDD])])]));
 

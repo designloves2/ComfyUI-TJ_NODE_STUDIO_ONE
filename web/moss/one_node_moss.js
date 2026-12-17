@@ -16,6 +16,7 @@ import { mountInpaintLeft } from "./ui_inpaint_moss.js";
 import { mountR2ILeft } from "./ui_r2i_moss.js";
 import { attachNodeState, restoreNodeState } from "../shared/node_state.js";
 import { resolvePipeOverrides, applyOverridesTemp, labelPipeInput } from "../shared/promptdb_pipe.js";
+import { createGrainControl, applyGrain } from "../shared/film_grain.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
 import { createCameraControl } from "../shared/camera_control.js";
 import { mountPromptButtons } from "../shared/prompt_header.js";
@@ -377,8 +378,9 @@ app.registerExtension({
       const seedGenWrap = el("div",{style:{display:"flex",flexDirection:"column",gap:"4px",paddingTop:"6px",flexShrink:"0",borderTop:`1px solid ${C.border}`}});
       ctx.rerender = () => renderMode();
       const turboToggle = createTurboToggle(state, ctx);
-      seedGenWrap.appendChild(turboToggle.el);
+      seedGenWrap.appendChild(createGrainControl(state, ctx).el);
       seedGenWrap.appendChild(cameraCtl.el);
+      seedGenWrap.appendChild(turboToggle.el);
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedField]),col([label("MODE"),seedModeSel])])]));
 
       const genBtn  = button("▶ Generate",null,"primary");
@@ -457,7 +459,7 @@ app.registerExtension({
         try{
           genBtn.textContent="⏳ Running…";
           genBtn.textContent = "Generating…";
-          const result = useRh ? await rh.run(prompt) : await queuePrompt(prompt);
+          const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im=result?.output?.images?.[0];
           if(im){ ctx.showResult(im, runMode); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...state,mode:runMode, ...(cameraMeta || {}) }); }
         }catch(err){

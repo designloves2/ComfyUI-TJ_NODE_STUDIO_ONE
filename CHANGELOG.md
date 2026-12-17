@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## v1.96.13
+
+- **Optional Film Grain on image nodes.** A "Film Grain" switch (Amount / Size / Color / Lum bias / Noise, shown only while ON) above Camera Prompt, Turbo Mode and SEED in all nine Image Studio models, the UPSCALE tab and the H3 Image Generator (T2I / R2I). Uses core `TJ_FilmGrain` (ComfyUI-TJ_NODE v2.40.0+); local only. Refresh only.
+- **Gallery "Grain".** A ✨ Grain button in the gallery top bar (aligned with the first picture) switches to select mode; Apply opens a window with the picked pictures and the settings and saves `<name>_grain_NNNNN.png` next to each original (original kept, meta copied so Reuse works). Images only. Delete / Move are hidden in Grain mode.
+- **Camera control renamed.** "Camera Control" is now "Camera Prompt".
+- **Fix.** H3 image gallery: leaving select mode left the selected cards' borders.
+
 ## v1.96.12
 
 - **Big clips run in pieces in Postprocess.** Generate on a clip too big to hold in RAM (a 10 s 2304x3456 clip is ~46 GB as float32) now splits it into pieces (status "piece 1/6 … 6/6"), runs the same steps on each, and joins them with ffmpeg (stream copy, pieces keep their own audio, no frames lost). Measured: 243 frames at 8 MP with Add Grain, 128 s, lowest free RAM 36 GB (the single run dropped to 2.2 GB and was stopped). Preview of a big clip shows only the first piece. Not used for the LTX / H3 latent upscalers (they already split) or RunningHub. Steps that look across frames (Motion Smooth, Interpolate, VSR) are not checked at piece joins. Refresh only.

@@ -9,6 +9,7 @@ import { panel, label, button, select, numberField, row, col,
 import { queuePrompt, interrupt, copyOutputToInput, setLastImage,
          freeMemory, saveMeta, getModels } from "./api.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "../shared/promptdb_pipe.js";
+import { createGrainControl, applyGrain } from "../shared/film_grain.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
 import { createCameraControl } from "../shared/camera_control.js";
 import { mountPromptButtons } from "../shared/prompt_header.js";
@@ -547,8 +548,9 @@ app.registerExtension({
         visible: () => state.mode !== "rebg" && state.mode !== "face_redraw" && state.mode !== "upscale" });
       ctx.rerender = () => renderMode();
       const turboToggle = createTurboToggle(state, ctx);
-      seedRow.appendChild(turboToggle.el);
+      seedRow.appendChild(createGrainControl(state, ctx).el);
       seedRow.appendChild(cameraCtl.el);
+      seedRow.appendChild(turboToggle.el);
       seedRow.appendChild(panel([row([col([label("Seed"),seedInput]),col([label("Mode"),seedModeDD])])]));
 
       const genBtn=button("▶ Generate",null,"primary");
@@ -657,7 +659,7 @@ app.registerExtension({
           const useRh = await rh.use(graph);
           if (!useRh) await addLivePreview(graph, self.id);
           genBtn.textContent="Generating…";
-          const result=useRh ? await rh.run(graph) : await queuePrompt(graph,{onProgress:()=>{}});
+          const result=useRh ? await rh.run(graph) : await queuePrompt(applyGrain(graph, state),{onProgress:()=>{}});
           const imgs=result?.output?.images;
           if(!imgs?.length) throw new Error("No output images returned.");
           ctx.showResult(imgs[0],originalURL,runMode);
