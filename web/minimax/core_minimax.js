@@ -350,6 +350,18 @@ export function effectiveTurbo(state, avail) {
 
   const installed = (name) => !(avail && Object.keys(avail).length) || !!avail[name];
 
+  // larryvrh / SLA Turbo were removed from the Turbo menu; an old saved state falls back to normal steps
+  if (want === "larryvrh" || want === "lightx2v")
+    return { mode: "none", fellBack: true, reason: "This Turbo method was removed — pick Turbo LoRA (Basic) or AnyFlow2." };
+
+  if (want === "anyflow2") {
+    if (!anyflowFileForMode(state))
+      return { mode: "none", fellBack: true, reason: "No AnyFlow2 LoRA (.pt) set for this mode — turbo skipped." };
+    if (!installed("AnyFlow2LoraLoader") || !installed("AnyFlow2Sigmas"))
+      return { mode: "none", fellBack: true, reason: "The AnyFlow2 nodes are not installed (custom_nodes/AnyFlow2) — turbo skipped." };
+    return { mode: "anyflow2", fellBack: false };
+  }
+
   if (want === "larryvrh") {
     if (!turboLoraForMode(state))
       return { mode: "none", fellBack: true, reason: "No turbo LoRA set — turbo skipped." };
@@ -386,7 +398,8 @@ export function effectiveTurbo(state, avail) {
  * (an 8-step checkpoint that already has the turbo baked in).
  */
 export function hiresActive(state, avail) {
-  return !!state.hiresFinish && (effectiveTurbo(state, avail).mode === "pdd" || (state.turboMode || "none") === "none");
+  const tm = effectiveTurbo(state, avail).mode;
+  return !!state.hiresFinish && (tm === "pdd" || tm === "anyflow2" || (state.turboMode || "none") === "none");
 }
 
 /**
@@ -473,6 +486,7 @@ export function hiresSizes(state) {
 export function hiresTotalSteps(state) {
   if (state.hiresTotalOverride != null) return Math.max(2, Math.round(Number(state.hiresTotalOverride)) || 8);   // Postprocess → Latent Upscale sets its own
   if ((state.turboMode || "none") === "none") return 8;
+  if (state.turboMode === "anyflow2") return Math.max(2, Math.round(Number(state.anyflowSteps) || 4));
   const n = Math.round(Number(state.pddNfe) || 8);
   return Math.max(2, n);
 }
@@ -491,6 +505,7 @@ export function hiresSplitStep(state) {
 export function effectiveSteps(state, avail) {
   const t = effectiveTurbo(state, avail).mode;
   if (hiresActive(state, avail)) return hiresTotalSteps(state);
+  if (t === "anyflow2") return Math.max(1, Math.round(Number(state.anyflowSteps) || 4));
   if (t === "larryvrh") return Math.max(1, Math.round(state.turboSteps ?? 4));
   if (t === "lightx2v") return Math.max(1, Math.round(state.slaTurboSteps ?? 6));
   // Turbo LoRA (Basic): an ordinary step count — any turbo LoRA can be loaded, so there is
@@ -506,6 +521,12 @@ export function effectiveSteps(state, avail) {
  * file with the wrong UNET is a silent quality failure rather than an error, so the two
  * are kept in separate slots instead of one field the user has to remember to change.
  */
+export function anyflowFileForMode(state) {
+  const isRef = (state.generationMode || "t2v") === "reference";
+  const pick = isRef ? state.anyflowFileReference : state.anyflowFile;
+  return (pick && pick !== "none") ? pick : "";
+}
+
 export function pddFileForMode(state) {
   const isRef = (state.generationMode || "t2v") === "reference";
   const pick = isRef ? state.pddFileReference : state.pddFile;
@@ -924,8 +945,9 @@ export const TURBO_MODES = [
   // is why PDD Acc needs no node of its own) — hence "Basic". Key stays "pdd" so saved
   // settings, presets and clip metadata keep working.
   { key: "pdd",      label: "Turbo LoRA (Basic)",    node: null },
-  { key: "larryvrh", label: "Turbo LoRA (larryvrh)", node: "MiniMaxH3TurboLoRA" },
-  { key: "lightx2v", label: "SLA Turbo (lightx2v)",  node: "H3SLAAttention" },
+  // NVIDIA AnyFlow2: a 4-step distilled LoRA (output head swapped for a 128-basis head) that
+  // needs its own loader + sigma node (custom_nodes/AnyFlow2). larryvrh and SLA Turbo were removed.
+  { key: "anyflow2", label: "AnyFlow2",              node: "AnyFlow2LoraLoader" },
 ];
 export const ATTN_BACKENDS = [
   { key: "none",          label: "None",                   node: null,                   dense: true },
@@ -1434,6 +1456,7 @@ export function defaultState(saved) {
     hiresLastFixed: !!saved.hiresLastFixed,   // last step on the fixed model below instead of the generation model
     hiresLastModel: saved.hiresLastModel || "",
     hiresUpscaler: (saved.hiresUpscaler === "tiled" || saved.hiresUpscaler === "kimchy") ? "tiled" : "h3",   // 7+1 stage 2: h3 = H3 Latent Up Scaler, tiled = H3 TJ Tiled Up Scaler
+    hiresUpscaleDim: saved.hiresUpscaleDim === "2d" ? "2d" : "3d",   // H3 Latent Up Scaler model family: 3d (default) or 2d
     hiresNoOpt:   !!saved.hiresNoOpt,   // last step runs without H3 Memory Optimization / Sol-Attn
     hiresStartMp: saved.hiresStartMp ?? 0.7,
     hiresFinalMp: saved.hiresFinalMp ?? 1.6,
@@ -1593,7 +1616,13 @@ export function defaultState(saved) {
                     : (saved.pipelineMigrated ?? (saved.accelMode == null ? PIPELINE_MIGRATION : 0)),
     // RTX deblur pre-pass for the render path; "none" keeps the old behaviour exactly.
     deblurStrength: saved.deblurStrength || "none",
-    turboMode:   saved.turboMode   || "none",
+    // larryvrh / SLA Turbo were removed from the menu: a saved choice of those becomes None
+    turboMode:   (saved.turboMode === "larryvrh" || saved.turboMode === "lightx2v") ? "none" : (saved.turboMode || "none"),
+    // AnyFlow2 (NVIDIA): two .pt LoRAs (Text / First-Last and Reference), strength, step count (4)
+    anyflowFile:          saved.anyflowFile          || "none",
+    anyflowFileReference: saved.anyflowFileReference || "none",
+    anyflowStrength:      saved.anyflowStrength      ?? 1.0,
+    anyflowSteps:         Math.max(1, Math.round(Number(saved.anyflowSteps) || 4)),
     // The user's own saved presets. Server-backed via the config route, but kept in
     // state so the dropdown can render before that round-trip finishes.
     userPresets: Array.isArray(saved.userPresets) ? saved.userPresets : [],

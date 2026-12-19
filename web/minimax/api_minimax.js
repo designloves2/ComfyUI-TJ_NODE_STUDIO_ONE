@@ -61,7 +61,9 @@ export const MMH3_OPTIONAL_NODES = [
   // ComfyUI-MiniMaxH3Mod (RefMod): reusable saved references injected into the conditioning
   "MiniMaxH3RefModsLoader", "MiniMaxH3RefModApply",
   // Image Generator (T2I/Ref2I) — 2nd-pass latent upscale (preview-res -> final-res)
-  "MinimaxH3LatentUpscaler3D",
+  "MinimaxH3LatentUpscaler3D", "MinimaxH3LatentUpscalerNode2D",
+  // Turbo menu: NVIDIA AnyFlow2 (custom_nodes/AnyFlow2)
+  "AnyFlow2LoraLoader", "AnyFlow2Sigmas",
   "BlockSparseAttention",
   // 7+1 Upscaler B — designloves2/H3-Latent-Upscale-Tiled-TJ-
   "TJLatentUpscaleTiledMP",

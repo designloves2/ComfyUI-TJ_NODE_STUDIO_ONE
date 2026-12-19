@@ -3550,7 +3550,7 @@ app.registerExtension({
         const frNote = (t) => el("div", { text: t, style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } });
         const frTurboRow = [
           label("Turbo"),
-          select(TURBO_MODES.map(t => ({ value: t.key, label: t.label })), frMode,
+          select(TURBO_MODES.filter(t => t.key !== "anyflow2").map(t => ({ value: t.key, label: t.label })), frMode,
             v => { state.frTurboMode = v; persist(); renderLeft(); }),
         ];
         const frNode = (TURBO_MODES.find(t => t.key === frMode) || {}).node;
@@ -5591,7 +5591,7 @@ app.registerExtension({
               // the explanation is a tooltip on a "?" next to the checkbox, not a text block under it
               el("div", { style: { display: "flex", alignItems: "center" } }, [
                 (() => {
-                  const why = needNodes(mpState().hiresUpscaler === "tiled" ? "TJLatentUpscaleTiledMP" : "MinimaxH3LatentUpscaler3D");
+                  const why = needNodes(mpState().hiresUpscaler === "tiled" ? "TJLatentUpscaleTiledMP" : state.hiresUpscaleDim === "2d" ? "MinimaxH3LatentUpscalerNode2D" : "MinimaxH3LatentUpscaler3D");
                   return checkboxRow(why ? `Split Sigma — ${why}` : "Split Sigma", !!state.hiresFinish, v => {
                     state.hiresFinish = v;
                     persist(); renderLeft(); refreshPlan();
@@ -5628,7 +5628,20 @@ app.registerExtension({
                       [half("H3 Latent Upscaler", !tiled, "A : 기존 방식 : H3 Latent Up Scaler", "h3"),
                        off(half("H3 Latent Upscale Tiled (TJ)", tiled, "B : 신규 추가 : H3 Latent Upscale Tiled (TJ)", "tiled"))]),
                     ...(tiled ? [warn("TJLatentUpscaleTiledMP"),
-                      hint("The Tiled node runs the upscale and the last step in one node (Sol-Attn is not used). Final MP must be 1.0 – 8.5.")] : []),
+                      hint("The Tiled node runs the upscale and the last step in one node (Sol-Attn is not used). Final MP must be 1.0 – 8.5.")]
+                      : [(() => {
+                        // H3 Latent Up Scaler model family: 3D (default) or 2D (minimax_h3_latent_upscaler_2d_conv_v1_bf16)
+                        const d2 = state.hiresUpscaleDim === "2d";
+                        const dim = (text, on, v) => el("div", { text, style: {
+                          flex: "1", textAlign: "center", padding: "3px 6px", fontSize: "11px", cursor: "pointer",
+                          background: on ? "#7612DA" : "transparent", color: on ? "#fff" : C.muted, fontWeight: on ? "700" : "400",
+                        }, onclick: () => { state.hiresUpscaleDim = v; persist(); renderLeft(); } });
+                        const why = needNodes(d2 ? "MinimaxH3LatentUpscalerNode2D" : "MinimaxH3LatentUpscaler3D");
+                        return col([el("div", { style: { display: "flex", border: `1px solid ${C.border}`, borderRadius: "6px", overflow: "hidden" } },
+                          [dim("3D", !d2, "3d"), dim("2D", d2, "2d")]),
+                          ...(why ? [warn(d2 ? "MinimaxH3LatentUpscalerNode2D" : "MinimaxH3LatentUpscaler3D")] : []),
+                          ...(d2 ? [hint("2D model: minimax_h3_latent_upscaler_2d_conv_v1_bf16.safetensors in models/latent_upscale_models.")] : [])]);
+                      })()]),
                   ]);
                 })(),
                 (() => {
@@ -5721,6 +5734,28 @@ app.registerExtension({
                   })()]),
                   col([label("lora strength"), numberField(state.pddLoraStrength ?? 1.0,
                     v => { state.pddLoraStrength = v; persist(); }, 0.05)]),
+                ]),
+                ...hiresRows(),
+              );
+            } else if (turboMode === "anyflow2") {
+              const isRef = state.generationMode === "reference";
+              // only the original .pt files (the AnyFlow2 loader reads those); safetensors conversions are for tela
+              const ptOpts = ["none", ...((ctx.availableModels?.loras) || []).filter(x => /\.pt$/i.test(x))];
+              const afHelp = "NVIDIA AnyFlow2: a 4-step distilled turbo LoRA. It needs its own loader and sigma node "
+                + "(custom_nodes/AnyFlow2), not a plain LoRA load. Pair the T2VA file with Text / First-Last and the "
+                + "Ref2VA file with Reference. Sampler is euler, CFG 1, shift 12/3.";
+              rows.push(
+                col([labelHelp(`AnyFlow2 LoRA (Text / First-Last)${isRef ? "" : " ●"}`, afHelp),
+                  loraSelect(ptOpts, state.anyflowFile || "none",
+                    v => { state.anyflowFile = v; rememberLora({ anyflow_file: v }); renderLeft(); }).el]),
+                col([label(`AnyFlow2 LoRA (Reference)${isRef ? " ●" : ""}`),
+                  loraSelect(ptOpts, state.anyflowFileReference || "none",
+                    v => { state.anyflowFileReference = v; rememberLora({ anyflow_file_reference: v }); renderLeft(); }).el]),
+                row([
+                  col([label("steps"), numberField(Number(state.anyflowSteps) || 4,
+                    v => { state.anyflowSteps = Math.max(1, Math.round(v)); rememberLora({ anyflow_steps: state.anyflowSteps }); renderLeft(); refreshPlan(); }, 1)]),
+                  col([label("lora strength"), numberField(state.anyflowStrength ?? 1.0,
+                    v => { state.anyflowStrength = v; rememberLora({ anyflow_strength: v }); }, 0.05)]),
                 ]),
                 ...hiresRows(),
               );
@@ -6883,6 +6918,9 @@ app.registerExtension({
           pddNfe: st.pddNfe,
           pddFile: st.pddFile,
           pddFileReference: st.pddFileReference,
+          anyflowFile: st.anyflowFile,
+          anyflowFileReference: st.anyflowFileReference,
+          anyflowSteps: st.anyflowSteps,
           // Only recorded when Turbo is actually set to the larryvrh LoRA mode - these two
           // fields stay populated in state even with Turbo off or set to pdd/lightx2v, so
           // writing them unconditionally made a clip's sidecar (and Reuse) claim the 4-step
@@ -7641,15 +7679,38 @@ app.registerExtension({
 
             const fvsrOn = clipState.upscaleMode === "flashvsr";
             const hiresOn = hiresActive(clipState, ctx.availability);
-            const progressNodes = [NODE_IDS.sampler, ...(hiresOn ? [NODE_IDS.hrSampler] : []), ...(fvsrOn ? [NODE_IDS.fvsr] : [])];
+            // Split Sigma with the TJ Tiled upscaler: it cuts the upscaled latent into windows and runs one 1-step sampler per
+            // tile, so the tile count is known up front and each finished tile is one 1/1 progress tick
+            const tiledOn = hiresOn && clipState.hiresUpscaler === "tiled";
+            const tiledTotal = tiledOn ? tiledTileCount(hiresSizes(clipState).start.width, hiresSizes(clipState).start.height, hiresMp(clipState).final) : 0;
+            let tiledDone = 0, tiledMark = Date.now(); const tiledDurs = [];
+            const mmss = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+            const tiledText = () => {
+              const cur = Math.min(tiledDone + 1, tiledTotal);
+              let s = `Upscaling — tile ${cur}/${tiledTotal}`;
+              if (tiledDurs.length && tiledDone < tiledTotal) {
+                const avg = tiledDurs.reduce((a, c) => a + c, 0) / tiledDurs.length;
+                s += `\nETA ~${mmss(Math.max(0, avg * (tiledTotal - tiledDone) - (Date.now() - tiledMark)))}`;
+              }
+              return s;
+            };
+            const showTiled = () => { hiresBanner.style.whiteSpace = "pre-line"; hiresBanner.textContent = tiledText(); hiresBanner.style.display = "flex";
+              setStatus(`Clip ${curClip}/${totClip} · ${tiledText().replace("\n", " · ")}`); };
+            const progressNodes = [NODE_IDS.sampler, ...(hiresOn ? [NODE_IDS.hrSampler] : []), ...(tiledOn ? [NODE_IDS.hrTiled] : []), ...(fvsrOn ? [NODE_IDS.fvsr] : [])];
             const onClipProgress = (v, m, nodeId) => {
               if (nodeId === NODE_IDS.hrSampler) hiresBanner.style.display = "flex";
+              else if (nodeId === NODE_IDS.hrTiled) {
+                if (m === 1 && v >= 1) { tiledDurs.push(Date.now() - tiledMark); tiledMark = Date.now(); tiledDone++; }
+                showTiled();
+              }
               else if (nodeId === NODE_IDS.fvsr) setFlashVSRProgress(v, m);
               else {
                 fvsrBanner.style.display = "none";
                 // Split Sigma: stage 1 is finished and the latent upscale that follows reports no progress, so the banner
                 // starts here instead of waiting for the last-step sampler
-                hiresBanner.style.display = hiresOn && m > 0 && v >= m ? "flex" : "none";
+                const stage1Done = hiresOn && m > 0 && v >= m;
+                if (stage1Done && tiledTotal) { if (!tiledDone) tiledMark = Date.now(); showTiled(); }
+                else { hiresBanner.textContent = "Upscaling in progress..."; hiresBanner.style.display = stage1Done ? "flex" : "none"; }
                 setStepProgress(v, m);
               }
             };
@@ -8122,7 +8183,7 @@ app.registerExtension({
           if (meta.useTorchPatch != null)      state.useTorchPatch      = !!meta.useTorchPatch;
           if (meta.fp16Accum != null)          state.fp16Accum          = !!meta.fp16Accum;
         } else if (meta.accel) {
-          if (meta.accel === "turbo")         state.turboMode   = "larryvrh";
+          if (meta.accel === "turbo")         state.turboMode   = "none";   // larryvrh was removed
           else if (meta.accel === "spectrum") state.useSpectrum = true;
           else if (meta.accel === "solattn")  state.attnBackend = "solattn_kijai";
         }
@@ -8144,6 +8205,9 @@ app.registerExtension({
         if (meta.pddNfe)                state.pddNfe            = meta.pddNfe;
         if (meta.pddFile)              state.pddFile           = meta.pddFile;
         if (meta.pddFileReference)     state.pddFileReference  = meta.pddFileReference;
+        if (meta.anyflowFile)          state.anyflowFile       = meta.anyflowFile;
+        if (meta.anyflowFileReference) state.anyflowFileReference = meta.anyflowFileReference;
+        if (meta.anyflowSteps)         state.anyflowSteps      = meta.anyflowSteps;
         // Inline deblur / upscale the clip was made with — reproduce it. Only for a clip
         // whose pass ran INLINE at generation time: a gallery post-processed file
         // (meta.postProcess set) carries the SOURCE's meta, and §5 Reuse rebuilds that

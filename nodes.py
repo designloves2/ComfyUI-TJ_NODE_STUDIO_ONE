@@ -3373,6 +3373,10 @@ def _mmh3_config_response(cfg, subfolder, prefix):
         "pdd_file_reference":   cfg.get("pdd_file_reference",   ""),
         "pdd_nfe":              str(cfg.get("pdd_nfe",          "8")),
         "pdd_lora_strength":    cfg.get("pdd_lora_strength",    1.0),
+        "anyflow_file":         cfg.get("anyflow_file",         ""),
+        "anyflow_file_reference": cfg.get("anyflow_file_reference", ""),
+        "anyflow_strength":     cfg.get("anyflow_strength",     1.0),
+        "anyflow_steps":        cfg.get("anyflow_steps",        4),
         "turbo_mode":           cfg.get("turbo_mode",           "none"),
         "attn_backend":         cfg.get("attn_backend",         "sage"),
         "attn_forward":         cfg.get("attn_forward",         "memeff_sage"),
@@ -4306,7 +4310,9 @@ MMH3_OPTIONAL_NODES = [
     "TJ_MotionSmooth",
     # Image Generator (T2I/Ref2I) — 2nd-pass latent upscale between the cheap preview-res
     # first pass and the final-res decode.
-    "MinimaxH3LatentUpscaler3D",
+    "MinimaxH3LatentUpscaler3D", "MinimaxH3LatentUpscalerNode2D",
+    # Turbo menu: NVIDIA AnyFlow2 (custom_nodes/AnyFlow2)
+    "AnyFlow2LoraLoader", "AnyFlow2Sigmas",
     "BlockSparseAttention",
     # 7+1 Upscaler B — designloves2/H3-Latent-Upscale-Tiled-TJ-
     "TJLatentUpscaleTiledMP",

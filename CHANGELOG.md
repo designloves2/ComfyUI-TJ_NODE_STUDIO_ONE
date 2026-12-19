@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+- **AnyFlow2 in the H3 Turbo menu (server restart needed).** New Turbo choice "AnyFlow2" (NVIDIA AnyFlow 2.0, 4-step distilled LoRA; needs the `AnyFlow2` custom node pack: `AnyFlow2LoraLoader` + `AnyFlow2Sigmas`). Same layout as Turbo LoRA (Basic): two LoRA slots (Text / First-Last, Reference) that list only `.pt` files, steps (4), lora strength, and the Split Sigma options (3+1 = LOW 3 + HIGH 1). The loader replaces the plain LoRA load, `AnyFlow2Sigmas` (t2va / ref2va) replaces `BasicScheduler` (also in the Split Sigma stage), euler and shift 12/3 are fixed. State keys `anyflowFile`, `anyflowFileReference`, `anyflowStrength`, `anyflowSteps`; config keys `anyflow_*`.
+- **Turbo LoRA (larryvrh) and SLA Turbo (lightx2v) removed from the Turbo menu.** A saved choice of either becomes None; built-in presets that used them are hidden. Face Refine's own Turbo list does not offer AnyFlow2.
+- **2D / 3D latent upscaler for Split Sigma.** Under Upscaler = H3 Latent Upscaler, a 3D | 2D switch (`hiresUpscaleDim`, default 3D). 2D uses `MinimaxH3LatentUpscalerNode2D` with `minimax_h3_latent_upscaler_2d_conv_v1_bf16.safetensors` (models/latent_upscale_models). Image Generator and Character Sheet upscales stay 3D.
+- **Tiled upscale progress "tile n/N".** With Split Sigma + Tiled (TJ), the upscaling banner and status line show `Upscaling — tile n/N` with an ETA, counting the Tiled node's one-step-per-tile progress ticks (N from `tiledTileCount`, 8 tiles at 1.0 MP → 2.0 MP, 9:16).
+
+
 ## v1.96.13
 
 - **Optional Film Grain on image nodes.** A "Film Grain" switch (Amount / Size / Color / Lum bias / Noise, shown only while ON) above Camera Prompt, Turbo Mode and SEED in all nine Image Studio models, the UPSCALE tab and the H3 Image Generator (T2I / R2I). Uses core `TJ_FilmGrain` (ComfyUI-TJ_NODE v2.40.0+); local only. Refresh only.

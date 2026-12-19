@@ -102,7 +102,7 @@ const RECIPE_KEYS = [
   "fp16Accum",
   // 7+1 hi-res finish: the checkbox and its two sizes travel with a saved recipe, but it is
   // not a matching axis — a built-in preset never turns it on or off.
-  "hiresFinish", "hiresUpscaler", "hiresNoOpt", "hiresLastFixed", "hiresStartMp", "hiresFinalMp", "hiresTiledStartMp", "hiresTiledFinalMp", "hiresChunkRows", "hiresSplitStep", "hiresHighSteps",
+  "hiresFinish", "hiresUpscaler", "hiresUpscaleDim", "hiresNoOpt", "hiresLastFixed", "hiresStartMp", "hiresFinalMp", "hiresTiledStartMp", "hiresTiledFinalMp", "hiresChunkRows", "hiresSplitStep", "hiresHighSteps",
 ];
 
 // Shallow-clones an array of plain objects (loras); anything else passes through as-is.
@@ -142,7 +142,9 @@ export function allPresets(userPresets) {
     spectrum: !!p.spectrum, torch: p.torch !== false, fused: !!p.fused,
     nfe: p.nfe ?? null,
   }));
-  return [...mine, ...PIPELINE_PRESETS];
+  // larryvrh / SLA Turbo were removed from the Turbo menu: presets built on them are hidden
+  const gone = (x) => x.turbo === "larryvrh" || x.turbo === "lightx2v";
+  return [...mine, ...PIPELINE_PRESETS].filter(x => !gone(x));
 }
 
 /** The axes a preset owns, read off a state in the same shape the presets store them. */

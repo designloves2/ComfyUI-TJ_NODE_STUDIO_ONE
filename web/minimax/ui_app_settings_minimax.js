@@ -1031,6 +1031,10 @@ export function createSettingsOverlay(state, ctx) {
       pdd_file_reference:   state.pddFileReference   || "",
       pdd_nfe:              String(state.pddNfe ?? "8"),
       pdd_lora_strength:    state.pddLoraStrength    ?? 1.0,
+      anyflow_file:         state.anyflowFile        || "",
+      anyflow_file_reference: state.anyflowFileReference || "",
+      anyflow_strength:     state.anyflowStrength    ?? 1.0,
+      anyflow_steps:        state.anyflowSteps       ?? 4,
       turbo_mode:           state.turboMode          || "none",
       attn_backend:         state.attnBackend        || "sage",
       attn_forward:         state.attnForward        || "memeff_sage",
@@ -1199,6 +1203,10 @@ export function createSettingsOverlay(state, ctx) {
     take("pddFileReference",   cfg.pdd_file_reference);
     if (cfg.pdd_nfe != null)              state.pddNfe            = String(cfg.pdd_nfe);
     if (cfg.pdd_lora_strength != null)    state.pddLoraStrength   = cfg.pdd_lora_strength;
+    take("anyflowFile",        cfg.anyflow_file);
+    take("anyflowFileReference", cfg.anyflow_file_reference);
+    if (cfg.anyflow_strength != null)     state.anyflowStrength   = cfg.anyflow_strength;
+    if (cfg.anyflow_steps != null)        state.anyflowSteps      = cfg.anyflow_steps;
     if (cfg.turbo_mode)                   state.turboMode         = cfg.turbo_mode;
     if (cfg.attn_backend)                 state.attnBackend       = cfg.attn_backend;
     if (cfg.attn_forward)                 state.attnForward       = cfg.attn_forward;
