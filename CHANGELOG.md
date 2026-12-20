@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## v1.97.1
+
 - **AnyFlow2 is local only.** With RunningHub on, the Turbo menu greys out AnyFlow2 and Generate stops with a message instead of sending a full-step render.
 
 ## v1.97.0
