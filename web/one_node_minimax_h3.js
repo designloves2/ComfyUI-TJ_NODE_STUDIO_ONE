@@ -5567,7 +5567,7 @@ app.registerExtension({
                 : `${shortLabel(turboLabel)} · ${effectiveSteps(state, ctx.availability)} steps`),
           () => {
             const rows = [
-              col([label("Turbo"), gatedSelect(TURBO_MODES, turboMode, () => "",
+              col([label("Turbo"), gatedSelect(TURBO_MODES, turboMode, k => (ctx.rhNow && k === "anyflow2" ? "로컬 전용" : ""),
                 v => { state.turboMode = v; rememberLora({ turbo_mode: v }); renderLeft(); })]),
               warn((TURBO_MODES.find(t => t.key === turboMode) || {}).node),
               (() => {
@@ -7596,6 +7596,9 @@ app.registerExtension({
           // RunningHub runs up to 5 tasks at once. Clips that take nothing from the previous one are all sent
           // up front; Last Frame Chain / One-Take need the previous result, so those stay one at a time.
           const rhOn = (await rhConfig()).enabled;
+          // AnyFlow2 is local only. Stop here: dropping it silently would send a full-step (paid) render instead.
+          if (rhOn && effectiveTurbo(rs, ctx.availability).mode === "anyflow2")
+            throw new Error("AnyFlow2는 로컬 전용입니다. Turbo를 바꾸거나 백엔드를 Local로 바꿔 주세요.");
           if (rhOn && rs !== state) {
             const off = rhStrip(rs, active.length);
             if (off.length) showPopup(`RunningHub에서 사용할 수 없어 빼고 생성합니다: ${off.join(", ")}`, false);

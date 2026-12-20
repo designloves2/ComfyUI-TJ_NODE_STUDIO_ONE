@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **AnyFlow2 is local only.** With RunningHub on, the Turbo menu greys out AnyFlow2 and Generate stops with a message instead of sending a full-step render.
+
 ## v1.97.0
 
 - **The installer fetches AnyFlow2.** `install_requirements.bat` / `.sh` clone the `anyflow2-comfyui` branch of NVlabs/AnyFlow into `custom_nodes/AnyFlow2`; the startup dependency check and README list it. LoRA files are still added by hand.
