@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.97.6
+
+- **Pad color picker is a square popup** next to the color chip (it no longer pushes the settings down); it closes after picking or on a click elsewhere. Refresh the page.
+
 ## v1.97.5
 
 - **Image models share the LLM and Korean-translation settings on screen.** A settings window opened earlier kept showing its old values after a change made on another model; it is now rebuilt when it comes back into view. "한글 번역 사용" was saved per model; all image models now share one choice (if it was off for any of them, it starts off). Refresh the page.

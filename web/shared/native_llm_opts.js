@@ -147,8 +147,8 @@ export function mountNativeLLMOptions(parent, { skip = [], padColor = true } = {
   box.appendChild(row);
   // Pad color: a color chip; clicking it opens a full palette (hue left to right, white → pure color → black top to bottom, gray strip
   // at the bottom) to click or drag on, plus a typed hex code (#rgb / #rrggbb).
-  const W = 360, H = 130, GRAY = 16;
-  const pal = mk("canvas", "width:100%;max-width:360px;height:146px;border-radius:5px;cursor:crosshair;touch-action:none;display:none");
+  const W = 240, H = 224, GRAY = 16;   // square popup next to the chip
+  const pal = mk("canvas", "position:absolute;left:0;bottom:32px;z-index:20;width:240px;height:240px;border-radius:6px;border:1px solid #666;box-shadow:0 6px 24px rgba(0,0,0,.6);cursor:crosshair;touch-action:none;display:none");
   pal.width = W; pal.height = H + GRAY;
   const g = pal.getContext("2d", { willReadFrequently: true });
   const grad = (x0, y0, x1, y1, stops) => {
@@ -162,7 +162,11 @@ export function mountNativeLLMOptions(parent, { skip = [], padColor = true } = {
 
   const now = mk("button", "width:26px;height:26px;flex:none;padding:0;border-radius:5px;cursor:pointer;border:1px solid rgba(128,128,128,.7)");
   now.type = "button"; now.title = "Choose a color";
-  const openPal = (on) => { pal.style.display = on ? "block" : "none"; };
+  const away = (e) => { if (e.target !== pal && e.target !== now) openPal(false); };   // a click elsewhere closes it
+  const openPal = (on) => {
+    pal.style.display = on ? "block" : "none";
+    if (on) document.addEventListener("pointerdown", away, true); else document.removeEventListener("pointerdown", away, true);
+  };
   now.addEventListener("click", (e) => { e.preventDefault(); openPal(pal.style.display === "none"); });
   const hex = mk("input", inputCss + ";width:100px;font-family:monospace");
   hex.type = "text"; hex.maxLength = 7; hex.placeholder = "#000000";
@@ -185,12 +189,12 @@ export function mountNativeLLMOptions(parent, { skip = [], padColor = true } = {
     if (/^#[0-9a-f]{6}$/.test(v)) setPad(v); else show();
   });
   show();
-  const hexRow = mk("div", "display:flex;align-items:center;gap:6px");
-  hexRow.append(now, hex);
+  const hexRow = mk("div", "position:relative;display:flex;align-items:center;gap:6px");
+  hexRow.append(now, hex, pal);
   const padBox = mk("div", "display:flex;flex-direction:column;gap:4px;font-size:10.5px");
   padBox.title = "Fills the space around pictures of a different shape, so none is cut";
   const padLabel = mk("span"); padLabel.textContent = "Pad color (H3 · LTX reference images)";
-  padBox.append(padLabel, hexRow, pal);
+  padBox.append(padLabel, hexRow);
   if (padColor) box.appendChild(padBox);   // only image analysis pads pictures: not shown under Translation
   const reset = mk("button", "align-self:flex-start;font-size:11px;padding:3px 10px;border-radius:5px;cursor:pointer");
   reset.type = "button"; reset.textContent = "Reset to defaults";
