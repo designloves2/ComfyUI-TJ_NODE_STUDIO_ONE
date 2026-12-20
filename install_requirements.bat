@@ -189,7 +189,14 @@ rem MiniMaxH3Mod (RefMod) - saved image / video / audio references that ride the
 rem uses it as an ON/OFF layer in Reference mode, and the Asset tab (Mods) creates / deletes the mods.
 set REPOS[31]=https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod
 
-set COUNT=32
+rem AnyFlow2 (NVIDIA, Apache-2.0) - the H3 Turbo menu's "AnyFlow2" (AnyFlow2LoraLoader / AnyFlow2Sigmas). The node
+rem lives on a branch of the AnyFlow repo and goes into a folder named AnyFlow2. Its 4-step LoRA .pt files are NOT
+rem downloaded here - put them in models\loras and pick them in the node's Turbo panel.
+set REPOS[32]=https://github.com/NVlabs/AnyFlow
+set "DIR[32]=AnyFlow2"
+set "BRANCH[32]=anyflow2-comfyui"
+
+set COUNT=33
 set /a LAST=COUNT-1
 
 :: ComfyUI Manager names a folder after the pack's pyproject "name", not the repo name.
@@ -216,6 +223,7 @@ for /L %%i in (0,1,!LAST!) do (
     set "URL=!REPOS[%%i]!"
     set "ALTNAME=!ALT[%%i]!"
     for %%F in (!URL!) do set "FOLDER=%%~nxF"
+    if defined DIR[%%i] set "FOLDER=!DIR[%%i]!"
 
     set /a DISP=%%i+1
     echo --------------------------------------------------------
@@ -228,7 +236,7 @@ for /L %%i in (0,1,!LAST!) do (
     if defined FOUND (
         call :UPDATE_ONE "!FOUND!"
     ) else (
-        call :INSTALL_ONE "!URL!" "!FOLDER!"
+        call :INSTALL_ONE "!URL!" "!FOLDER!" "!BRANCH[%%i]!"
     )
     echo.
 )
@@ -305,7 +313,8 @@ exit /b 0
 set "U=%~1"
 set "F=%~2"
 echo [INSTALL] Cloning %U%
-git clone --depth 1 "%U%" "%F%"
+set "B=%~3"
+if defined B (git clone --depth 1 --branch "%B%" "%U%" "%F%") else (git clone --depth 1 "%U%" "%F%")
 if errorlevel 1 (
     echo [ERROR] git clone failed. Check your internet connection, then re-run.
     set /a N_FAIL+=1

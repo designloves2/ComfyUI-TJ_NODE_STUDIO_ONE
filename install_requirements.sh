@@ -189,6 +189,9 @@ REPOS=(
     # MiniMaxH3Mod (RefMod) - saved image / video / audio references that ride the H3 reference path. The H3 node
     # uses it as an ON/OFF layer in Reference mode, and the Asset tab (Mods) creates / deletes the mods.
     "https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod"
+    # AnyFlow2 (NVIDIA, Apache-2.0) - the H3 Turbo menu's "AnyFlow2". The node lives on a branch of the AnyFlow repo
+    # and goes into a folder named AnyFlow2 (see FOLDER/BRANCH below). Its LoRA .pt files are not downloaded here.
+    "https://github.com/NVlabs/AnyFlow"
 )
 
 # ComfyUI Manager names a folder after the pack's pyproject `name`, which is often not
@@ -270,6 +273,8 @@ FAILED=(); DEPWARN=()
 
 for URL in "${REPOS[@]}"; do
     FOLDER="${URL##*/}"
+    BRANCH=""
+    if [ "$FOLDER" = "AnyFlow" ]; then FOLDER="AnyFlow2"; BRANCH="anyflow2-comfyui"; fi
     ALT="$(alt_folder_for "$FOLDER")"
     IDX=$((IDX+1))
 
@@ -312,7 +317,7 @@ for URL in "${REPOS[@]}"; do
 
     # -- fresh install ---------------------------------------------------------
     echo "[INSTALL] Cloning $URL"
-    if ! git clone --depth 1 "$URL" "$FOLDER"; then
+    if ! git clone --depth 1 ${BRANCH:+--branch "$BRANCH"} "$URL" "$FOLDER"; then
         echo "[ERROR] git clone failed - check your connection, then re-run this script."
         FAILED+=("$FOLDER"); N_FAIL=$((N_FAIL+1))
         echo

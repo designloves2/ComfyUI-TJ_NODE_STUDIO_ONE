@@ -53,6 +53,7 @@ _OPTIONAL = [
     ("H3-Latent-Upscale-Tiled-TJ-",       ("h3-latent-upscale-tiled-tj-", "comfyui-tj_latent_upscale_tiled")),
     ("ComfyUI-ReCaVSR",                   ("comfyui-recavsr",)),
     ("ComfyUI-MiniMaxH3Mod",              ("comfyui-minimaxh3mod",)),
+    ("AnyFlow2",                          ("anyflow2",)),
 ]
 
 _LINE = "=" * 74

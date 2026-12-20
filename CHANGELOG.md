@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## v1.97.0
+
+- **The installer fetches AnyFlow2.** `install_requirements.bat` / `.sh` clone the `anyflow2-comfyui` branch of NVlabs/AnyFlow into `custom_nodes/AnyFlow2`; the startup dependency check and README list it. LoRA files are still added by hand.
 - **AnyFlow2 in the H3 Turbo menu (server restart needed).** New Turbo choice "AnyFlow2" (NVIDIA AnyFlow 2.0, 4-step distilled LoRA; needs the `AnyFlow2` custom node pack: `AnyFlow2LoraLoader` + `AnyFlow2Sigmas`). Same layout as Turbo LoRA (Basic): two LoRA slots (Text / First-Last, Reference) that list only `.pt` files, steps (4), lora strength, and the Split Sigma options (3+1 = LOW 3 + HIGH 1). The loader replaces the plain LoRA load, `AnyFlow2Sigmas` (t2va / ref2va) replaces `BasicScheduler` (also in the Split Sigma stage), euler and shift 12/3 are fixed. State keys `anyflowFile`, `anyflowFileReference`, `anyflowStrength`, `anyflowSteps`; config keys `anyflow_*`.
 - **Turbo LoRA (larryvrh) and SLA Turbo (lightx2v) removed from the Turbo menu.** A saved choice of either becomes None; built-in presets that used them are hidden. Face Refine's own Turbo list does not offer AnyFlow2.
 - **2D / 3D latent upscaler for Split Sigma.** Under Upscaler = H3 Latent Upscaler, a 3D | 2D switch (`hiresUpscaleDim`, default 3D). 2D uses `MinimaxH3LatentUpscalerNode2D` with `minimax_h3_latent_upscaler_2d_conv_v1_bf16.safetensors` (models/latent_upscale_models). Image Generator and Character Sheet upscales stay 3D.
