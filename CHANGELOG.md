@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.97.4
+
+- **Fix: galleries still opened behind a fullscreen node when the node was selected.** `ComfyUI_Eclipse` writes a z-index (10000 for a selected node) onto the node view's parent, which in fullscreen was our backdrop. A holder element now sits between them. v1.97.2 did not fix this. Refresh the page.
+
 ## v1.97.3
 
 - **Fix: local GGUF translation no longer loops in its reasoning.** Thinking is now turned off through the model's chat template (`enable_thinking`), which also stops the automatic reasoning text. Restart ComfyUI.

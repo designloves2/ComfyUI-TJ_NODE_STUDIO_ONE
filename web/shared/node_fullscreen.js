@@ -74,7 +74,12 @@ export function createNodeFullscreen(el, w, h, onChange) {
     // element under the backdrop (a direct child of body) is what actually frees it.
     homeParent = el.parentNode;
     homeNext = el.nextSibling;
-    backdrop.appendChild(el);
+    // Other packs write a z-index onto the widget element's PARENT (ComfyUI_Eclipse: 10000 for a selected node). If that
+    // parent were the backdrop, it would rise above the node's galleries. This holder is not positioned, so z-index
+    // written on it has no effect.
+    const holder = document.createElement("div");
+    holder.appendChild(el);
+    backdrop.appendChild(holder);
 
     layout();
     // The widget layer recomputes on canvas draws, which do not fire while nothing is
