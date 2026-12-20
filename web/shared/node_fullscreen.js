@@ -31,6 +31,13 @@ export function createNodeFullscreen(el, w, h, onChange) {
   // Where the element sat in the canvas DOM, so it can be put back exactly.
   let homeParent = null, homeNext = null;
 
+  // The node and ComfyUI's widget wrapper hide their overflow but can still be scrolled by focus or scrollIntoView, and there
+  // is no scrollbar to undo it: the top of the node (the tab bar) stayed cut off. Put any such scroll straight back.
+  document.addEventListener("scroll", (e) => {
+    const t = e.target;
+    if (t === el || (t !== document && t.contains?.(el) && t.closest(".dom-widget"))) { t.scrollTop = 0; t.scrollLeft = 0; }
+  }, true);
+
   // z-index 9000 / 9001: above ComfyUI, below everything the node opens on <body> (galleries 9997+, picture viewers and
   // dialogs 10000+) - with a higher value the galleries opened behind the fullscreen node.
   function layout() {

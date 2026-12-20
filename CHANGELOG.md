@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.97.7
+
+- **Fix: the top of a node (the tab bar) could stay cut off.** The box around the node had been scrolled by a few pixels and, with no scrollbar, stayed that way. It now snaps back (Image Studio, H3, LTX, ITDA). Refresh the page.
+
 ## v1.97.6
 
 - **Pad color picker is a square popup** next to the color chip (it no longer pushes the settings down); it closes after picking or on a click elsewhere. Refresh the page.
