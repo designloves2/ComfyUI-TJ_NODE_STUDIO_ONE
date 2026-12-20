@@ -88,7 +88,7 @@ const ROWS = [
 ];
 
 /** Settings block: all ComfyUI-native Generate Text options. Changes save at once. */
-export function mountNativeLLMOptions(parent, { skip = [] } = {}) {
+export function mountNativeLLMOptions(parent, { skip = [], padColor = true } = {}) {
   const o = loadNativeLLMOpts();
   const box = document.createElement("div");
   box.style.cssText = "display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(128,128,128,.35);border-radius:8px;margin-top:8px";
@@ -145,10 +145,10 @@ export function mountNativeLLMOptions(parent, { skip = [] } = {}) {
     chk("use_default_template", o.use_default_template, "Wrap the prompt in the model's chat template", v => { o.use_default_template = v; save(); }),
   );
   box.appendChild(row);
-  // Pad color: a full palette (hue left to right, white → pure color → black top to bottom, gray strip
+  // Pad color: a color chip; clicking it opens a full palette (hue left to right, white → pure color → black top to bottom, gray strip
   // at the bottom) to click or drag on, plus a typed hex code (#rgb / #rrggbb).
   const W = 360, H = 130, GRAY = 16;
-  const pal = mk("canvas", "width:100%;height:146px;border-radius:5px;cursor:crosshair;touch-action:none;display:block");
+  const pal = mk("canvas", "width:100%;max-width:360px;height:146px;border-radius:5px;cursor:crosshair;touch-action:none;display:none");
   pal.width = W; pal.height = H + GRAY;
   const g = pal.getContext("2d", { willReadFrequently: true });
   const grad = (x0, y0, x1, y1, stops) => {
@@ -160,7 +160,10 @@ export function mountNativeLLMOptions(parent, { skip = [] } = {}) {
   g.fillStyle = grad(0, 0, 0, H, ["#fff", "rgba(255,255,255,0)", "rgba(0,0,0,0)", "#000"]); g.fillRect(0, 0, W, H);
   g.fillStyle = grad(0, 0, W, 0, ["#000", "#fff"]); g.fillRect(0, H, W, GRAY);
 
-  const now = mk("span", "width:26px;height:26px;flex:none;border-radius:5px;border:1px solid rgba(128,128,128,.7)");
+  const now = mk("button", "width:26px;height:26px;flex:none;padding:0;border-radius:5px;cursor:pointer;border:1px solid rgba(128,128,128,.7)");
+  now.type = "button"; now.title = "Choose a color";
+  const openPal = (on) => { pal.style.display = on ? "block" : "none"; };
+  now.addEventListener("click", (e) => { e.preventDefault(); openPal(pal.style.display === "none"); });
   const hex = mk("input", inputCss + ";width:100px;font-family:monospace");
   hex.type = "text"; hex.maxLength = 7; hex.placeholder = "#000000";
   const show = () => { now.style.background = o.pad_color; hex.value = o.pad_color; };
@@ -175,6 +178,7 @@ export function mountNativeLLMOptions(parent, { skip = [] } = {}) {
   };
   pal.addEventListener("pointerdown", (e) => { e.preventDefault(); pal.setPointerCapture?.(e.pointerId); pick(e); });
   pal.addEventListener("pointermove", (e) => { if (e.buttons & 1) pick(e); });
+  pal.addEventListener("pointerup", () => openPal(false));   // picked: close again
   hex.addEventListener("change", () => {
     let v = hex.value.trim().replace(/^#?/, "#").toLowerCase();
     if (/^#[0-9a-f]{3}$/.test(v)) v = "#" + [...v.slice(1)].map(ch => ch + ch).join("");
@@ -186,11 +190,11 @@ export function mountNativeLLMOptions(parent, { skip = [] } = {}) {
   const padBox = mk("div", "display:flex;flex-direction:column;gap:4px;font-size:10.5px");
   padBox.title = "Fills the space around pictures of a different shape, so none is cut";
   const padLabel = mk("span"); padLabel.textContent = "Pad color (H3 · LTX reference images)";
-  padBox.append(padLabel, pal, hexRow);
-  box.appendChild(padBox);
+  padBox.append(padLabel, hexRow, pal);
+  if (padColor) box.appendChild(padBox);   // only image analysis pads pictures: not shown under Translation
   const reset = mk("button", "align-self:flex-start;font-size:11px;padding:3px 10px;border-radius:5px;cursor:pointer");
   reset.type = "button"; reset.textContent = "Reset to defaults";
-  reset.addEventListener("click", () => { saveNativeLLMOpts(NATIVE_LLM_DEFAULTS); box.replaceWith(mountNativeLLMOptions(null, { skip })); });
+  reset.addEventListener("click", () => { saveNativeLLMOpts(NATIVE_LLM_DEFAULTS); box.replaceWith(mountNativeLLMOptions(null, { skip, padColor })); });
   box.appendChild(reset);
   dim();
   if (parent) parent.appendChild(box);

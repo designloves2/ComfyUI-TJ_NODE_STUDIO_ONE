@@ -214,7 +214,28 @@ function basename(p) { return String(p || "").split(/[\\/]/).pop(); }
 // ══════════════════════════════════════════════════════════════════════════
 // Settings section — backend + model configuration (mounted in ⚙ Settings)
 // ══════════════════════════════════════════════════════════════════════════
+// Every image model builds its own settings window once, but the LLM settings are one set for all of them. So a panel that
+// comes back into view after the settings changed elsewhere is built again, instead of showing the old values.
+const settingsSig = () => JSON.stringify([loadLLMSettings(), loadNativeLLMOpts()]);
 export function mountLLMSettingsSection(ov, ctx) {
+  let el = buildLLMSettingsSection(ctx), built = settingsSig(), shown = false;
+  ov.appendChild(el);
+  const seen = new IntersectionObserver((entries) => {
+    const now = entries[entries.length - 1].isIntersecting;
+    if (now && !shown && settingsSig() !== built) {
+      const next = buildLLMSettingsSection(ctx);
+      el.replaceWith(next);
+      seen.unobserve(el); seen.observe(next);
+      el = next; built = settingsSig(); shown = false;
+      return;
+    }
+    shown = now;
+  });
+  seen.observe(el);
+  return { el };
+}
+
+function buildLLMSettingsSection(ctx) {
   const cfg = loadLLMSettings();
   const dirty = new Set();
   const llm = new Proxy({
@@ -531,8 +552,7 @@ export function mountLLMSettingsSection(ov, ctx) {
     for (const b of _backendBlocks) { b._fill(orModels, d.openrouter_key_hint); b._syncFromState(); }
   });
 
-  ov.appendChild(wrap);
-  return { el: wrap };
+  return wrap;
 }
 
 // Read-only summary of the currently applied backend/model per role — used by

@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.97.5
+
+- **Image models share the LLM and Korean-translation settings on screen.** A settings window opened earlier kept showing its old values after a change made on another model; it is now rebuilt when it comes back into view. "한글 번역 사용" was saved per model; all image models now share one choice (if it was off for any of them, it starts off). Refresh the page.
+- **Pad color.** Removed from the Translation tab (it is for image analysis, it stays under LLM with ComfyUI Native). It is now a color chip that opens the spectrum when clicked and closes after picking.
+
 ## v1.97.4
 
 - **Fix: galleries still opened behind a fullscreen node when the node was selected.** `ComfyUI_Eclipse` writes a z-index (10000 for a selected node) onto the node view's parent, which in fullscreen was our backdrop. A holder element now sits between them. v1.97.2 did not fix this. Refresh the page.

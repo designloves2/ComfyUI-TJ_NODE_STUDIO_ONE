@@ -134,12 +134,21 @@ export function translationSettingsPanel(theme = {}, nodeKey = "", extra = null)
     } else {
       control.appendChild(div("loading…", { fontSize: "11px", color: T.muted }));
       localModels().then(d => {
-        control.replaceChildren(col([label("CLIP checkpoint"), select(["none", ...d.textEncoders.filter(x => x !== "none")], t.native_clip || "none", v => save({ native_clip: v === "none" ? "" : v }))]), mountNativeLLMOptions(null));
+        control.replaceChildren(col([label("CLIP checkpoint"), select(["none", ...d.textEncoders.filter(x => x !== "none")], t.native_clip || "none", v => save({ native_clip: v === "none" ? "" : v }))]), mountNativeLLMOptions(null, { padColor: false }));
       });
     }
   }
   render();
   loadTranslateConfig();
-  const off = onTranslateConfig(() => { if (!box.isConnected) { off(); return; } render(); });
+  onTranslateConfig(() => { if (box.isConnected) render(); });
+  // a window that was detached or hidden while another model changed the setting is drawn again when it comes back
+  let drawn = "", shown = false;
+  new IntersectionObserver((entries) => {
+    const now = entries[entries.length - 1].isIntersecting;
+    const sig = JSON.stringify(getTranslateConfig());
+    if (now && !shown) { if (drawn && drawn !== sig) render(); drawn = sig; }
+    else if (!now && shown) drawn = sig;
+    shown = now;
+  }).observe(box);
   return box;
 }
