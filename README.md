@@ -14,6 +14,18 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **MiniMax H3 Turbo에 AnyFlow2(NVIDIA 4스텝, 로컬 전용), 잠재 업스케일러 3D/2D 선택, Tiled 업스케일의 `tile n/N` 진행 표시.** AnyFlow2는 `install_requirements`를 다시 실행하고 ComfyUI를 재시작하세요. (v1.97.0~v1.97.1)
+>
+> 🆕 **AnyFlow2 in MiniMax H3 Turbo (NVIDIA 4-step, local only), a 3D/2D latent upscaler choice and `tile n/N` progress for the Tiled upscaler.** For AnyFlow2, run `install_requirements` again and restart ComfyUI. (v1.97.0–v1.97.1)
+>
+> 🛠 **전체화면에서 갤러리가 노드 뒤에 열리던 문제 수정**, 이미지 스튜디오의 ⛶ 버튼을 H3와 같은 자리로. (v1.97.2·v1.97.4, 새로고침)
+>
+> 🛠 **Galleries no longer open behind a fullscreen node**; Image Studio's ⛶ button now sits where H3 has it. (v1.97.2, v1.97.4, refresh the page)
+>
+> 🛠 **로컬 GGUF 번역이 생각 과정만 쓰다 실패하던 문제 수정.** 설정 → Translation에 **Thinking** 스위치(기본 꺼짐). (v1.97.3, ComfyUI 재시작)
+>
+> 🛠 **Local GGUF translation no longer fails by writing only its reasoning.** A **Thinking** switch under Settings → Translation (off by default). (v1.97.3, restart ComfyUI)
+>
 > 🆕 **이미지 노드 8개가 "Image Studio ONE (TJ)" 하나로 통합되었습니다.** 위쪽 탭으로 Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein을 바꿔 쓰며, 모델별 설정·LLM·번역·갤러리·Reuse는 그대로입니다. 새로 생긴 것: **🖼 Gallery의 "All" 탭**(8개 모델 그림을 시간순으로 한곳에, 클릭하면 해당 모델 탭에서 열림), **➡ Send to**(모델 드롭다운 + 기능 드롭다운 + Send로 모든 모델의 모든 모드로 전송), 미리보기 아래 **크기 조절 핸들**, 노드 전용 **Node Skin**. 기존 단일 이미지 노드는 노드 목록에서 숨겨졌고(기존 워크플로는 그대로 열립니다), 목록에는 Image Studio ONE만 나옵니다. H3·LTX·MusicMaker·ITDA는 그대로입니다. (v1.87.0~v1.88.0, ComfyUI 재시작). ⚙ Settings는 `[모델 8개] LLM · Translation · OUTPUT · NODE SKIN` 탭 한 줄로 바로 열립니다.
 >
 > ![Image Studio ONE (TJ)](docs/image-studio-one.png)
