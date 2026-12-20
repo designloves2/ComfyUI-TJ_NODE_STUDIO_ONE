@@ -31,6 +31,8 @@ export function createNodeFullscreen(el, w, h, onChange) {
   // Where the element sat in the canvas DOM, so it can be put back exactly.
   let homeParent = null, homeNext = null;
 
+  // z-index 9000 / 9001: above ComfyUI, below everything the node opens on <body> (galleries 9997+, picture viewers and
+  // dialogs 10000+) - with a higher value the galleries opened behind the fullscreen node.
   function layout() {
     if (!open) return;
     const vw = window.innerWidth, vh = window.innerHeight;
@@ -48,7 +50,7 @@ export function createNodeFullscreen(el, w, h, onChange) {
     s.setProperty("max-height", "none", "important");
     s.setProperty("transform-origin", "center center", "important");
     s.setProperty("transform", `translate(-50%, -50%) scale(${scale})`, "important");
-    s.setProperty("z-index", "100001", "important");
+    s.setProperty("z-index", "9001", "important");
   }
 
   function enter() {
@@ -59,7 +61,7 @@ export function createNodeFullscreen(el, w, h, onChange) {
     backdrop = document.createElement("div");
     Object.assign(backdrop.style, {
       position: "fixed", inset: "0", background: "rgba(0,0,0,0.92)",
-      zIndex: "100000",
+      zIndex: "9000",
     });
     // The margin swallows clicks rather than acting on them: it is there to black out the
     // canvas behind, not to be a second exit.

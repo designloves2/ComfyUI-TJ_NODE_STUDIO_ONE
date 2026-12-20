@@ -366,8 +366,34 @@ app.registerExtension({
         fsBtn.title = open ? "Exit fullscreen" : "Fullscreen this node";
       };
       paintFs(false);
-      const fullscreen = createNodeFullscreen(root, UI_W, UI_H, paintFs);
+      // The button sits where H3 has it: in each model's icon row, left of "?". The tab-bar one stays only for views
+      // without that row (Asset, UPSCALE), so there is always a way out of fullscreen.
+      const rowFs = new Set();
+      const paintRow = (btn, open) => {
+        btn.style.background = open ? "#fff" : btn._tjIdle.bg;
+        btn.style.color = open ? "#000" : btn._tjIdle.fg;
+        btn.title = open ? "Exit fullscreen" : "Fullscreen this node";
+      };
+      const fullscreen = createNodeFullscreen(root, UI_W, UI_H, (open) => { paintFs(open); for (const b of rowFs) paintRow(b, open); syncFs(); });
       fsBtn.onclick = () => fullscreen.toggle();
+      function syncFs() {
+        for (const help of root.querySelectorAll("button")) {
+          if (help._tjFs || help.textContent.trim() !== "?" || !help.previousElementSibling?.title?.startsWith("Gallery")) continue;
+          help._tjFs = true;
+          const b = mk("button", "", "⛶");
+          b.type = "button";
+          b.style.cssText = help.style.cssText;
+          b._tjIdle = { bg: help.style.background, fg: help.style.color };
+          b.onclick = () => fullscreen.toggle();
+          paintRow(b, fullscreen.isOpen());
+          help.before(b); rowFs.add(b);
+        }
+        const want = [...rowFs].some((b) => b.getClientRects().length) ? "none" : "";
+        if (fsBtn.style.display !== want) fsBtn.style.display = want;
+      }
+      let fsTimer = 0;
+      new MutationObserver(() => { if (!fsTimer) fsTimer = setTimeout(() => { fsTimer = 0; syncFs(); }, 60); })
+        .observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
       node._isExitFs = () => fullscreen.exit();
       bar.append(gal, gear, fsBtn);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);

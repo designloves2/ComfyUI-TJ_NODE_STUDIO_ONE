@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.97.2
+
+- **Fix.** Galleries (and picture viewers) opened behind a node in fullscreen mode; the fullscreen node now sits below them.
+- **Image Studio ONE fullscreen button.** ⛶ is now where H3 has it, in the icon row left of "?" (the tab-bar button stays for Asset and UPSCALE).
+
 ## v1.97.1
 
 - **AnyFlow2 is local only.** With RunningHub on, the Turbo menu greys out AnyFlow2 and Generate stops with a message instead of sending a full-step render.
