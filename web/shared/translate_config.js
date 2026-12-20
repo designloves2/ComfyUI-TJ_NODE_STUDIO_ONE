@@ -10,7 +10,7 @@ import { orModelMessage } from "./or_model_guard.js";
 
 const DEFAULTS = {
   backend: "native", native_clip: "", or_model: "", llama_model: "",
-  llama_n_ctx: 16000, llama_max_tokens: 4096,
+  llama_n_ctx: 16000, llama_max_tokens: 4096, llama_thinking: false,
   custom_base: "", custom_model: "", custom_ctx: 0,
 };
 

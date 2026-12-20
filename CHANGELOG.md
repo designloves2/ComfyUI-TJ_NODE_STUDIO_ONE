@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v1.97.3
+
+- **Fix: local GGUF translation no longer loops in its reasoning.** Thinking is now turned off through the model's chat template (`enable_thinking`), which also stops the automatic reasoning text. Restart ComfyUI.
+- **Translation "Thinking" switch.** Settings → Translation, Llama GGUF backend; Off by default.
+
 ## v1.97.2
 
 - **Fix.** Galleries (and picture viewers) opened behind a node in fullscreen mode; the fullscreen node now sits below them.

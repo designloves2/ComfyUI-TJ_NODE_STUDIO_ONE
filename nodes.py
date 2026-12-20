@@ -2407,6 +2407,25 @@ import threading as _threading
 _LLM_TLS = _threading.local()      # .progress: the _LlmProgress of the route running in this worker thread, or None
 
 
+def _llama_no_think(llm):
+    """Turns thinking off for a GGUF whose chat template has an `enable_thinking` switch (Qwen, Gemma 4 ...). The core
+    enhancer's reasoning_budget=0 does nothing there: the template opens "<think>" inside the PROMPT, so the budget never
+    sees it start and the model keeps reasoning until max_tokens. Only for this throw-away instance."""
+    template = (getattr(llm, "metadata", None) or {}).get("tokenizer.chat_template") or ""
+    if "enable_thinking" not in template or llm.chat_handler is not None:
+        return
+    try:
+        from llama_cpp.llama_chat_format import Jinja2ChatFormatter
+        eos, bos = llm.token_eos(), llm.token_bos()
+        llm.chat_handler = Jinja2ChatFormatter(
+            template="{%- set enable_thinking = false %}" + template,
+            eos_token=llm._model.token_get_text(eos) if eos != -1 else "",
+            bos_token=llm._model.token_get_text(bos) if bos != -1 else "",
+            stop_token_ids=[eos]).to_chat_handler()
+    except Exception as e:
+        print(f"[TJ_STUDIO_ONE] could not turn thinking off for this GGUF: {e}")
+
+
 def _install_llama_stream_patch():
     """Makes Llama.create_chat_completion stream while a studio route has set _LLM_TLS.progress, and feed each token to it.
     The caller still gets the normal non-stream answer dict, so TJ_PromptEnhancer / TJ_ImageToPrompt (text and vision,
@@ -2421,6 +2440,8 @@ def _install_llama_stream_patch():
     original = cls.create_chat_completion
 
     def create_chat_completion(self, *args, **kwargs):
+        if getattr(_LLM_TLS, "no_think", False):
+            _llama_no_think(self)
         prog = getattr(_LLM_TLS, "progress", None)
         if prog is None or kwargs.get("stream"):
             return original(self, *args, **kwargs)
@@ -2553,6 +2574,7 @@ async def _studio_enhance_run(data):
                 _wait_prompt_worker_idle()
                 _install_llama_stream_patch()
                 _LLM_TLS.progress = data.get("_progress")
+                _LLM_TLS.no_think = bool(data.get("no_think"))
                 undo_hook = lambda: None
             else:
                 undo_hook = _hook_textgenerate_progress(data.get("_progress"))
@@ -2562,6 +2584,7 @@ async def _studio_enhance_run(data):
                 return _enhance_once(int(data.get("n_ctx", 16000)))
             finally:
                 _LLM_TLS.progress = None
+                _LLM_TLS.no_think = False
                 undo_hook()
                 if model_backend == "GGUF / llama.cpp":
                     _release_llama()
@@ -2613,7 +2636,7 @@ async def _studio_enhance_run(data):
 TRANSLATE_CONFIG_PATH = os.path.join(NODE_DIR, "config_translate.json")
 _TRANSLATE_DEFAULTS = {
     "backend": "native", "native_clip": "", "or_model": "", "llama_model": "",
-    "llama_n_ctx": 16000, "llama_max_tokens": 4096,
+    "llama_n_ctx": 16000, "llama_max_tokens": 4096, "llama_thinking": False,
     "custom_base": "", "custom_model": "", "custom_ctx": 0,
 }
 
@@ -2666,7 +2689,7 @@ async def translate_llm(request):
                 raise RuntimeError("No Llama GGUF translate model set - pick one in Settings -> Translate.")
             resp = await _studio_enhance({
                 "system_override": system, "prompt": user, "backend": "local", "gguf_model": cfg["llama_model"],
-                "n_ctx": cfg["llama_n_ctx"], "max_tokens": cfg["llama_max_tokens"], "temperature": 0.2, "purpose": "Video"})
+                "n_ctx": cfg["llama_n_ctx"], "max_tokens": cfg["llama_max_tokens"], "temperature": 0.2, "purpose": "Video", "no_think": not cfg["llama_thinking"]})
             out = json.loads(resp.body)
             if not out.get("ok"):
                 raise RuntimeError(out.get("error") or "Llama GGUF translate failed")

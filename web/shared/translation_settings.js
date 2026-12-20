@@ -61,6 +61,14 @@ export function translationSettingsPanel(theme = {}, nodeKey = "", extra = null)
   }
 
   const save = (patch) => setTranslateConfig(patch);
+  function thinkingSelect(on) {      // local GGUF only: reasoning before the answer (slow, not needed to translate)
+    const s = document.createElement("select"); css(s, fieldStyle);
+    for (const [v, txt] of [["off", "Off (answer at once)"], ["on", "On (model default)"]]) {
+      const o = document.createElement("option"); o.value = v; o.textContent = txt; o.selected = (v === "on") === on; s.appendChild(o);
+    }
+    s.addEventListener("change", () => save({ llama_thinking: s.value === "on" }));
+    return s;
+  }
   const holder = div("", { display: "flex", flexDirection: "column", gap: "8px" });
   const box = div("", { background: "rgba(255,255,255,0.03)", border: `1px solid ${T.border}`, borderRadius: "8px", padding: "10px" });
   if (nodeKey) box.appendChild(useKoCheckbox(nodeKey, { text: T.text, muted: T.muted }));
@@ -99,6 +107,7 @@ export function translationSettingsPanel(theme = {}, nodeKey = "", extra = null)
           col([label("GGUF model"), select(list, t.llama_model || list[0], v => save({ llama_model: v }))]),
           col([label("Context length (n_ctx)"), number(t.llama_n_ctx ?? 16000, v => save({ llama_n_ctx: Math.max(512, Math.round(v)) }), 512)]),
           col([label("Max output tokens"), number(t.llama_max_tokens ?? 4096, v => save({ llama_max_tokens: Math.max(256, Math.round(v)) }), 256)]),
+          col([label("Thinking"), thinkingSelect(!!t.llama_thinking)]),
         );
         control.style.display = "flex"; control.style.flexDirection = "column"; control.style.gap = "8px";
       });

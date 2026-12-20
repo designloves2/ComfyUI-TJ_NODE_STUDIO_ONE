@@ -883,6 +883,12 @@ export function createSettingsOverlay(state, ctx) {
             numberField(t.llama_n_ctx ?? 16000, v => save({ llama_n_ctx: Math.max(512, Math.round(v)) }), 512)]));
           control.appendChild(col([label("Max output tokens"),
             numberField(t.llama_max_tokens ?? 4096, v => save({ llama_max_tokens: Math.max(256, Math.round(v)) }), 256)]));
+          const think = _selEl([
+            el("option", { value: "off", text: "Off (answer at once)", ...(!t.llama_thinking ? { selected: "selected" } : {}) }),
+            el("option", { value: "on",  text: "On (model default)",   ...(t.llama_thinking ? { selected: "selected" } : {}) }),
+          ]);
+          think.addEventListener("change", () => save({ llama_thinking: think.value === "on" }));
+          control.appendChild(col([label("Thinking"), think]));
         });
       } else if (t.backend === "custom") {
         control = customLLMControls({
