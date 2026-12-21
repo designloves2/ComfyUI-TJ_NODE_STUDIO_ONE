@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.98.0
+
+- **Krea2: new EDIT tab.** Instruction edits that redraw only the changed region (pixels outside it stay the original), using the Identity Edit LoRA already set in Settings. Built on [comfyui-krea2-efficient-edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) (Apache-2.0). Send to and the galleries can target it; local only. The step counter runs 1–8 across both passes. Run `install_requirements` again (or clone that repo) and restart ComfyUI.
+
 ## v1.97.7
 
 - **Fix: the top of a node (the tab bar) could stay cut off.** The box around the node had been scrolled by a few pixels and, with no scrollbar, stayed that way. It now snaps back (Image Studio, H3, LTX, ITDA). Refresh the page.

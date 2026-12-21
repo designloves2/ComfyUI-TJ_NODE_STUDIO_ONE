@@ -192,6 +192,8 @@ REPOS=(
     # AnyFlow2 (NVIDIA, Apache-2.0) - the H3 Turbo menu's "AnyFlow2". The node lives on a branch of the AnyFlow repo
     # and goes into a folder named AnyFlow2 (see FOLDER/BRANCH below). Its LoRA .pt files are not downloaded here.
     "https://github.com/NVlabs/AnyFlow"
+    # Krea2 Efficient Edit (Apache-2.0) - the Krea2 EDIT tab; needs comfyui-krea2edit above.
+    "https://github.com/BenDLH/comfyui-krea2-efficient-edit"
 )
 
 # ComfyUI Manager names a folder after the pack's pyproject `name`, which is often not

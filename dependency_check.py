@@ -46,6 +46,7 @@ _OPTIONAL = [
     ("Nvidia_RTX_Nodes_ComfyUI",          ("nvidia_rtx_nodes_comfyui", "comfyui_nvidia_rtx_nodes")),
     ("comfyui-krea2-controlnet",          ("comfyui-krea2-controlnet",)),
     ("comfyui-krea2edit",                 ("comfyui-krea2edit",)),
+    ("comfyui-krea2-efficient-edit",      ("comfyui-krea2-efficient-edit",)),
     ("ComfyUI-NK2E",                      ("comfyui-nk2e",)),
     ("ComfyUI-Fizgig-H3-Still",           ("comfyui-fizgig-h3-still",)),
     ("ComfyUI-H3-FaceRefine",             ("comfyui-h3-facerefine",)),

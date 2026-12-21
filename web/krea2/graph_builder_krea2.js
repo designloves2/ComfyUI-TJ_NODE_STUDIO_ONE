@@ -397,6 +397,69 @@ export function buildIdentityGraph(state) {
   return g;
 }
 
+// ── EDIT (comfyui-krea2-efficient-edit) ──────────────────────────────────────
+// Same identity edit LoRA and grounded encode as IDENTITY, but one node does the sampling: the first
+// steps run on the whole picture, the rest only on the region the edit changes, pasted back into the source.
+// The node patches the model itself, so there is no Krea2EditModelPatch here.
+export function buildEditGraph(state) {
+  if (!state.editImage) throw new Error("No source image uploaded for Edit.");
+  const idLora = state.identityLora;
+  if (!idLora || idLora === "none")
+    throw new Error("No Identity Edit LoRA configured. Open ⚙ Settings → Identity Edit and pick the krea2 identity edit LoRA (one-time setup).");
+  if (!state.model)       throw new Error("No model selected. Please set a model in ⚙ Settings.");
+  if (!state.textEncoder) throw new Error("No text encoder selected. Please set one in ⚙ Settings.");
+  if (!state.vae)         throw new Error("No VAE selected. Please set one in ⚙ Settings.");
+  const instruction = (state.promptsByMode && "edit" in state.promptsByMode)
+    ? state.promptsByMode.edit : (state.prompt || "");
+  if (!instruction.trim())
+    throw new Error("Enter an edit instruction (e.g. \"recolor the coat to deep red\").");
+
+  const g = {};
+  g["K2:unet"] = unetNode(state.model);
+  g["K2:clip"] = clipNode(state.textEncoder);
+  g["K2:vae"]  = { class_type: "VAELoader", inputs: { vae_name: state.vae } };
+  g["ED:lora"] = { class_type: "LoraLoaderModelOnly", inputs: {
+    model: ["K2:unet", 0], lora_name: idLora, strength_model: state.identityLoraStrength ?? 1.0,
+  }};
+  const { graph: lg, modelOut } = withLoraChain(["ED:lora", 0], state.loras || []);
+  Object.assign(g, lg);
+
+  const width = state.editWidth || 1024, height = state.editHeight || 1024;
+  const load = (id, image) => { g[id] = { class_type: "LoadImage", inputs: { image } }; return [id, 0]; };
+  g["ED:scale"] = { class_type: "ImageScale", inputs: {
+    image: load("ED:load", state.editImage), upscale_method: "lanczos", width, height, crop: "center",
+  }};
+  const imageB = state.editImageB ? load("ED:loadB", state.editImageB) : null;
+
+  const enc = prompt => {
+    const inputs = { clip: ["K2:clip", 0], prompt, image: ["ED:scale", 0], grounding_px: state.editGroundingPx ?? 768 };
+    if (imageB) inputs.image_b = imageB;
+    return { class_type: "Krea2EditGroundedEncode", inputs };
+  };
+  g["ED:positive"] = enc(instruction);
+  g["ED:negative"] = enc("");
+
+  const inputs = {
+    model: modelOut, positive: ["ED:positive", 0], negative: ["ED:negative", 0], vae: ["K2:vae", 0],
+    image: ["ED:scale", 0],
+    seed:         state.seed ?? 0,
+    steps:        state.steps ?? 8,
+    cfg:          state.cfg ?? 1,
+    sampler_name: state.sampler   || "euler",
+    scheduler:    state.scheduler || "simple",
+    ref_boost:    state.editRefBoost ?? 4,
+    ref_boost_a:  1,
+    mode:         state.editRegionMode || "crop",
+    crop_after:   state.editCropAfter ?? 0.25,
+    max_crop:     state.editMaxCrop ?? 0.7,
+    batch_size:   1,
+  };
+  if (imageB) inputs.image_b = imageB;
+  g["ED:edit"] = { class_type: "Krea2EfficientEdit", inputs };
+  g["ED:save"] = saveNode(["ED:edit", 0], state);
+  return g;
+}
+
 // ── UPSCALE — SeedVR2 (same as Z-Image ONE STUDIO) ───────────────────────────
 export function buildUpscaleGraph(state) {
   if (!state.upscaleImage)

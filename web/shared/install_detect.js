@@ -6,7 +6,7 @@
 const SEEDVR2 = ["SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel", "SeedVR2VideoUpscaler"];
 // node key -> button label (exact text) -> node classes it needs
 const BUTTONS = {
-  krea2: { IDENTITY: ["Krea2EditModelPatch", "Krea2EditGroundedEncode"], UPSCALE: SEEDVR2, "Enhance OFF": ["TJ_EnhancedKSampler"] },
+  krea2: { IDENTITY: ["Krea2EditModelPatch", "Krea2EditGroundedEncode"], EDIT: ["Krea2EfficientEdit", "Krea2EditModelPatch", "Krea2EditGroundedEncode"], UPSCALE: SEEDVR2, "Enhance OFF": ["TJ_EnhancedKSampler"] },
   zimage: { CONTROLNET: ["AIO_Preprocessor"], "FACE REDRAW": ["FaceDetailer", "UltralyticsDetectorProvider"], UPSCALE: SEEDVR2 },
   anima: { "DEPTH CONTROL": ["DepthAnythingV2Preprocessor"], UPSCALE: SEEDVR2 },
   qwen21: { UPSCALE: SEEDVR2, Outpaint: ["ImagePadKJ"] },
@@ -22,7 +22,7 @@ const OPTIONS = [
   [/^SolAttn$/, ["SolAttnPatch"]],
 ];
 
-const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|TJ_MotionSmooth|TJ_FilmGrain|ReCaVSR|TJ_NODE_Krea2UnetLoaderGGUF)/;
+const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|TJ_MotionSmooth|TJ_FilmGrain|ReCaVSR|Krea2EfficientEdit|TJ_NODE_Krea2UnetLoaderGGUF)/;
 const missing = (names) => {
   const reg = window.LiteGraph?.registered_node_types;
   if (!reg || !Object.keys(reg).length) return [];

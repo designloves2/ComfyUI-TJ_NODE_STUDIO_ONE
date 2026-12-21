@@ -11,6 +11,7 @@ import { attachPanZoom } from "../shared/pan_zoom.js";
 
 const SEND_TARGETS = [
   { mode: "i2i",     field: "i2iImage",    label: "→ I2I"     },
+  { mode: "edit",    field: "editImage",   label: "→ Edit"    },
   
 ];
 

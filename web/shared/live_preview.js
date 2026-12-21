@@ -24,7 +24,7 @@ export async function addLivePreview(graph, nodeId) {
   const links = new Map();                                  // one preview node per distinct model link
   for (const node of Object.values(graph)) {
     const model = node?.inputs?.model;
-    if (!/Sampler|Guider/.test(node?.class_type ?? "") || !Array.isArray(model)) continue;
+    if (!/Sampler|Guider|^Krea2EfficientEdit$/.test(node?.class_type ?? "") || !Array.isArray(model)) continue;
     if (!links.has(model.join())) {
       const id = `${key}_${links.size}`;
       links.set(model.join(), id);

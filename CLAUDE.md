@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.98.0 (2026-12-21 릴리즈, `install_requirements` 다시 실행 + 재시작 필요·이 PC는 설치·재시작함)**: Krea2 **EDIT** 탭 = `comfyui-krea2-efficient-edit`의 `Krea2EfficientEdit`(`graph_builder_krea2.js` `buildEditGraph`, 패널은 `ui_identity_krea2.js`를 prefix `edit`로 재사용, 상태 키 `edit*`, ref_boost 기본 4, LoRA는 Identity Edit 설정 공용, 로컬 전용). 그 노드는 진행을 알리지 않아 `addLivePreview` 대상에 추가(두 번 샘플링을 합쳐 1~8 표시, 2차 프레임은 잘린 영역이라 화면에 안 그림). 확인: 실제 생성 2건(상의 교체, 영역 밖 화소 동일), 스텝 1/8~8/8. 못 본 것: 참조 2장, Send to·갤러리의 → Edit 클릭, whole frame 모드.
 - **v1.97.7 (2026-12-20 릴리즈, 새로고침만, 원노드 전용)**: 노드 위쪽 탭 줄이 잘리던 것 = ComfyUI 위젯 감싸는 상자(overflow hidden)가 10px 스크롤된 채 남음 → `shared/node_fullscreen.js`에서 되돌림.
 - **v1.97.6 (2026-12-20 릴리즈, 새로고침만)**: Pad 색 스펙트럼을 칩 옆 정사각형 팝업(240px, 위로 열림, 고르거나 바깥 클릭 시 닫힘)으로. 사용자 기준: 설정 창에서 선택기는 펼치지 말고 팝업.
 - **v1.97.5 (2026-12-20 릴리즈, 새로고침만)**: 이미지 모델 설정이 모델별처럼 보이던 것 — ① LLM·번역 패널이 처음 만든 때의 값을 계속 보여 줌 → 다시 보일 때 새로 그림(`llm_panel.js` `mountLLMSettingsSection`, `translation_settings.js`) ② "한글 번역 사용"이 실제로 모델별 저장 → 이미지 모델 9종 공용(`ko_setting.js`, 하나라도 꺼져 있었으면 꺼짐으로 시작). Model Format은 모델별 유지. ③ Pad 색은 번역 탭에서 제거(LLM 탭 ComfyUI Native 블록에만), 색 칩 클릭 → 스펙트럼 → 고르면 닫힘. 웹·Canvers에 전달.

@@ -162,6 +162,18 @@ export function defaultState(saved) {
     identityLora:         saved.identityLora         || "none",
     identityLoraStrength: saved.identityLoraStrength ?? 1.0,
 
+    // EDIT (comfyui-krea2-efficient-edit; uses the Identity Edit LoRA above)
+    editImage:       saved.editImage       || null,
+    editImageB:      saved.editImageB      || null,
+    editWidth:       saved.editWidth       || null,
+    editHeight:      saved.editHeight      || null,
+    editLockRatio:   saved.editLockRatio   ?? true,
+    editRefBoost:    saved.editRefBoost    ?? 4,
+    editGroundingPx: saved.editGroundingPx ?? 768,
+    editRegionMode:  saved.editRegionMode  || "crop",
+    editCropAfter:   saved.editCropAfter   ?? 0.25,
+    editMaxCrop:     saved.editMaxCrop     ?? 0.7,
+
     // UPSCALE — SeedVR2
     upscaleImage:            saved.upscaleImage            || null,
     ...vosrState(saved),

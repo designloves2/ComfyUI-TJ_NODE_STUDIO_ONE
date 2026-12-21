@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **Krea2에 EDIT 탭.** 지시문으로 고치면 바뀌는 영역만 다시 그리고 나머지 화소는 원본 그대로입니다. `install_requirements`를 다시 실행하고 ComfyUI를 재시작하세요. (v1.98.0)
+>
+> 🆕 **EDIT tab for Krea2.** An instruction edit redraws only the changed region; every other pixel stays the original. Run `install_requirements` again and restart ComfyUI. (v1.98.0)
+>
 > 🆕 **MiniMax H3 Turbo에 AnyFlow2(NVIDIA 4스텝, 로컬 전용), 잠재 업스케일러 3D/2D 선택, Tiled 업스케일의 `tile n/N` 진행 표시.** AnyFlow2는 `install_requirements`를 다시 실행하고 ComfyUI를 재시작하세요. (v1.97.0~v1.97.1)
 >
 > 🆕 **AnyFlow2 in MiniMax H3 Turbo (NVIDIA 4-step, local only), a 3D/2D latent upscaler choice and `tile n/N` progress for the Tiled upscaler.** For AnyFlow2, run `install_requirements` again and restart ComfyUI. (v1.97.0–v1.97.1)
@@ -409,6 +413,7 @@ chmod +x install_requirements.sh
 | [ComfyUI-SeedVR2](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) | SeedVR2 AI 업스케일 노드<br><sub>SeedVR2 AI upscaling node</sub>| 전체 노드 Upscale 모드<br><sub>Upscale mode for all nodes</sub>|
 | [comfyui-krea2-controlnet](https://github.com/facok/comfyui-krea2-controlnet) 🧪 | Krea2 Control LoRA (depth)<br><sub>Krea2 Control LoRA (depth)</sub>| Krea2 ControlNet Depth |
 | [comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) 🧪 | Krea2 in-context 편집<br><sub>Krea2 in-context edit</sub>| Krea2 IDENTITY |
+| [comfyui-krea2-efficient-edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) | Krea2 부분 편집<br><sub>Krea2 region edit</sub>| Krea2 EDIT |
 | [ComfyUI-NK2E](https://github.com/Nynxz/ComfyUI-NK2E) 🧪 | Krea2 NK2E in-context (canny)<br><sub>Krea2 NK2E in-context (canny)</sub>| Krea2 ControlNet Canny |
 | [ComfyUI-MiniMaxH3-FirstBlockCache](https://github.com/duckyshell/ComfyUI-MiniMaxH3-FirstBlockCache) 🧪 | 스텝 재사용 캐시<br><sub>step-reuse cache</sub>| MiniMax H3 (선택)<br><sub>optional</sub>|
 | [ComfyUI-PlagueKind-Nodes](https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes) 🧪 | H3 SLA Attention (블록-스파스)<br><sub>H3 SLA Attention (block-sparse)</sub>| MiniMax H3 (선택)<br><sub>optional</sub>|
@@ -491,6 +496,7 @@ One node with a tab per image model. Tab order: **Image Generation** Krea 2 · M
 | 노드<br><sub>Node</sub>| 기능<br><sub>Used for</sub>|
 |---|---|
 | [comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) | IDENTITY (`Krea2EditModelPatch` · `Krea2EditGroundedEncode`) |
+| [comfyui-krea2-efficient-edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) | EDIT (`Krea2EfficientEdit`) |
 | [comfyui-krea2-controlnet](https://github.com/facok/comfyui-krea2-controlnet) | ControlNet **Depth** (`Krea2ControlLoRALoader` · `…ImageEncode` · `…Apply`) |
 | [ComfyUI-NK2E](https://github.com/Nynxz/ComfyUI-NK2E) | ControlNet **Canny** (`NK2EInContextEditNode`) |
 | [comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux) | depth/canny 전처리기 (`DepthAnythingV2Preprocessor` · `CannyEdgePreprocessor`) |
@@ -1472,6 +1478,7 @@ chmod +x install_requirements.sh
 | **ComfyUI-SeedVR2**        | SeedVR2 AI 업스케일 (UPSCALE 모드)<br><sub>SeedVR2 AI (UPSCALE Mode)</sub>| 전체 노드<br><sub>All Node</sub>| [numz](https://github.com/numz) [ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) |
 | **comfyui-krea2-controlnet** 🧪 | Krea2 Control LoRA (depth)<br><sub>Krea2 Control LoRA (depth)</sub>| Krea2 · ControlNet Depth | [facok/comfyui-krea2-controlnet](https://github.com/facok/comfyui-krea2-controlnet) |
 | **comfyui-krea2edit** 🧪 | Krea2 in-context 편집<br><sub>Krea2 in-context edit</sub>| Krea2 · IDENTITY | [lbouaraba/comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) |
+| **comfyui-krea2-efficient-edit** | Krea2 부분 편집<br><sub>Krea2 region edit</sub>| Krea2 · EDIT | [BenDLH/comfyui-krea2-efficient-edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) |
 | **ComfyUI-NK2E** 🧪 | Krea2 NK2E in-context (canny)<br><sub>Krea2 NK2E in-context (canny)</sub>| Krea2 · ControlNet Canny | [Nynxz/ComfyUI-NK2E](https://github.com/Nynxz/ComfyUI-NK2E) |
 | **ComfyUI-KJNodes** 🧪 | 라이브 프리뷰 (`ModelPreviewOverrideKJ`) · SageAttention 패치<br><sub>live preview + SageAttention patch</sub>| MiniMax H3 | [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) |
 | **ComfyUI-SolAttn_triton** 🧪 | SolAttn 가속 (**기본 가속값**)<br><sub>SolAttn acceleration (default)</sub>| MiniMax H3 | [kijai/ComfyUI-SolAttn_triton](https://github.com/kijai/ComfyUI-SolAttn_triton) |
@@ -2178,6 +2185,7 @@ This package runs on the nodes and models of the people below. Thank you all. �
 - [Fannovel16/comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux) — ControlNet 전처리기 / preprocessors
 - [city96/ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) — GGUF 모델 로딩 / GGUF model loading
 - [lbouaraba/comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) — Krea2 in-context 편집 / in-context edit
+- [BenDLH/comfyui-krea2-efficient-edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) — Krea2 EDIT 탭의 부분 편집 노드 / region edit node (Apache-2.0)
 - [Nynxz/ComfyUI-NK2E](https://github.com/Nynxz/ComfyUI-NK2E) — Krea2 NK2E (canny)
 
 **MiniMax H3 · LTX 후처리 / MiniMax H3 and post-processing**

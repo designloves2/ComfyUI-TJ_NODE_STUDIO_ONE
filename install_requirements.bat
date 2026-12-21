@@ -196,7 +196,10 @@ set REPOS[32]=https://github.com/NVlabs/AnyFlow
 set "DIR[32]=AnyFlow2"
 set "BRANCH[32]=anyflow2-comfyui"
 
-set COUNT=33
+rem Krea2 Efficient Edit (Apache-2.0) - the Krea2 EDIT tab; needs comfyui-krea2edit above.
+set REPOS[33]=https://github.com/BenDLH/comfyui-krea2-efficient-edit
+
+set COUNT=34
 set /a LAST=COUNT-1
 
 :: ComfyUI Manager names a folder after the pack's pyproject "name", not the repo name.

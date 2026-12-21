@@ -23,7 +23,7 @@ import { attachLLMPanel } from "./shared/llm_panel.js";
 import { createGalleryOverlay }                                                 from "./krea2/ui_gallery_krea2.js";
 import { mountT2ILeft }                                                         from "./krea2/ui_t2i_krea2.js";
 import { mountI2ILeft }                                                         from "./krea2/ui_i2i_krea2.js";
-import { mountIdentityLeft }                                                    from "./krea2/ui_identity_krea2.js";
+import { mountIdentityLeft, mountEditLeft }                                                 from "./krea2/ui_identity_krea2.js";
 import { mountUpscaleLeft }                                                     from "./krea2/ui_upscale_krea2.js";
 import { attachNodeState, restoreNodeState } from "./shared/node_state.js";
 import { attachPanZoom, createCompareView } from "./shared/pan_zoom.js";
@@ -54,19 +54,24 @@ const MODES = [
   { key: "t2i",      label: "T2I",      enabled: true },
   { key: "i2i",      label: "I2I",      enabled: true },
   { key: "identity", label: "IDENTITY", enabled: true },
+  { key: "edit",     label: "EDIT",     enabled: true },
 ];
 
 // T2I → 모든 모드, 나머지 → T2I·현재모드 제외한 전체
 const SEND_TO = {
   t2i:      [{ mode:"i2i",      label:"→ I2I",      field:"i2iImage"      },
              { mode:"identity", label:"→ Identity", field:"identityImage" },
-             ],
+             { mode:"edit",     label:"→ Edit",     field:"editImage"     }],
   i2i:      [{ mode:"identity", label:"→ Identity", field:"identityImage" },
-             ],
+             { mode:"edit",     label:"→ Edit",     field:"editImage"     }],
   identity: [{ mode:"i2i",      label:"→ I2I",      field:"i2iImage"      },
-             ],
-  upscale:  [{ mode:"i2i",      label:"→ I2I",      field:"i2iImage"      },
+             { mode:"edit",     label:"→ Edit",     field:"editImage"     }],
+  edit:     [{ mode:"edit",     label:"→ Edit",     field:"editImage"     },
+             { mode:"i2i",      label:"→ I2I",      field:"i2iImage"      },
              { mode:"identity", label:"→ Identity", field:"identityImage" }],
+  upscale:  [{ mode:"i2i",      label:"→ I2I",      field:"i2iImage"      },
+             { mode:"identity", label:"→ Identity", field:"identityImage" },
+             { mode:"edit",     label:"→ Edit",     field:"editImage"     }],
 };
 
 // ── Compare view (Klein 동일) ──────────────────────────────────────────────────
@@ -259,13 +264,20 @@ app.registerExtension({
       resetPreview();
 
       // live sampling frames (ModelPreviewOverrideKJ) paint over the box until the final image replaces them
+      // EDIT samples twice (whole picture, then the edited box); count both as one run
+      let live = { step: 0, total: 0, done: 0 };
       const stopLive = listenLivePreview(self, (url, step, total) => {
         if (!running) return;   // Image Studio ONE: all models share the node id, so only the generating one paints
         // a compare view left from the last run would sit beside the new frames and squeeze them to one side
         previewBox.querySelectorAll("[data-tj-compare]").forEach(e => e.remove());
         if (finalImg.parentNode !== previewBox) previewBox.appendChild(finalImg);
         placeholder.style.display = "none"; loadingOv.style.display = "none";
-        if (step && total) showStepBar(previewBox, step, total);
+        if (state.mode === "edit" && step && total) {
+          if (step <= live.step) live.done += live.total;
+          live.step = step; live.total = total;
+          showStepBar(previewBox, live.done + step, Math.max(state.steps || 8, live.done + total));
+          if (live.done) { finalImg.style.display = "block"; return; }   // second pass frames are only the box: keep the whole picture
+        } else if (step && total) showStepBar(previewBox, step, total);
         finalImg.src = url; finalImg.style.display = "block";
       });
       const origOnRemoved = nodeType.prototype.onRemoved;
@@ -345,9 +357,9 @@ app.registerExtension({
       const imgBil=createImagePromptBilingual({state,getModePrompt,setModePrompt,persist,onError:m=>alert(m)});
       // Camera Control: i2i / identity work from an input image; upscale has no prompt
       const cameraCtl = createCameraControl(state,{persist,
-        getReference:()=>state.mode==="i2i"||state.mode==="identity",
-        usesSuffix:()=>state.mode!=="identity",
-        getImageURL:()=>{const f=state.mode==="i2i"?state.i2iImage:state.identityImage;return f?`/view?filename=${encodeURIComponent(f)}&type=input`:"";},
+        getReference:()=>["i2i","identity","edit"].includes(state.mode),
+        usesSuffix:()=>!["identity","edit"].includes(state.mode),
+        getImageURL:()=>{const f=state[state.mode==="i2i"?"i2iImage":state.mode==="edit"?"editImage":"identityImage"];return f?`/view?filename=${encodeURIComponent(f)}&type=input`:"";},
         getPrompt:()=>state.promptsByMode?.[state.mode]||"",
         visible:()=>state.mode!=="upscale"});
       const llmApi = attachLLMPanel({camera:cameraCtl,bilingual:imgBil.panel,promptExpandEl,pxTA,getModePrompt,setModePrompt,state,persist,updateCount,getPromptTA:()=>promptTA,openSettings:()=>settingsOv?.showTab("LLM"),defaultModelFormat:"KREA2 (Prompt Enhance)"});
@@ -430,6 +442,7 @@ app.registerExtension({
           case "t2i":     modeHandle=mountT2ILeft(leftPanel,state,ctx);     break;
           case "i2i":      modeHandle=mountI2ILeft(leftPanel,state,ctx);      break;
           case "identity": modeHandle=mountIdentityLeft(leftPanel,state,ctx); break;
+          case "edit":     modeHandle=mountEditLeft(leftPanel,state,ctx);     break;
           case "upscale":  modeHandle=mountUpscaleLeft(leftPanel,state,ctx);  break;
         }
         leftPanel.prepend(cameraCtl.panel);
@@ -446,6 +459,7 @@ app.registerExtension({
         const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         if(running||!modeHandle)return;
         running=true; genBtn.disabled=true; genBtn.textContent="⏳ Queuing…";
+        live = { step: 0, total: 0, done: 0 };
         previewBox.appendChild(loadingOv); loadingOv.style.display="flex";
 
         if(state.seedMode==="randomize")  {state.seed=randomSeed();seedInput.value=state.seed;}

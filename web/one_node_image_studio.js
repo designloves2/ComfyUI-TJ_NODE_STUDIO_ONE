@@ -44,7 +44,7 @@ const UP = { key: "upscale", label: "Upscale" };      // the UPSCALE tab: not a 
 // Send to: the picture modes of each model that take an input image (mode, state field; sub = Inpaint/Outpaint switch)
 const T = (mode, label, field, sub) => ({ mode, label, field, sub });
 const SEND_TARGETS = {
-  krea2:    [T("i2i", "I2I", "i2iImage"), T("identity", "Identity", "identityImage")],
+  krea2:    [T("i2i", "I2I", "i2iImage"), T("identity", "Identity", "identityImage"), T("edit", "Edit", "editImage")],
   moss:     [T("i2i", "I2I", "i2iImage"), T("edit", "Edit", "editImage"), T("inpaint", "Inpaint", "inpaintImage")],
   zimage:   [T("i2i", "I2I", "i2iImage"), T("inpaint", "Inpaint", "inpaintImage"), T("rebg", "RE-BG", "rebgImage"), T("controlnet", "ControlNet", "controlnetImage"), T("face_redraw", "Face Redraw", "faceImage")],
   anima:    [T("inpaint", "Inpainting", "inpaintImage"), T("anycontrol", "Any Control", "anyControlImage"), T("depthcontrol", "Depth Control", "depthControlImage")],
