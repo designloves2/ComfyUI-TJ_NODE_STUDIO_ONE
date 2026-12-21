@@ -2,6 +2,10 @@
 
 ---
 
+## v1.98.4
+
+- **Krea2 EDIT and IDENTITY panel notes are in English.** Refresh only.
+
 ## v1.98.3
 
 - **Krea2 EDIT has its own input layout.** It reused the Identity Edit panel, labels included. The source image is now one large card, the second image is a smaller "Reference image (optional)" below it, and the compositing note and Swap button are gone. Refresh only.

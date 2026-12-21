@@ -70,15 +70,15 @@ export function mountIdentityLeft(leftEl, state, ctx, p = "identity") {
   wrap.appendChild(panel(isEdit ? [
     srcEl,
     sizeEl,
-    el("div", { html: "PROMPT에 <b>지시문</b>을 쓰면 그 부분만 바뀌고 나머지는 원본 그대로입니다.<br>예: \"recolor the coat to deep red\", \"add glasses\".", style: { fontSize: "10px", color: C.muted, lineHeight: "1.55" } }),
+    el("div", { html: "Write PROMPT as an <b>instruction</b>: only that part changes, the rest stays as the source.<br>e.g. \"recolor the coat to deep red\", \"add glasses\".", style: { fontSize: "10px", color: C.muted, lineHeight: "1.55" } }),
     label("Reference image (optional)"),
     refEl,
-    el("div", { text: "원본에 넣을 인물·대상이 있을 때만 사용합니다.", style: { fontSize: "10px", color: C.muted } }),
+    el("div", { text: "Only needed to place a person or object from another image into the source.", style: { fontSize: "10px", color: C.muted } }),
   ] : [
     el("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" } }, [srcEl, refEl]),
     el("div", { style: { display: "flex", justifyContent: "center" } }, [swapBtn]),
     sizeEl,
-    el("div", { html: "PROMPT에 <b>지시문</b>으로 편집 → 예: \"recolor the car to matte black\", \"make him wear a suit\".<br>2장 사용 시 순서: <b>① 장면(scene)</b>, <b>② 인물/얼굴(subject)</b>. 사람을 장면에 합성합니다.", style: { fontSize: "10px", color: C.muted, lineHeight: "1.55" } }),
+    el("div", { html: "Write PROMPT as an <b>instruction</b> → e.g. \"recolor the car to matte black\", \"make him wear a suit\".<br>With 2 images, order: <b>① scene</b>, <b>② person/face (subject)</b>. The person is composited into the scene.", style: { fontSize: "10px", color: C.muted, lineHeight: "1.55" } }),
   ]));
 
   // Identity / grounding controls

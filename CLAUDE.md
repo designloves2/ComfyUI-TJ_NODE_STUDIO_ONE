@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.98.4 (2026-12-21 릴리즈, 새로고침만)**: Krea2 EDIT·IDENTITY 패널 안내문을 영어로(사용자 지시: UI 글은 한글 말고 영어). 웹에도 같은 문구 지시.
 - **v1.98.3 (2026-12-21 릴리즈, 새로고침만)**: Krea2 EDIT 왼쪽 패널을 Identity와 분리 — 원본 큰 칸(260) + "Reference image (optional)"(150), Swap·합성 안내 제거, 부분 수정 안내(`ui_identity_krea2.js`). 화면 확인. 웹에 같은 패널(슬라이더 포함) 지시. Canvers는 지시 전.
 - **v1.98.2 (2026-12-21 릴리즈, 새로고침만)**: Krea2 탭 순서 T2I·I2I·EDIT·IDENTITY(사용자 지시), README·manual에 EDIT 설명과 감사글(BenDLH, Conrad Locke). 설치 스크립트는 v1.98.0에 이미 포함. 웹·Canvers에 전달(커밋·릴리즈는 지시 전).
 - **v1.98.1 (2026-12-21 릴리즈, 새로고침만)**: Krea2 EDIT 프리뷰가 2스텝 뒤 단색이던 것 수정 — KJ 프리뷰가 패스마다 step 0에 빈 프레임(1차 노이즈, 2차 단색)을 보냄 → edit 모드는 step 0을 그리지 않음. 프레임 캡처로 확인. 2차 패스(3~8스텝)는 1차 전체 그림을 유지하고 막대만 진행.
