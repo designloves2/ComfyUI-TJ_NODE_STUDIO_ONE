@@ -5,7 +5,7 @@ import { setThumb, wireCacheButton } from "../shared/gallery_thumb.js";
 import { wireGalleryTools } from "../shared/gallery_tools.js";
 import { getGallery, updateImageMeta, deleteImage, openImageFolder, loadMeta, saveMeta as __saveMeta, copyOutputToInput } from "./api_anima.js";
 import { attachSensitiveToggle, mediaKey, isBlurred, isSensitive, setSensitive, wireRevealButton } from "../shared/ui_sensitive_media.js";
-import { mountGalleryLayout } from "../shared/gallery_layout.js";
+import { mountGalleryLayout, scrollKeeper } from "../shared/gallery_layout.js";
 import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 
@@ -56,7 +56,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
       await deleteImage(img.filename, img.subfolder || "");
     }
     setSelectMode(false);
-    reset();
+    reload();
   }, "danger");
   bulkDeleteBtn.style.display = "none";
 
@@ -118,7 +118,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   wireCacheButton(cacheBtn, () => ({ root: "output", subfolder: SUBFOLDER, recursive: true }));
   topRow.appendChild(cacheBtn);
   const toolsBtn = btn("🧹 Tools", () => {});
-  wireGalleryTools(toolsBtn, () => ({ nodeKey: "anima", folder: SUBFOLDER, onChanged: () => reset() }));
+  wireGalleryTools(toolsBtn, () => ({ nodeKey: "anima", folder: SUBFOLDER, onChanged: () => reload() }));
   topRow.appendChild(toolsBtn);
   const revealBtn = btn("👁 Show", () => {});
   wireRevealButton(revealBtn);
@@ -212,7 +212,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     const deleteB = btn("🗑 Delete", async () => {
       if (!confirm("Delete this image?")) return;
       await deleteImage(img.filename, img.subfolder || "");
-      closeViewer(); reset();
+      closeViewer(); reload();
     }, "danger");
     const reuseB = btn("♻ Reuse", async () => {
       reuseB.textContent = "Loading…"; reuseB.disabled = true;
@@ -297,7 +297,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     del.addEventListener("click", async e => {
       e.stopPropagation();
       if (!confirm("Delete?")) return;
-      await deleteImage(img.filename, img.subfolder || ""); reset();
+      await deleteImage(img.filename, img.subfolder || ""); reload();
     });
     del.style.display = selectMode ? "none" : "";
 
@@ -347,6 +347,15 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     finally { loading = false; moreBtn.textContent = "Load more"; }
   }
 
+  // After a delete or move: load back as many pictures as were shown, and stay at the same place.
+  async function reload() {
+    const want = loadedImages.length, restore = scrollKeeper(grid);
+    clear(grid); offset = 0; total = 0; loadedImages = []; cellRefs = [];
+    do { const before = loadedImages.length; await loadMore(); if (loadedImages.length === before) break; }
+    while (loadedImages.length < want && loadedImages.length < total);
+    restore();
+  }
+
   function reset() { clear(grid); offset = 0; loadedImages = []; cellRefs = []; loadMore(); }
 
   mountGalleryLayout(grid, topRow, { colMin: 110, before: refreshBtn, like: refreshBtn });
@@ -356,7 +365,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     tools: [galleryTool],
     getSub: rootSub,
     onSelect: (t, path) => { activeSub = path && path !== rootSub() ? path : ""; reset(); },
-    onChanged: () => reset(),
+    onChanged: () => reload(),
     onToast: (m) => { statusEl.textContent = m; },
   });
   const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });
@@ -368,7 +377,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   const grainApply = btn("Apply", () => {
     const sel = cellRefs.filter(r => selected.has(r.key)).map(r => r.img);
     if (!sel.length) return;
-    openGrainDialog(sel, () => { grainOn = false; setSelectMode(false); syncGrain(); try { reset(); } catch {} }, { load: (i) => loadMeta(i.filename, i.subfolder || ""), save: (o, m) => __saveMeta(o.filename, o.subfolder || "", m) });
+    openGrainDialog(sel, () => { grainOn = false; setSelectMode(false); syncGrain(); try { reload(); } catch {} }, { load: (i) => loadMeta(i.filename, i.subfolder || ""), save: (o, m) => __saveMeta(o.filename, o.subfolder || "", m) });
   });
   var grainOn = false;
   function syncGrain() {

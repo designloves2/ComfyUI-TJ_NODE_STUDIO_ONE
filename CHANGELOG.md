@@ -2,6 +2,10 @@
 
 ---
 
+## v1.98.5
+
+- **Galleries keep your place after a delete or move.** They went back to the first page, so Load more had to be pressed again. The image galleries now load back the same number of pictures and stay at the same scroll position; the H3, LTX and Vertex galleries also keep the scroll position. Refresh only.
+
 ## v1.98.4
 
 - **Krea2 EDIT and IDENTITY panel notes are in English.** Refresh only.

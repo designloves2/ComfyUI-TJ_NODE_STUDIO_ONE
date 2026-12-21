@@ -20,7 +20,7 @@ import { listImages, revealOutputFolder, deleteImage, copyOutputToInput, discard
          saveMeta, queuePrompt } from "./api_minimax.js";
 import { buildImageUpscaleGraph } from "./graph_builder_minimax.js";
 import { mediaKey, isBlurred, attachSensitiveToggle, makeSensitiveControl, wireRevealButton } from "../shared/ui_sensitive_media.js";
-import { mountGalleryLayout, keepScroll } from "../shared/gallery_layout.js";
+import { mountGalleryLayout, keepScroll, scrollKeeper } from "../shared/gallery_layout.js";
 import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 import { openGrainDialog } from "../shared/film_grain.js";
@@ -155,7 +155,7 @@ export function createImageGalleryOverlay(state, ctx) {
       if (!d.ok) throw new Error(d.error || "delete failed");
       deleteConfirmOv.style.display = "none";
       pendingDelete = null;
-      await refresh();
+      await reload();
     } catch (e) {
       ctx.showPopup?.(`Delete failed: ${e.message || e}`, true);
     } finally {
@@ -202,7 +202,7 @@ export function createImageGalleryOverlay(state, ctx) {
     const targets = filtered.filter(v => selected.has(mediaKey(v.filename, v.subfolder || "")));
     for (const v of targets) await deleteImage(v.filename, v.subfolder || "").catch(() => {});
     setSelectMode(false);
-    await refresh();
+    await reload();
   });
 
   const filterSel = el("select", { style: {
@@ -275,7 +275,7 @@ export function createImageGalleryOverlay(state, ctx) {
   const revealBtn = button("👁 Show", () => {});
   wireRevealButton(revealBtn);
   const toolsBtn = button("🧹 Tools", () => {});
-  wireGalleryTools(toolsBtn, () => ({ nodeKey: "minimax_h3", folder: imgFolder(state), onChanged: () => refresh() }));
+  wireGalleryTools(toolsBtn, () => ({ nodeKey: "minimax_h3", folder: imgFolder(state), onChanged: () => reload() }));
   hdr.append(bulkDeleteBtn, moveBtn, selectBtn, filterSel, postBtn, cacheBtn, toolsBtn, revealBtn, refreshBtn, folderBtn, button("Close", () => hide(), "danger"));
 
   const barStyle = {
@@ -352,7 +352,7 @@ export function createImageGalleryOverlay(state, ctx) {
       postProgText.textContent = "✓ Done.";
       ctx.showPopup?.("Finished — the new file is at the top of the gallery.", false);
       postPick = null;
-      await refresh();
+      await reload();
     } catch (e) {
       postProgText.textContent = `✕ ${e?.message || e}`;
       ctx.showPopup?.(`Failed: ${e?.message || e}`, true);
@@ -727,6 +727,13 @@ export function createImageGalleryOverlay(state, ctx) {
 
   // A refresh (or a delete) re-fetches at least as many images as were showing, so the
   // grid does not snap back to the first page.
+  // After a delete or move: same number of items (refresh keeps it) and the same scroll position.
+  async function reload() {
+    const restore = scrollKeeper(grid);
+    await refresh();
+    restore();
+  }
+
   async function refresh() {
     try {
       const d = await fetchFirst(fetchImagePage, "images", Math.max(galleryPageSize(state), images.length));
@@ -767,7 +774,7 @@ export function createImageGalleryOverlay(state, ctx) {
     tools: [galleryTool],
     getSub: () => imgFolder(state),
     onSelect: (t, path) => { activeSub = path && path !== imgFolder(state) ? path : ""; galleryScope = ""; syncTabs(); refresh(); },
-    onChanged: () => refresh(),
+    onChanged: () => reload(),
     onToast: (m) => { countTag.textContent = m; },
   });
   const main = el("div", { style: { flex: "1", minWidth: "0", minHeight: "0", display: "flex", flexDirection: "column", gap: "8px" } });

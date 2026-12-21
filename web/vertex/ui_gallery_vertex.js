@@ -9,7 +9,7 @@ import { galleryPageSize, fetchFirst, mergeUnique, loadMoreButton } from "../sha
 import { wireGalleryTools } from "../shared/gallery_tools.js";
 import { listImages, revealOutputFolder, deleteImage, copyOutputToInput } from "./api_vertex.js";
 import { mediaKey, isBlurred, attachSensitiveToggle, makeSensitiveControl, wireRevealButton } from "../shared/ui_sensitive_media.js";
-import { mountGalleryLayout } from "../shared/gallery_layout.js";
+import { mountGalleryLayout, scrollKeeper } from "../shared/gallery_layout.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 
 // Named aspect ratios a real render is actually likely to land on — same table the video
@@ -140,7 +140,7 @@ export function createImageGalleryOverlay(state, ctx) {
       if (!d.ok) throw new Error(d.error || "delete failed");
       deleteConfirmOv.style.display = "none";
       pendingDelete = null;
-      await refresh();
+      await reload();
     } catch (e) {
       ctx.showPopup?.(`Delete failed: ${e.message || e}`, true);
     } finally {
@@ -188,7 +188,7 @@ export function createImageGalleryOverlay(state, ctx) {
     const targets = filtered.filter(v => selected.has(mediaKey(v.filename, v.subfolder || "")));
     for (const v of targets) await deleteImage(v.filename, v.subfolder || "").catch(() => {});
     setSelectMode(false);
-    await refresh();
+    await reload();
   });
 
   const filterSel = el("select", { style: {
@@ -233,7 +233,7 @@ export function createImageGalleryOverlay(state, ctx) {
   const revealBtn = button("👁 Show", () => {});
   wireRevealButton(revealBtn);
   const toolsBtn = button("🧹 Tools", () => {});
-  wireGalleryTools(toolsBtn, () => ({ nodeKey: "vertex", folder: imgFolder(state), onChanged: () => refresh() }));
+  wireGalleryTools(toolsBtn, () => ({ nodeKey: "vertex", folder: imgFolder(state), onChanged: () => reload() }));
   hdr.append(bulkDeleteBtn, selectBtn, filterSel, cacheBtn, toolsBtn, revealBtn, refreshBtn, folderBtn, button("Close", () => hide(), "danger"));
 
   // ── grid ─────────────────────────────────────────────────────────────────────────
@@ -573,6 +573,13 @@ export function createImageGalleryOverlay(state, ctx) {
 
   // A refresh (or a delete) re-fetches at least as many images as were showing, so the
   // grid does not snap back to the first page.
+  // After a delete or move: same number of items (refresh keeps it) and the same scroll position.
+  async function reload() {
+    const restore = scrollKeeper(grid);
+    await refresh();
+    restore();
+  }
+
   async function refresh() {
     try {
       const d = await fetchFirst(fetchImagePage, "images", Math.max(galleryPageSize(state), images.length));

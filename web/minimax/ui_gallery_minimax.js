@@ -110,7 +110,7 @@ function fmtWhen(mtime) {
 }
 
 import { createGallerySidebar, DRAG_TYPE } from "../shared/gallery_sidebar.js";
-import { mountGalleryLayout, keepScroll } from "../shared/gallery_layout.js";
+import { mountGalleryLayout, keepScroll, scrollKeeper } from "../shared/gallery_layout.js";
 
 export function createGalleryOverlay(state, ctx) {
   const ov = el("div", { style: {
@@ -211,7 +211,7 @@ export function createGalleryOverlay(state, ctx) {
       if (!d.ok) throw new Error(d.error || "delete failed");
       deleteConfirmOv.style.display = "none";
       pendingDelete = null;
-      await refresh();
+      await reload();
     } catch (e) {
       ctx.showPopup?.(`Delete failed: ${e.message || e}`, true);
     } finally {
@@ -339,7 +339,7 @@ export function createGalleryOverlay(state, ctx) {
   const revealBtn = button("👁 Show", () => {});
   wireRevealButton(revealBtn);
   const toolsBtn = button("🧹 Tools", () => {});
-  wireGalleryTools(toolsBtn, () => ({ nodeKey: "minimax_h3", folder: state.saveSubfolder || SUBFOLDER, onChanged: () => refresh() }));
+  wireGalleryTools(toolsBtn, () => ({ nodeKey: "minimax_h3", folder: state.saveSubfolder || SUBFOLDER, onChanged: () => reload() }));
   const moveBtn = button("📂 Move to…", async () => {
     const files = videos.filter(v => moveSel.has(vKey(v))).map(v => ({ filename: v.filename, subfolder: v.subfolder || "" }));
     if (!files.length) return;
@@ -996,7 +996,7 @@ export function createGalleryOverlay(state, ctx) {
       ctx.clearGalleryJob?.();
       postRunning = false;
       refreshPostBars();
-      await refresh();
+      await reload();
     }
   }
 
@@ -1117,7 +1117,7 @@ export function createGalleryOverlay(state, ctx) {
       ctx.clearGalleryJob?.();
       ctx.showPopup?.(`${label} finished — the new file is at the top of the gallery.`, false);
       postPick = null;
-      await refresh();
+      await reload();
     } catch (e) {
       const msg = e?.message || String(e);
       prog.idle(`✕ ${msg}`);
@@ -1310,7 +1310,7 @@ export function createGalleryOverlay(state, ctx) {
       ctx.showPopup?.(`Stitched ${picked.length} clips → ${out.filename}`, false);
       stitchOrder = [];
       oneTakeUserSet = false;
-      await refresh();
+      await reload();
     } catch (e) {
       ctx.showPopup?.(`Stitch failed: ${e.message || e}`, true);
       refreshStitchBar();
@@ -1333,7 +1333,7 @@ export function createGalleryOverlay(state, ctx) {
     tools: [galleryTool],
     getSub: () => state.saveSubfolder || SUBFOLDER,
     onSelect: (t, path) => { activeSub = path && path !== (state.saveSubfolder || SUBFOLDER) ? path : ""; refresh(); },
-    onChanged: () => refresh(),
+    onChanged: () => reload(),
     onToast: (m) => { countTag.textContent = m; },
   });
   function openTree() {
@@ -1762,6 +1762,13 @@ export function createGalleryOverlay(state, ctx) {
 
   // A refresh (or a delete) re-fetches at least as many clips as were showing, so the
   // grid does not snap back to the first page.
+  // After a delete or move: same number of items (refresh keeps it) and the same scroll position.
+  async function reload() {
+    const restore = scrollKeeper(grid);
+    await refresh();
+    restore();
+  }
+
   async function refresh() {
     refreshUpModels();
     countTag.textContent = "loading…";

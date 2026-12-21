@@ -46,9 +46,16 @@ function scrollerOf(node) {
  * Gives up as soon as the user scrolls, or after 3 seconds.
  */
 export function keepScroll(node, fn) {
+  const restore = scrollKeeper(node);
+  fn();
+  restore();
+}
+
+/** Remembers where the reader is now; the returned function puts them back (for rebuilds that are async). */
+export function scrollKeeper(node) {
   const sc = scrollerOf(node);
   const top = sc ? sc.scrollTop : 0;
-  fn();
+  return () => {
   if (!sc || !top) return;
   let done = false;
   const stop = () => { done = true; for (const e of ["wheel", "pointerdown", "touchstart", "keydown"]) sc.removeEventListener(e, stop); };
@@ -60,6 +67,7 @@ export function keepScroll(node, fn) {
     if (performance.now() < until && Math.abs(sc.scrollTop - top) > 1) setTimeout(step, 50); else if (performance.now() < until) setTimeout(step, 200); else stop();
   };
   step();
+  };
 }
 
 /**
