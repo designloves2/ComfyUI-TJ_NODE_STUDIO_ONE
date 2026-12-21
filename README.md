@@ -469,6 +469,7 @@ One node with a tab per image model. Tab order: **Image Generation** Krea 2 · M
 |---|---|
 | **T2I** | 텍스트로 이미지 생성 (+ ControlNet depth/canny 🧪)<br><sub>generate an image from text (+ ControlNet depth/canny 🧪)</sub>|
 | **I2I** | 소스 이미지 기반 변형 생성 (+ ControlNet depth/canny 🧪)<br><sub>source image-based transformation (+ ControlNet depth/canny 🧪)</sub>|
+| **EDIT** | 지시문으로 바뀌는 영역만 다시 그림, 나머지는 원본 유지 (로컬 전용)<br><sub>instruction edit that redraws only the changed region (local only)</sub>|
 | **IDENTITY** 🧪 | 지시문 기반 인물 정체성/외형 편집<br><sub>instruction-based identity / appearance editing</sub>|
 | **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>|
 
@@ -505,7 +506,7 @@ One node with a tab per image model. Tab order: **Image Generation** Krea 2 · M
 
 | 기능<br><sub>Feature</sub>| 파일<br><sub>File</sub>| 다운로드<br><sub>Download</sub>|
 |---|---|---|
-| IDENTITY | `krea2_identity_edit_v1_2.safetensors` | [conradlocke/krea2-identity-edit](https://huggingface.co/conradlocke/krea2-identity-edit) |
+| IDENTITY · EDIT | `krea2_identity_edit_v1_2.safetensors` | [conradlocke/krea2-identity-edit](https://huggingface.co/conradlocke/krea2-identity-edit) |
 | Depth ControlNet | depth control LoRA (예: `depth-control-lora.safetensors`) | [Patil/Krea-2-depth-controlnet](https://huggingface.co/Patil/Krea-2-depth-controlnet) |
 | Canny ControlNet | NK2E canny LoRA (예: `NK2E-canny-v0.1.safetensors`) | [nynxz/NK2E](https://huggingface.co/nynxz/NK2E) |
 
@@ -2185,7 +2186,7 @@ This package runs on the nodes and models of the people below. Thank you all. �
 - [Fannovel16/comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux) — ControlNet 전처리기 / preprocessors
 - [city96/ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) — GGUF 모델 로딩 / GGUF model loading
 - [lbouaraba/comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) — Krea2 in-context 편집 / in-context edit
-- [BenDLH/comfyui-krea2-efficient-edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) — Krea2 EDIT 탭의 부분 편집 노드 / region edit node (Apache-2.0)
+- [BenDLH/comfyui-krea2-efficient-edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) — Krea2 EDIT 탭의 부분 편집 노드 / region edit node (Apache-2.0). 감사합니다, **BenDLH**. 이 노드의 바탕인 comfyui-krea2edit 와 Identity Edit LoRA를 만든 **Conrad Locke** 님께도 감사드립니다. / Thanks to **BenDLH**, and to **Conrad Locke** for comfyui-krea2edit and the Identity Edit LoRA it builds on.
 - [Nynxz/ComfyUI-NK2E](https://github.com/Nynxz/ComfyUI-NK2E) — Krea2 NK2E (canny)
 
 **MiniMax H3 · LTX 후처리 / MiniMax H3 and post-processing**

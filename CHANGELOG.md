@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.98.2
+
+- **Krea2 tab order:** T2I · I2I · EDIT · IDENTITY. Manual and README now describe the EDIT tab and credit its authors. Refresh the page.
+
 ## v1.98.1
 
 - **Fix (Krea2 EDIT): the preview turned into one flat colour after the second step.** The empty first frame of each pass is no longer painted. Refresh the page.

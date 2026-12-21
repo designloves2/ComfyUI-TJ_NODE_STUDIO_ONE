@@ -53,8 +53,8 @@ const NODE_MH     = OUTER_H;
 const MODES = [
   { key: "t2i",      label: "T2I",      enabled: true },
   { key: "i2i",      label: "I2I",      enabled: true },
-  { key: "identity", label: "IDENTITY", enabled: true },
   { key: "edit",     label: "EDIT",     enabled: true },
+  { key: "identity", label: "IDENTITY", enabled: true },
 ];
 
 // T2I → 모든 모드, 나머지 → T2I·현재모드 제외한 전체

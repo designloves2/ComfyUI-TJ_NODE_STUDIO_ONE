@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.98.2 (2026-12-21 릴리즈, 새로고침만)**: Krea2 탭 순서 T2I·I2I·EDIT·IDENTITY(사용자 지시), README·manual에 EDIT 설명과 감사글(BenDLH, Conrad Locke). 설치 스크립트는 v1.98.0에 이미 포함. 웹·Canvers에 전달(커밋·릴리즈는 지시 전).
 - **v1.98.1 (2026-12-21 릴리즈, 새로고침만)**: Krea2 EDIT 프리뷰가 2스텝 뒤 단색이던 것 수정 — KJ 프리뷰가 패스마다 step 0에 빈 프레임(1차 노이즈, 2차 단색)을 보냄 → edit 모드는 step 0을 그리지 않음. 프레임 캡처로 확인. 2차 패스(3~8스텝)는 1차 전체 그림을 유지하고 막대만 진행.
 - **v1.98.0 (2026-12-21 릴리즈, `install_requirements` 다시 실행 + 재시작 필요·이 PC는 설치·재시작함)**: Krea2 **EDIT** 탭 = `comfyui-krea2-efficient-edit`의 `Krea2EfficientEdit`(`graph_builder_krea2.js` `buildEditGraph`, 패널은 `ui_identity_krea2.js`를 prefix `edit`로 재사용, 상태 키 `edit*`, ref_boost 기본 4, LoRA는 Identity Edit 설정 공용, 로컬 전용). 그 노드는 진행을 알리지 않아 `addLivePreview` 대상에 추가(두 번 샘플링을 합쳐 1~8 표시, 2차 프레임은 잘린 영역이라 화면에 안 그림). 확인: 실제 생성 2건(상의 교체, 영역 밖 화소 동일), 스텝 1/8~8/8. 못 본 것: 참조 2장, Send to·갤러리의 → Edit 클릭, whole frame 모드.
 - **v1.97.7 (2026-12-20 릴리즈, 새로고침만, 원노드 전용)**: 노드 위쪽 탭 줄이 잘리던 것 = ComfyUI 위젯 감싸는 상자(overflow hidden)가 10px 스크롤된 채 남음 → `shared/node_fullscreen.js`에서 되돌림.
