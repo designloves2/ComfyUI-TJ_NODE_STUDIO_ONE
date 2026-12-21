@@ -36,23 +36,23 @@ export function mountIdentityLeft(leftEl, state, ctx, p = "identity") {
 
   const { wIn, hIn, setAspect, el: sizeEl } = makeSizeFields(state, ctx, p);
 
-  // ① Source / Scene (frame 1)
-  const { el: srcEl, setFilename } = createImgUpload("① Scene / Source", state[p+"Image"] || null, async f => {
+  // ① Source / Scene (frame 1). EDIT changes part of one picture, so its source card is the big one.
+  const { el: srcEl, setFilename } = createImgUpload(isEdit ? "Source image" : "① Scene / Source", state[p+"Image"] || null, async f => {
     const name = await uploadImage(f);
     state[p+"Image"] = name; ctx.persist();
     return name;
   }, {
-    box: 168,
+    box: isEdit ? 260 : 168,
     maxPixels: 2 * 1024 * 1024, // identity edit trained ≤2MP
     onLoad: (w, h) => { state[p+"Width"] = snap8(w); state[p+"Height"] = snap8(h); wIn.value = state[p+"Width"]; hIn.value = state[p+"Height"]; setAspect(w / h); ctx.persist(); },
   });
 
   // ② 2nd reference = subject / face (frame 2). Training order: scene first, subject second.
-  const { el: refEl, setFilename: refSetFilename } = createImgUpload("② Subject / Face\n(optional)", state[p+"ImageB"] || null, async f => {
+  const { el: refEl, setFilename: refSetFilename } = createImgUpload(isEdit ? "Reference (optional)" : "② Subject / Face\n(optional)", state[p+"ImageB"] || null, async f => {
     const name = await uploadImage(f);
     state[p+"ImageB"] = name; ctx.persist();
     return name;
-  }, { box: 168, onClear: () => { state[p+"ImageB"] = null; ctx.persist(); } });
+  }, { box: isEdit ? 150 : 168, onClear: () => { state[p+"ImageB"] = null; ctx.persist(); } });
 
   // ⇄ Swap the two images (scene ↔ subject)
   const swapBtn = el("button", { type: "button", text: "⇄ Swap ①↔②", style: {
@@ -67,7 +67,14 @@ export function mountIdentityLeft(leftEl, state, ctx, p = "identity") {
     refSetFilename(state[p+"ImageB"]);
   });
 
-  wrap.appendChild(panel([
+  wrap.appendChild(panel(isEdit ? [
+    srcEl,
+    sizeEl,
+    el("div", { html: "PROMPT에 <b>지시문</b>을 쓰면 그 부분만 바뀌고 나머지는 원본 그대로입니다.<br>예: \"recolor the coat to deep red\", \"add glasses\".", style: { fontSize: "10px", color: C.muted, lineHeight: "1.55" } }),
+    label("Reference image (optional)"),
+    refEl,
+    el("div", { text: "원본에 넣을 인물·대상이 있을 때만 사용합니다.", style: { fontSize: "10px", color: C.muted } }),
+  ] : [
     el("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" } }, [srcEl, refEl]),
     el("div", { style: { display: "flex", justifyContent: "center" } }, [swapBtn]),
     sizeEl,
