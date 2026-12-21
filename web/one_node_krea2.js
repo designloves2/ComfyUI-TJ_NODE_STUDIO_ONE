@@ -268,6 +268,8 @@ app.registerExtension({
       let live = { step: 0, total: 0, done: 0 };
       const stopLive = listenLivePreview(self, (url, step, total) => {
         if (!running) return;   // Image Studio ONE: all models share the node id, so only the generating one paints
+        // EDIT: the step-0 frame of each pass is pure noise / one flat colour, never paint it
+        if (state.mode === "edit" && total && !step) return;
         // a compare view left from the last run would sit beside the new frames and squeeze them to one side
         previewBox.querySelectorAll("[data-tj-compare]").forEach(e => e.remove());
         if (finalImg.parentNode !== previewBox) previewBox.appendChild(finalImg);

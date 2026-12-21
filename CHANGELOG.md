@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## v1.98.1
+
+- **Fix (Krea2 EDIT): the preview turned into one flat colour after the second step.** The empty first frame of each pass is no longer painted. Refresh the page.
+
 ## v1.98.0
 
 - **Krea2: new EDIT tab.** Instruction edits that redraw only the changed region (pixels outside it stay the original), using the Identity Edit LoRA already set in Settings. Built on [comfyui-krea2-efficient-edit](https://github.com/BenDLH/comfyui-krea2-efficient-edit) (Apache-2.0). Send to and the galleries can target it; local only. The step counter runs 1–8 across both passes. Run `install_requirements` again (or clone that repo) and restart ComfyUI.
