@@ -381,7 +381,7 @@ export function createImageGalleryOverlay(state, ctx) {
       + (images.length < imageTotal ? ` · ${images.length} / ${imageTotal} loaded` : "");
     hint.style.display = filtered.length ? "none" : "block";
     filtered.forEach((v, idx) => grid.appendChild(thumb(v, idx)));
-    if (images.length < imageTotal) grid.appendChild(loadMoreButton(loadMore));
+    if (images.length < imageTotal) grid.appendChild(loadMoreButton(loadMore, loadAll));
   }
 
   function doReuse(v) {
@@ -588,6 +588,12 @@ export function createImageGalleryOverlay(state, ctx) {
       images = []; imageTotal = 0;
       ctx.showPopup?.(`Could not load images: ${e.message || e}`, true);
     }
+    renderGrid();
+  }
+
+  async function loadAll() {
+    const d = await fetchFirst(fetchImagePage, "images", imageTotal);
+    images = mergeUnique(images, d.rows); imageTotal = d.rows.length ? d.total : images.length;
     renderGrid();
   }
 

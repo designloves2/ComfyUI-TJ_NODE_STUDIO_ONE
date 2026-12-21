@@ -1514,7 +1514,7 @@ export function createGalleryOverlay(state, ctx) {
           ? (more ? `No ${filterLabel} videos among the ${videos.length} loaded — Load more to look further.` : `No ${filterLabel} videos yet.`)
           : "No clips yet — generate something first.",
         style: { color: C.muted, fontSize: "12px", gridColumn: "1 / -1", textAlign: "center", padding: "30px 0" } }));
-      if (more) grid.appendChild(loadMoreButton(loadMore));
+      if (more) grid.appendChild(loadMoreButton(loadMore, loadAll));
       return;
     }
     list.forEach((v, i) => {
@@ -1753,7 +1753,7 @@ export function createGalleryOverlay(state, ctx) {
       card.append(thumbWrap, meta);
       grid.appendChild(card);
     });
-    if (videos.length < videoTotal) grid.appendChild(loadMoreButton(loadMore));
+    if (videos.length < videoTotal) grid.appendChild(loadMoreButton(loadMore, loadAll));
     if (stitchMode) refreshStitchBar();
     if (postMode) refreshPostBars();
   }
@@ -1777,6 +1777,12 @@ export function createGalleryOverlay(state, ctx) {
       videos = d.rows; videoTotal = d.total;
     } catch { videos = []; videoTotal = 0; }
     renderGrid();
+  }
+
+  async function loadAll() {
+    const d = await fetchFirst(fetchVideoPage, "videos", videoTotal);
+    videos = mergeUnique(videos, d.rows); videoTotal = d.rows.length ? d.total : videos.length;
+    keepScroll(grid, renderGrid);
   }
 
   async function loadMore() {

@@ -22,13 +22,29 @@ function setThumbSize(v) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function getGalleryLayout() {
-  try { return localStorage.getItem(KEY) === "masonry" ? "masonry" : "grid"; } catch { return "grid"; }
+export function getGalleryLayout(key = KEY, fallback = "grid") {
+  try { const v = localStorage.getItem(key); return v === "masonry" || v === "grid" ? v : fallback; } catch { return fallback; }
 }
 
-function setGalleryLayout(mode) {
-  try { localStorage.setItem(KEY, mode); } catch { /* private window: the choice just isn't remembered */ }
+function setGalleryLayout(mode, key = KEY) {
+  try { localStorage.setItem(key, mode); } catch { /* private window: the choice just isn't remembered */ }
   window.dispatchEvent(new Event(EVENT));
+}
+
+/**
+ * A tile's media box (sized by padding-top) that takes the media's own ratio in Masonry and keeps
+ * `gridRatio` in Grid. Call with the <img> that loads into it.
+ */
+export function ratioBox(box, img, gridRatio = "150%") {
+  if (!document.getElementById("tj-ratio-box-css")) {
+    const st = document.createElement("style"); st.id = "tj-ratio-box-css";
+    st.textContent = '[data-tj-layout="masonry"] [data-tj-ratio]{padding-top:var(--tj-r)!important}';
+    document.head.appendChild(st);
+  }
+  box.style.paddingTop = gridRatio;
+  box.style.setProperty("--tj-r", gridRatio);
+  box.dataset.tjRatio = "1";
+  img.addEventListener("load", () => { if (img.naturalWidth) box.style.setProperty("--tj-r", `${(img.naturalHeight / img.naturalWidth) * 100}%`); });
 }
 
 /** The nearest ancestor (or the element itself) that actually scrolls vertically. */
@@ -74,20 +90,20 @@ export function scrollKeeper(node) {
  * grid: the gallery's tile container. topRow: where the toggle button goes (before `before`, else last).
  * colMin: minimum tile width in masonry. like: a sibling button whose look the toggle copies.
  */
-export function mountGalleryLayout(grid, topRow, { colMin = 120, before = null, like = null } = {}) {
+export function mountGalleryLayout(grid, topRow, { colMin = 120, before = null, like = null, key = KEY, fallback = "grid" } = {}) {
   const original = {
     cols: grid.style.gridTemplateColumns, rows: grid.style.gridAutoRows,
     colGap: grid.style.columnGap, rowGap: grid.style.rowGap, gap: grid.style.gap,
   };
   const gap = parseFloat(grid.style.gap) || 6;
-  let mode = getGalleryLayout();
+  let mode = getGalleryLayout(key, fallback);
   let frame = 0;
 
   const btn = document.createElement("button");
   btn.type = "button";
   if (like) btn.style.cssText = like.style.cssText;
   else btn.style.cssText = "cursor:pointer;font-family:inherit;font-size:12px;padding:5px 10px;border-radius:6px;border:none;background:#2a2a3a;color:#fff;";
-  btn.addEventListener("click", () => setGalleryLayout(mode === "grid" ? "masonry" : "grid"));
+  btn.addEventListener("click", () => setGalleryLayout(mode === "grid" ? "masonry" : "grid", key));
   if (before && before.parentNode === topRow) topRow.insertBefore(btn, before); else topRow.appendChild(btn);
 
   // Thumbnail size slider — the same value in every gallery, saved at once.
@@ -116,7 +132,8 @@ export function mountGalleryLayout(grid, topRow, { colMin = 120, before = null, 
   const schedule = () => { if (mode === "masonry" && !frame) frame = requestAnimationFrame(relayout); };
 
   function apply() {
-    mode = getGalleryLayout();
+    mode = getGalleryLayout(key, fallback);
+    grid.dataset.tjLayout = mode;
     const px = getThumbSize();
     if (document.activeElement !== size) size.value = String(px ?? colMin);
     btn.textContent = mode === "masonry" ? "▦ Grid" : "▤ Masonry";

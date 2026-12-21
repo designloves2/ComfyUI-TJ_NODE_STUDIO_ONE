@@ -136,6 +136,17 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   const statusEl = el("div", { style: { color: C.muted, fontSize: "11px", flexShrink: "0" } });
   const moreBtn  = btn("Load more", () => loadMore());
   moreBtn.style.display = "none";
+  // Load All: every remaining picture, page by page. Stops if the folder or filter changes, or the gallery closes.
+  const allBtn = btn("Load All", () => loadAll());
+  allBtn.style.display = "none";
+  async function loadAll() {
+    const view = () => `${activeSub}|${favOnly}`, start = view();
+    allBtn.disabled = true; allBtn.textContent = "Loading…";
+    try {
+      do { const before = loadedImages.length; await loadMore(); if (loadedImages.length <= before) break; }
+      while (view() === start && ov.style.display !== "none" && loadedImages.length < total);
+    } finally { allBtn.disabled = false; allBtn.textContent = "Load All"; }
+  }
 
   // ── Full-size viewer ────────────────────────────────────────────────────────
   let viewerEl = null, keyHandler = null;
@@ -341,7 +352,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
       imgs.forEach((img, i) => grid.appendChild(thumb(img, offset + i)));
       loadedImages = loadedImages.concat(imgs); offset += imgs.length;
       statusEl.textContent = `${loadedImages.length} / ${total}`;
-      moreBtn.style.display = offset < total ? "block" : "none";
+      moreBtn.style.display = allBtn.style.display = offset < total ? "block" : "none";
       if (!loadedImages.length) statusEl.textContent = "No images found.";
     } catch(e) { statusEl.textContent = `Error: ${e.message || e}`; }
     finally { loading = false; moreBtn.textContent = "Load more"; }
@@ -401,7 +412,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   syncGrain();
   main.appendChild(grid);
   ov.appendChild(bodyRow);
-  main.appendChild(el("div", { style: { display: "flex", gap: "8px", alignItems: "center", flexShrink: "0" } }, [statusEl, moreBtn]));
+  main.appendChild(el("div", { style: { display: "flex", gap: "8px", alignItems: "center", flexShrink: "0" } }, [statusEl, moreBtn, allBtn]));
 
   return {
     el: ov,

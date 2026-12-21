@@ -4,6 +4,7 @@
 // the output folder beats hunting for the file on disk and re-uploading a copy of it.
 // The chosen clip is copied into ComfyUI's input folder, because that is the only place
 // the loader nodes can read from.
+import { mountGalleryLayout, ratioBox } from "../shared/gallery_layout.js";
 import { C, BRAND, el, API, loadState } from "./core_ltx25.js";
 import { api } from "../../../scripts/api.js";
 import { getClipLastFrame } from "./api_ltx25.js";
@@ -53,6 +54,7 @@ export function openVideoGalleryPicker(onPick, opts = {}) {
     border: `1px solid ${C.border}`,
   }, onclick: close }));
   document.body.appendChild(ov);
+  mountGalleryLayout(grid, head, { colMin: 170, before: head.lastChild, key: "tj_gallery_layout_video_picker", fallback: "masonry" });
 
   (async () => {
     let items = [], total = 0;
@@ -79,18 +81,27 @@ export function openVideoGalleryPicker(onPick, opts = {}) {
                   `&subfolder=${encodeURIComponent(it.subfolder || "")}&type=output`;
       const cell = el("div", { style: {
         border: `1px solid ${C.border}`, borderRadius: "8px", overflow: "hidden",
-        cursor: "pointer", background: "#000", display: "flex", flexDirection: "column",
-        height: "134px",
+        cursor: "pointer", background: "#000",
       }});
-      // An explicit height, not aspect-ratio: a <video> whose metadata has not loaded has
-      // no intrinsic size, so the ratio resolved to nothing and every row collapsed to a
-      // 21px sliver — which also meant 120 clips fitted the page and it never scrolled.
-      const vid = el("video", { src: url, muted: "", playsInline: "", preload: "metadata",
-        style: { width: "100%", height: "108px", objectFit: "cover", display: "block",
-                 background: "#000", flexShrink: "0" } });
-      vid.muted = true;
-      cell.addEventListener("mouseenter", () => { vid.currentTime = 0; vid.play().catch(() => {}); cell.style.borderColor = BRAND; });
-      cell.addEventListener("mouseleave", () => { vid.pause(); vid.currentTime = 0; cell.style.borderColor = C.border; });
+      // Portrait box sized by padding (not the media's own size, which is unknown until it loads).
+      // A still picture per card; the <video> exists only while the pointer is over the card, so
+      // "Load All" does not open hundreds of decoders.
+      const box = el("div", { style: { position: "relative", width: "100%", height: "0" } });
+      const fill = { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", objectFit: "contain", display: "block" };
+      const still = el("img", { src: `/ltx25_one/thumb?filename=${encodeURIComponent(it.filename)}&subfolder=${encodeURIComponent(it.subfolder || "")}`, loading: "lazy", style: fill });
+      ratioBox(box, still);
+      box.appendChild(still);
+      let vid = null;
+      cell.addEventListener("mouseenter", () => {
+        cell.style.borderColor = BRAND;
+        if (vid) return;
+        vid = el("video", { src: url, muted: "", playsInline: "", loop: "", style: fill });
+        vid.muted = true; box.appendChild(vid); vid.play().catch(() => {});
+      });
+      cell.addEventListener("mouseleave", () => {
+        cell.style.borderColor = C.border;
+        if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); vid.remove(); vid = null; }
+      });
 
       // ⓘ — resolution / frames / duration / seed / prompt, from the clip's saved sidecar.
       const m = it.meta || {};
@@ -121,7 +132,7 @@ export function openVideoGalleryPicker(onPick, opts = {}) {
       infoPanel.addEventListener("click", e => e.stopPropagation());
 
       cell.style.position = "relative";
-      cell.append(vid, infoBtn, infoPanel, el("div", { text: it.filename, title: it.filename, style: {
+      cell.append(box, infoBtn, infoPanel, el("div", { text: it.filename, title: it.filename, style: {
         fontSize: "9.5px", color: C.muted, padding: "4px 5px",
         whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }));
 
@@ -155,14 +166,18 @@ export function openVideoGalleryPicker(onPick, opts = {}) {
     const updateMore = () => {
       moreBtn?.remove(); moreBtn = null;
       if (items.length >= total) return;
-      moreBtn = loadMoreButton(async () => {
-        const d = await fetchPage(items.length, pageSize);
+      const take = async (size) => {
+        const d = await fetchPage(items.length, size);
         const fresh = mergeUnique(items, d.videos || []).slice(items.length);
         items = items.concat(fresh);
         total = (d.videos || []).length ? Number(d.total) || items.length : items.length;
         fresh.forEach(addCell);
-        setStatus(); updateMore();
-      });
+        setStatus();
+        return fresh.length;
+      };
+      moreBtn = loadMoreButton(
+        async () => { await take(pageSize); updateMore(); },
+        async () => { while (items.length < total && grid.isConnected) if (!await take(300)) break; updateMore(); });
       grid.appendChild(moreBtn);
     };
     items.forEach(addCell);

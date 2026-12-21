@@ -11,6 +11,7 @@ import { rhSettingsRow } from "./minimax/runninghub.js";
 import { restoreNodeState } from "./shared/node_state.js";
 import { labelPipeInput } from "./shared/promptdb_pipe.js";
 import { copyOutputToInput } from "./krea2/api_krea2.js";
+import { setThumb } from "./shared/gallery_thumb.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 import { createNodeFullscreen } from "./shared/node_fullscreen.js";
 import { createUpscaleTab } from "./upscale/studio_upscale.js";
@@ -183,6 +184,8 @@ app.registerExtension({
       const GAL = { krea2: ["/krea2_one", "one_krea2"], moss: ["/moss_one", "one_moss"], zimage: ["/z_image_turbo", "one_z-image"], anima: ["/anima_one", "one_anima"], sdxl: ["/sdxl_one", "one_sdxl"], qwen21: ["/qwenimage21_one", "one_qwen21"], ideogram46: ["/ideogram46_one", "one_ideogram46"], qwen2511: ["/qwen2511_one", "one_qwen2511"], klein: ["/flux_klein", "one_flux2-klein"], upscale: ["/upscale_one", "one_upscale"] };
       let allOv = null;
       const closeAll = () => { allOv?.remove(); allOv = null; };
+      // What was loaded in the All tab is loaded again when it is opened again.
+      let allShown = 0, allFull = false;
       const showAll = async () => {
         if (galOv && galOv.style.display !== "none") [...galOv.querySelectorAll("button")].find((x) => /Close$/.test(x.textContent.trim()))?.click();
         if (galOv) galOv.removeAttribute("data-tj-studio-gal"); galOv = null;
@@ -201,23 +204,31 @@ app.registerExtension({
         allOv.append(head, grid); document.body.append(allOv);
         let items = [], shown = 0;
         const label = (k) => [...MODELS, UP].find((m) => m.key === k)?.label || k;
-        const render = (more) => {
+        const render = (more, count = 120) => {
           if (!more) { grid.replaceChildren(); shown = 0; }
           const list = items.filter((x) => filt.value === "all" || x.k === filt.value);
-          for (const x of list.slice(shown, shown + 120)) {
+          for (const x of list.slice(shown, shown + count)) {
             const t = mk("div", `position:relative;width:100%;height:0;padding-top:150%;background:${C.bg1};border:1px solid ${C.border};border-radius:6px;overflow:hidden;cursor:pointer;box-sizing:border-box;`);
-            const im = document.createElement("img"); im.loading = "lazy";
-            im.src = `/view?filename=${encodeURIComponent(x.filename)}&subfolder=${encodeURIComponent(x.subfolder)}&type=output`;
+            const im = document.createElement("img"); setThumb(im, x);
             im.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block;";
             t.append(im, mk("div", `position:absolute;left:4px;top:4px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:${BRAND};color:#fff;`, label(x.k)));
             t.onclick = () => openInModel(x);
             grid.append(t);
           }
-          shown = Math.min(list.length, shown + 120);
+          shown = Math.min(list.length, shown + count);
+          allShown = Math.max(allShown, shown);
+          grid.querySelector("[data-tj-more]")?.remove();
           info.textContent = `${shown} / ${list.length}`;
-          if (shown < list.length) { const mb = mk("button", `grid-column:1/-1;padding:8px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "Load more"); mb.type = "button"; mb.onclick = () => { mb.remove(); render(true); }; grid.append(mb); }
+          if (shown < list.length || !allFull) {
+            const row = mk("div", "grid-column:1/-1;display:flex;gap:8px;justify-content:center;");
+            row.dataset.tjMore = "1";
+            const make = (text, run) => { const b = mk("button", `padding:8px 28px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = async () => { b.disabled = true; b.textContent = "Loading…"; await run(); }; row.append(b); };
+            if (shown < list.length) make("Load more", () => render(true));
+            make("Load All", async () => { if (!allFull) await fetchAll(); render(true, items.length); });
+            grid.append(row);
+          }
         };
-        filt.onchange = () => render(false);
+        filt.onchange = () => { allShown = 0; render(false); };
         const openInModel = async (x) => {
           const idx = items.filter((y) => y.k === x.k).findIndex((y) => y.filename === x.filename && y.subfolder === x.subfolder);
           closeAll(); if (x.k !== UP.key) node._isSelect(x.k); showGal(x.k);
@@ -232,9 +243,22 @@ app.registerExtension({
           }
         };
         allOv.dataset.tjAll = "1";
-        const lists = await Promise.all([...MODELS, UP].map((m) => fetch(`${GAL[m.key][0]}/gallery?subfolder=${encodeURIComponent(GAL[m.key][1])}&limit=120`).then((r) => r.json()).then((d) => (d.images || []).map((i) => ({ ...i, k: m.key }))).catch(() => [])));
-        items = lists.flat().sort((a, b) => b.mtime - a.mtime);
-        if (allOv) render(false);
+        const pages = async (m, everything) => {
+          const out = [];
+          for (;;) {
+            const d = await fetch(`${GAL[m.key][0]}/gallery?subfolder=${encodeURIComponent(GAL[m.key][1])}&offset=${out.length}&limit=${everything ? 300 : 120}`).then((r) => r.json()).catch(() => ({}));
+            const page = d.images || [];
+            out.push(...page.map((i) => ({ ...i, k: m.key })));
+            if (!everything || !page.length || out.length >= (d.total || 0)) return out;
+          }
+        };
+        const fetchAll = async (everything = true) => {
+          const lists = await Promise.all([...MODELS, UP].map((m) => pages(m, everything)));
+          items = lists.flat().sort((a, b) => b.mtime - a.mtime);
+          allFull = everything;
+        };
+        await fetchAll(allFull);
+        if (allOv) render(false, Math.max(120, allShown));
       };
       const showGal = (key) => {
         closeAll();

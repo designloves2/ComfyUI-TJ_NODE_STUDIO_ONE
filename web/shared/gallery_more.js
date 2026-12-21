@@ -36,16 +36,19 @@ export function mergeUnique(list, more) {
   return list.concat(more.filter(v => !seen.has(keyOf(v))));
 }
 
-/** The centered "Load more" button that sits at the end of a gallery grid. */
-export function loadMoreButton(onClick) {
-  const b = el("button", { type: "button", text: "Load more", style: {
-    gridColumn: "1 / -1", justifySelf: "center", margin: "8px 0", cursor: "pointer",
-    fontFamily: "inherit", fontSize: "12px", padding: "8px 28px", borderRadius: "6px",
-    background: C.bg2, color: C.text, border: `1px solid ${C.border}`,
-  }});
-  b.addEventListener("click", async () => {
-    b.disabled = true; b.textContent = "Loading…";
-    try { await onClick(); } finally { b.disabled = false; b.textContent = "Load more"; }
-  });
-  return b;
+/** The centered "Load more" button that sits at the end of a gallery grid, with "Load All" beside it. */
+export function loadMoreButton(onClick, onAll) {
+  const make = (label, run) => {
+    const b = el("button", { type: "button", text: label, style: {
+      cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "8px 28px", borderRadius: "6px",
+      background: C.bg2, color: C.text, border: `1px solid ${C.border}`,
+    }});
+    b.addEventListener("click", async () => {
+      b.disabled = true; b.textContent = "Loading…";
+      try { await run(); } finally { b.disabled = false; b.textContent = label; }
+    });
+    return b;
+  };
+  return el("div", { style: { gridColumn: "1 / -1", justifySelf: "center", display: "flex", gap: "8px", margin: "8px 0" } },
+    [make("Load more", onClick), ...(onAll ? [make("Load All", onAll)] : [])]);
 }

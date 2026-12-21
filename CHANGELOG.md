@@ -2,6 +2,11 @@
 
 ---
 
+## v1.98.7
+
+- **Load All.** Every gallery, the All tab, and the image, video, reference video and import windows now have **Load All** next to **Load more**. Refresh only.
+- **Video pickers show the whole frame.** Reference video and video gallery windows use portrait-safe Masonry cards (Grid/Masonry button and size slider) instead of cropped landscape tiles. A video is opened only while the pointer is over its card, so loading hundreds of clips stays light.
+
 ## v1.98.6
 
 - **Galleries no longer download every thumbnail again.** Thumbnails are kept in the browser (they came over a POST route the browser never cached), and reopening an image gallery brings back as many pictures as were loaded. Refresh only.

@@ -3,6 +3,7 @@
 // Tabs: every image tool's gallery (INPUT / OUTPUT / Krea2 / ...), the H3 video gallery and the
 // MusicMaker playlist. Click cards to select several, then register them in one go.
 // The file is read through ComfyUI's /view and sent to the library's own upload route.
+import { setVideoStill } from "./video_still.js";
 import { C, API } from "../minimax/core_minimax.js";
 import { IMAGE_GALLERY_TOOLS, toolGalleryUrl, resolveToolSubfolders } from "./ui_image_gallery_picker.js";
 import { setThumb, wireCacheButton } from "./gallery_thumb.js";
@@ -157,7 +158,19 @@ export function openGalleryImport(onDone, options = {}) {
     paddingTop: "8px", borderTop: `1px solid ${C.border}` } },
     ...(pick ? [] : [el("span", { text: "Category", style: { color: C.muted } }), cat, sub]), countLabel, el("span", { style: { flex: "1" } }), clearBtn, setBtn, goBtn);
 
-  box.append(top, tabBar, folderSel, grid, status, moreBtn, bar);
+  // Load All: every remaining page; stops if the tab or folder changes, or the window closes.
+  const allBtn = moreBtn.cloneNode(false);
+  allBtn.textContent = "Load All"; allBtn.style.display = "none";
+  allBtn.addEventListener("click", async () => {
+    const view = () => `${tab.id}|${folder}`, start = view();
+    allBtn.disabled = true; allBtn.textContent = "Loading…";
+    try {
+      while (offset < total && view() === start && moreBtn.isConnected) { const before = offset; await loadMore(); if (offset <= before) break; }
+    } finally { allBtn.disabled = false; allBtn.textContent = "Load All"; }
+  });
+  const moreRow = el("div", { style: { display: "flex", gap: "8px", justifyContent: "center", flexShrink: "0" } });
+  moreRow.append(moreBtn, allBtn);
+  box.append(top, tabBar, folderSel, grid, status, moreRow, bar);
   ov.append(box);
 
   function updateBar() {
@@ -213,12 +226,21 @@ export function openGalleryImport(onDone, options = {}) {
       cell.append(im);
       media = im;
     } else if (row.kind === "video") {
-      const vid = el("video", { src: viewUrl(row), muted: true, playsInline: true, preload: "metadata",
-        style: { width: "100%", aspectRatio: "1 / 1", objectFit: "contain", display: "block", background: "#000" } });
-      cell.addEventListener("mouseenter", () => { try { vid.currentTime = 0; vid.play().catch(() => {}); } catch { /* not loaded yet */ } });
-      cell.addEventListener("mouseleave", () => vid.pause());
-      cell.append(vid);
-      media = vid;
+      // A still picture per card; the <video> exists only while the pointer is over it ("Load All").
+      const box = el("div", { style: { position: "relative", width: "100%", aspectRatio: "1 / 1", background: "#000" } });
+      const fill = { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", objectFit: "contain", display: "block" };
+      const still = el("img", { style: fill });
+      box.append(still);
+      setVideoStill(still, row, viewUrl(row));
+      let vid = null;
+      cell.addEventListener("mouseenter", () => {
+        if (vid) return;
+        vid = el("video", { src: viewUrl(row), muted: true, playsInline: true, loop: true, style: fill });
+        vid.muted = true; box.append(vid); vid.play().catch(() => {});
+      });
+      cell.addEventListener("mouseleave", () => { if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); vid.remove(); vid = null; } });
+      cell.append(box);
+      media = box;
     } else {
       // Track card: cover art when it has one, a note otherwise; title and length underneath.
       cell.style.background = C.bg2;
@@ -288,7 +310,7 @@ export function openGalleryImport(onDone, options = {}) {
     d.rows.forEach(r => grid.append(cardFor({ ...r, kind: t.kind })));
     offset += d.rows.length;
     status.textContent = d.rows.length || total ? `${offset} / ${total}` : "Nothing in this tab yet.";
-    moreBtn.style.display = offset < total ? "block" : "none";
+    moreBtn.style.display = allBtn.style.display = offset < total ? "block" : "none";
     loading = false;
   }
 

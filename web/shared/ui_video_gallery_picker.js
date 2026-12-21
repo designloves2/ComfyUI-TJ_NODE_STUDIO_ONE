@@ -5,6 +5,8 @@
 // (Gallery)" import — user: "갤러리에서 불러오기에는 Input / Ouput / 미니맥스 h3 /
 // ITDA Studio 이렇게 4개가 있어야 됨. (이미지 갤러리에서 불러오기와 같는 원리, 이미지가
 // 아닌 영상만 보이게 필터 그리고 서브 폴더 이동 계념도 그대로 이식)"
+import { setVideoStill } from "./video_still.js";
+import { mountGalleryLayout, ratioBox } from "./gallery_layout.js";
 import { el, clear } from "../klein/core_klein.js";
 import { attachSensitiveToggle, mediaKey, isBlurred, wireRevealButton } from "./ui_sensitive_media.js";
 
@@ -134,7 +136,20 @@ export function openVideoGalleryPickerAll(onPick, initialToolId) {
   moreBtn.style.display = "none";
   moreBtn.addEventListener("click", () => loadMore());
 
-  box.append(topRow, toolBar, folderSel, grid, statusEl, moreBtn);
+  // Load All: every remaining page; stops if the tab or folder changes, or the window closes.
+  const allBtn = moreBtn.cloneNode(false);
+  allBtn.textContent = "Load All"; allBtn.style.display = "none";
+  allBtn.addEventListener("click", async () => {
+    const view = () => `${activeTool.id}|${activeFolder}`, start = view();
+    allBtn.disabled = true; allBtn.textContent = "Loading…";
+    try {
+      while (offset < total && view() === start && moreBtn.isConnected) { const before = offset; await loadMore(); if (offset <= before) break; }
+    } finally { allBtn.disabled = false; allBtn.textContent = "Load All"; }
+  });
+  const moreRow = el("div", { style: { display: "flex", gap: "8px", justifyContent: "center", flexShrink: "0" } });
+  moreRow.append(moreBtn, allBtn);
+  box.append(topRow, toolBar, folderSel, grid, statusEl, moreRow);
+  mountGalleryLayout(grid, topRow, { colMin: 170, before: revealBtn, like: revealBtn, key: "tj_gallery_layout_video_picker", fallback: "masonry" });
   ov.appendChild(box);
 
   const folderPollTimer = setInterval(() => {
@@ -169,18 +184,32 @@ export function openVideoGalleryPickerAll(onPick, initialToolId) {
     if (tool.id !== activeTool.id || folder !== activeFolder) { loading = false; return; }
     total = t;
     rows.forEach(item => {
-      const cell = el("div", { style: { position: "relative", borderRadius: "6px", overflow: "hidden", border: `1px solid ${C.border}`, background: "#000", cursor: "pointer", height: "108px" } });
-      const vid = el("video", { src: viewUrl(item, tool), muted: "", playsInline: "", preload: "metadata",
-        style: { width: "100%", height: "100%", objectFit: "cover", display: "block", background: "#000" } });
-      vid.muted = true;
-      cell.addEventListener("mouseenter", () => { try { vid.currentTime = 0; vid.play().catch(() => {}); } catch {} cell.style.borderColor = BRAND; });
-      cell.addEventListener("mouseleave", () => { vid.pause(); cell.style.borderColor = C.border; });
-      cell.appendChild(vid);
+      const cell = el("div", { style: { position: "relative", borderRadius: "6px", overflow: "hidden", border: `1px solid ${C.border}`, background: "#000", cursor: "pointer" } });
+      // Portrait box that shows the whole frame. A still picture per card; the <video> exists only
+      // while the pointer is over it, so "Load All" does not open hundreds of decoders.
+      const box = el("div", { style: { position: "relative", width: "100%", height: "0" } });
+      const fill = { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", objectFit: "contain", display: "block" };
+      const still = el("img", { style: fill });
+      setVideoStill(still, item, viewUrl(item, tool));
+      ratioBox(box, still);
+      box.appendChild(still);
+      let vid = null;
+      cell.addEventListener("mouseenter", () => {
+        cell.style.borderColor = BRAND;
+        if (vid) return;
+        vid = el("video", { src: viewUrl(item, tool), muted: "", playsInline: "", loop: "", style: fill });
+        vid.muted = true; box.appendChild(vid); vid.play().catch(() => {});
+      });
+      cell.addEventListener("mouseleave", () => {
+        cell.style.borderColor = C.border;
+        if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); vid.remove(); vid = null; }
+      });
+      cell.appendChild(box);
       const nameTag = el("div", { text: item.filename, style: { position: "absolute", left: "0", right: "0", bottom: "0", padding: "2px 5px", fontSize: "10px", color: "#eee", background: "rgba(0,0,0,0.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } });
       cell.appendChild(nameTag);
       // 눈가리기 — same hidden-video set every gallery in the app reads/writes.
       const sensKey = mediaKey(item.filename, item.subfolder || "");
-      attachSensitiveToggle(cell, vid, sensKey, "br");
+      attachSensitiveToggle(cell, box, sensKey, "br");
       cell.addEventListener("click", async () => {
         if (picking) return;
         if (isBlurred(sensKey)) {
@@ -204,7 +233,7 @@ export function openVideoGalleryPickerAll(onPick, initialToolId) {
     });
     offset += rows.length;
     statusEl.textContent = rows.length || total ? `${offset} / ${total}` : "No videos in this tab yet.";
-    moreBtn.style.display = offset < total ? "block" : "none";
+    moreBtn.style.display = allBtn.style.display = offset < total ? "block" : "none";
     loading = false;
   }
 

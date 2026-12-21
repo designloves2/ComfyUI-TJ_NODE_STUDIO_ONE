@@ -127,6 +127,17 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   const statusEl = el("div", { style: { color: C.muted, fontSize: "11px", flexShrink: "0" } });
   const moreBtn  = button("Load more", () => loadMore());
   moreBtn.style.display = "none";
+  // Load All: every remaining picture, page by page. Stops if the folder or filter changes, or the gallery closes.
+  const allBtn = button("Load All", () => loadAll());
+  allBtn.style.display = "none";
+  async function loadAll() {
+    const view = () => `${activeSub}|${favOnly}`, start = view();
+    allBtn.disabled = true; allBtn.textContent = "Loading…";
+    try {
+      do { const before = loadedImages.length; await loadMore(); if (loadedImages.length <= before) break; }
+      while (view() === start && ov.style.display !== "none" && loadedImages.length < total);
+    } finally { allBtn.disabled = false; allBtn.textContent = "Load All"; }
+  }
 
   let viewerEl = null, keyHandler = null;
 
@@ -312,7 +323,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
       });
       offset += imgs.length;
       statusEl.textContent = `${loadedImages.length} / ${total}`;
-      moreBtn.style.display = loadedImages.length < total ? "block" : "none";
+      moreBtn.style.display = allBtn.style.display = loadedImages.length < total ? "block" : "none";
     } catch(e) {
       statusEl.textContent = "Load error";
     } finally { loading = false; }
@@ -362,7 +373,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
   main.appendChild(grid);
   ov.appendChild(bodyRow);
   main.appendChild(statusEl);
-  main.appendChild(moreBtn);
+  main.appendChild(el("div", { style: { display: "flex", gap: "8px", justifyContent: "center", flexShrink: "0" } }, [moreBtn, allBtn]));
 
   return {
     el: ov,

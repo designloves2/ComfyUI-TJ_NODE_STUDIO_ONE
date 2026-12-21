@@ -65,6 +65,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE-10월`, `AI One Studio 웹사이트-10월`, `AI One Studio Canvers`. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-03 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **v1.98.7 (2026-12-21 릴리즈, 새로고침만)**: 모든 갤러리·All 탭·선택/가져오기 창에 **Load All**. 영상 선택 창(참조 영상 H3·LTX, 갤러리 영상)은 Masonry 기본(`gallery_layout.js` `ratioBox`, 키 `tj_gallery_layout_video_picker`), 카드는 그림만 두고 영상은 마우스 올릴 때만; INPUT 영상 썸네일은 `shared/video_still.js`(브라우저에서 첫 장면). 확인: Krea2 426·H3 영상 773·H3 이미지·All·이미지 선택·에셋 가져오기·참조 영상 Load All, 참조/갤러리 영상 창 화면. LTX·Vertex는 50개 미만이라 버튼 안 뜸. 사용자 기준: 문제 하나를 받으면 같은 종류는 전부 고친다. 웹에 지시.
 - **v1.98.6 (2026-12-21 릴리즈, 새로고침만)**: 갤러리 썸네일을 브라우저에 저장(`shared/gallery_thumb.js`, 메모리+IndexedDB `tj_gallery_thumbs`, 키에 mtime, 5000개 넘으면 비움 — POST 배치라 HTTP 캐시가 안 됐음), 이미지 갤러리 다시 열 때 불러온 개수 유지. 확인: Krea2 96장 → 닫고 열기 → 96장, 썸네일 요청 0건. 웹에 지시.
 - **v1.98.5 (2026-12-21 릴리즈, 새로고침만)**: 갤러리에서 삭제·이동 뒤 불러온 개수와 스크롤 위치 유지(이미지 갤러리 9종 `reload()`, H3·H3 이미지·LTX·Vertex는 `scrollKeeper`). Krea2에서 시험 폴더로 한 장 삭제·선택 삭제 확인. 영상 갤러리·이동은 화면 미확인. 왼쪽 트리의 폴더 숫자는 삭제 뒤 안 바뀜(기존). 웹에 지시.
 - **v1.98.4 (2026-12-21 릴리즈, 새로고침만)**: Krea2 EDIT·IDENTITY 패널 안내문을 영어로(사용자 지시: UI 글은 한글 말고 영어). 웹에도 같은 문구 지시.
