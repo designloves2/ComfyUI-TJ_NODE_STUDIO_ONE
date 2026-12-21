@@ -391,7 +391,7 @@ export function createGalleryOverlay(state, ctx, onReuse, onSendTo) {
     show() {
       ov.style.display = "flex"; setSelectMode(false);
       activeSub = ""; sb.state.tool = galleryTool; sb.state.path = rootSub(); sb.state.open.add("klein:" + rootSub());
-      sb.refresh(); reset();
+      sb.refresh(); if (loadedImages.length) reload(); else reset();
     },
     hide() { ov.style.display = "none"; },
   };

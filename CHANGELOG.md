@@ -2,6 +2,10 @@
 
 ---
 
+## v1.98.6
+
+- **Galleries no longer download every thumbnail again.** Thumbnails are kept in the browser (they came over a POST route the browser never cached), and reopening an image gallery brings back as many pictures as were loaded. Refresh only.
+
 ## v1.98.5
 
 - **Galleries keep your place after a delete or move.** They went back to the first page, so Load more had to be pressed again. The image galleries now load back the same number of pictures and stay at the same scroll position; the H3, LTX and Vertex galleries also keep the scroll position. Refresh only.
