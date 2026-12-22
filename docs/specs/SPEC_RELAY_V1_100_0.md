@@ -36,6 +36,7 @@ Source: `web/shared/switch_strip.js`, `one_node_minimax_h3.js` (`codecCtl`).
 
 ## 3c. Switch settings open ABOVE the icon row
 Source: `web/shared/switch_strip.js` `switchStrip`: append every `opts` block first, the icon row last. The row stays in place when Grain / Camera / Turbo / CodecOPSD opens its settings.
+- The rule is "the icons do not move". "Above" is right where the panel is fixed at its bottom (node, Web, Canvers Simple mode). A Canvers canvas card is fixed at its top and grows down: there the settings open BELOW the row.
 
 ## 3d. Qwen 2511 ANGLE: high / low angle were swapped
 Source: `web/qwen2511/core_qwen2511.js` `buildAnglePrompt`: `v < -15 ? "low-angle shot" : v < 15 ? "eye-level shot" : v < 45 ? "elevated shot" : "high-angle shot"`. Check your copy.
