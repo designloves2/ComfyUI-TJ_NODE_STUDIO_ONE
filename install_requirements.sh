@@ -175,6 +175,8 @@ REPOS=(
     "https://github.com/ylchen333/ComfyUI-VOSR2"
     # H3 Face Refine - MiniMax H3 Face Refine MMH3 tab.
     "https://github.com/Carasibana/ComfyUI-H3-FaceRefine"
+    # H3 Face Refine Plus (MIT) - Face Refine's stitch-back stage (colour, wobble, detail). Needs the pack above.
+    "https://github.com/AnniCodex/ComfyUI-H3-FaceRefine-Plus"
     # H3 3D latent upscaler - MiniMax H3 7+1 hi-res finish and Image Generator.
     "https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler"
     # H3 Latent Upscale Tiled (TJ) - MiniMax H3 7+1 hi-res finish, Upscaler B (TJLatentUpscaleTiledMP). Apache-2.0, external pack.
@@ -211,6 +213,7 @@ alt_folder_for() {
         ComfyUI-SeedVR2_VideoUpscaler)     printf 'seedvr2_videoupscaler' ;;
         ComfyUI-VOSR2)                     printf 'comfyui-vosr2' ;;
         ComfyUI-H3-FaceRefine)             printf 'comfyui-h3-facerefine' ;;
+        ComfyUI-H3-FaceRefine-Plus)        printf 'comfyui-h3-facerefine-plus' ;;
         H3-Latent-Upscale-Tiled-TJ-)       printf 'comfyui-tj_latent_upscale_tiled' ;;
         ComfyUI-ReCaVSR)                   printf 'comfyui-recavsr' ;;
         Nvidia_RTX_Nodes_ComfyUI)          printf 'comfyui_nvidia_rtx_nodes' ;;

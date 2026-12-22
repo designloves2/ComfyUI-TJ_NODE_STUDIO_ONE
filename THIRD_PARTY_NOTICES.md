@@ -31,6 +31,12 @@ LTX 2.5 Director 코드가 들어간 릴리즈부터 이 패키지 전체는 **G
 - Repository: https://github.com/designloves2/H3-Latent-Upscale-Tiled-TJ- , a modified copy of ComfyUI-Kimchy-Minimax-H3-Suite (Copyright 2026 Kimchy, Apache License 2.0).
 - This pack only calls its node `TJLatentUpscaleTiledMP`; no code of it is copied here. Its modifications (renames, large-target device fix) are listed in its NOTICE file.
 
+## H3 Face Refine and Face Refine Plus (separate packs, not bundled)
+- https://github.com/Carasibana/ComfyUI-H3-FaceRefine (MIT) and https://github.com/AnniCodex/ComfyUI-H3-FaceRefine-Plus (MIT). Cloned unmodified by the installer; no code is copied here.
+
+## Qwen Image 2.1 camera-angle LoRA (not bundled, downloaded by the user)
+- https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles by gribbliest (Apache-2.0). Used by the ANGLE mode of Qwen Image 2.1.
+
 ## Krea 2 Efficient Edit (separate pack, not bundled)
 - https://github.com/BenDLH/comfyui-krea2-efficient-edit (Apache-2.0, by BenDLH), built on https://github.com/lbouaraba/comfyui-krea2edit. Cloned unmodified by the installer; no code is copied here.
 

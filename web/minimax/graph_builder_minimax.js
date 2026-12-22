@@ -1630,7 +1630,7 @@ export function buildLtxUpscaleGraph(state, avail, opts = {}) {
 // Post-process pass over a finished/uploaded H3 clip: tracks a small/distant face per
 // frame, crops it to fill a canvas, re-renders it through H3 as real img2img (via
 // ComfyUI-H3-FaceRefine's H3InjectVideoLatent — H3's own nodes have no img2img path),
-// then stitches the result back with colour match + feathering. See
+// then puts it back with ComfyUI-H3-FaceRefine-Plus (stitch → flow lock → tone match). See
 // SPEC_MINIMAX_H3_FACE_REFINE.md. Reuses H3's OWN unet/clip/vae (buildModelChain /
 // buildConditioning, same code path as Reference mode) — NOT a separate model set like
 // LTX Upscale. Our own TJ_H3_AudioLock stands in for the pack's own
@@ -1643,6 +1643,9 @@ const FR = {
   inject:  "FR:inject",
   denoise: "FR:denoise",
   stitch:  "FR:stitch",
+  flow:    "FR:flow",
+  toneSrc: "FR:toneSrc",
+  tone:    "FR:tone",
   video:   "FR:video",
   save:    "FR:save",
   lora:    (i) => `FR:lora${i}`,   // Face Refine's own LoRA chain — see §17, never state.loras
@@ -1653,6 +1656,8 @@ export function buildFaceRefineGraph(state, avail, opts = {}) {
   if (!sourceFile) throw new Error("Face Refine: pick a source clip (gallery or upload).");
   if (!state.faceDetector || state.faceDetector === "none")
     throw new Error("Face Refine: set a face detector in ⚙ Settings → Models — Face Refine.");
+  for (const n of ["H3FaceStitchPlus", "H3FaceFlowLock", "H3FaceToneMatch"])
+    if (avail?.[n] === false) throw new Error("Face Refine needs ComfyUI-H3-FaceRefine-Plus. Run install_requirements, then restart ComfyUI.");
   const isManual = state.frSelect === "manual";
   // Chain runs (multi-person, §12) pass a per-step pick here instead of reading the
   // single frConfirmedPick — each step is its own single-subject H3FaceSelect run over
@@ -1733,7 +1738,8 @@ export function buildFaceRefineGraph(state, avail, opts = {}) {
     throw new Error("Face Refine: set its own UNET in ⚙ Settings → FaceRefine Model (or turn off 'use a separate model').");
   if (useCustomModel && (!clipFile || clipFile === "none"))
     throw new Error("Face Refine: set its own text encoder in ⚙ Settings → FaceRefine Model (or turn off 'use a separate model').");
-  const refState = { ...state, generationMode: "reference", unetReference: unetFile };
+  // CodecOPSD belongs to Reference video only: its LoRA must not come along with the borrowed mode
+  const refState = { ...state, generationMode: "reference", unetReference: unetFile, codecOpsd: { ...state.codecOpsd, on: false } };
   // Face Refine's OWN turbo settings — the same choices as the main Turbo section (None / Turbo LoRA
   // (Basic) / larryvrh / SLA), independent of the main render's. refState is a shallow copy, so the
   // real `state` is untouched; Face Refine always runs Reference-style, hence the Reference LoRA slots.
@@ -1783,8 +1789,13 @@ export function buildFaceRefineGraph(state, avail, opts = {}) {
     { refImages: refImages ?? state.refImages }, avail);
 
   // ── img2img: encode the tracked crops into the video stream (H3 has no stock path) ──
+  // H3 renders 17k+5 frames. A clip off that grid was filled up with reference content, which bled into its last frames:
+  // repeat the last crop instead (16 = the most that can be missing; the inject node cuts off what is too much).
+  g["FR:tail_frame"] = { class_type: "ImageFromBatch", inputs: { image: cropsLink, batch_index: -1, length: 1 } };
+  g["FR:tail"] = { class_type: "RepeatImageBatch", inputs: { image: ["FR:tail_frame", 0], amount: 16 } };
+  g["FR:padded"] = { class_type: "ImageBatch", inputs: { image1: cropsLink, image2: ["FR:tail", 0] } };
   g[FR.inject] = { class_type: "H3InjectVideoLatent", inputs: {
-    av_latent: [N.cond, 1], images: cropsLink, vae: [N.vaeV, 0],
+    av_latent: [N.cond, 1], images: ["FR:padded", 0], vae: [N.vaeV, 0],
   }};
 
   // ── audio lock — our own node, see the module doc-comment above for why ──────
@@ -1795,13 +1806,12 @@ export function buildFaceRefineGraph(state, avail, opts = {}) {
     auto_set: false,
   }};
 
-  // ── per-frame denoise: small face = strong pass, large face = gentle ─────────
+  // ── per-frame denoise: the same strength for every face size (1.0 / 1.0). The base pack's own gentler
+  // large-face default (0.35) left half-denoised streaks on the face in our tests. ──
   g[FR.denoise] = { class_type: "H3PerFrameDenoise", inputs: {
     model: modelLink, av_latent: [N.audioLock, 0], transform: transformLink,
-    denoise_multiplier_small_face: state.frDenoiseMulSmall ?? 1.0,
-    denoise_multiplier_large_face: state.frDenoiseMulLarge ?? 0.35,
-    scale_mode: "absolute_px",
-    face_px_small: state.frFacePxSmall ?? 30.0, face_px_large: state.frFacePxLarge ?? 120.0,
+    denoise_multiplier_small_face: 1.0, denoise_multiplier_large_face: 1.0,
+    scale_mode: "absolute_px", face_px_small: 30.0, face_px_large: 120.0,
     gamma: 1.0, smooth_frames: 9,
   }};
   // RETURN_NAMES = (av_latent, report, model) — this model MUST reach the sampler, not
@@ -1831,7 +1841,7 @@ export function buildFaceRefineGraph(state, avail, opts = {}) {
   }
   g[N.sched] = { class_type: "BasicScheduler", inputs: {
     model: denoisedModel, scheduler: state.frScheduler || "simple",
-    steps, denoise: state.frDenoise ?? 0.40,
+    steps, denoise: state.frDenoise ?? 0.30,
   }};
   let condLink = [N.cond, 0];
   if (has(avail, "TJ_FreeTextEncoderVRAM")) {
@@ -1845,23 +1855,37 @@ export function buildFaceRefineGraph(state, avail, opts = {}) {
   }};
   g[N.decode] = { class_type: "VAEDecode", inputs: { samples: [N.sampler, 0], vae: [N.vaeV, 0] } };
 
-  // ── stitch the refined crop back onto the original frames, then save ─────────
-  g[FR.stitch] = { class_type: "H3FaceStitch", inputs: {
+  // ── put the refined crop back (ComfyUI-H3-FaceRefine-Plus), then save ────────
+  // StitchPlus keeps the shot's own colour and light, FlowLock removes the wobble the pass adds, ToneMatch evens out
+  // the rest. detail_gain 1.4 makes up for the softening of the paste (1.0 lost about half the sharpness). Tested values; there is nothing to set in the panel.
+  g[FR.stitch] = { class_type: "H3FaceStitchPlus", inputs: {
     base_images: imagesLink, refined_crops: [N.decode, 0], transform: transformLink,
-    paste_region: state.frPasteRegion || "face_only",
-    mask_dilation: 16, feather: state.frFeather ?? 6,
-    colour_match: state.frColourMatch ?? 1.0, blend: state.frBlend ?? 1.0,
+    paste_region: state.frPasteRegion || "face_only", mask_dilation: 24, feather: 24,
+    tone_mode: "freq_sep", lowpass_face_frac: 0.15, detail_gain: 1.4, blend: state.frBlend ?? 1.0,
     undetected_frames: state.frUndetected || "fade_out",
   }};
+  g[FR.flow] = { class_type: "H3FaceFlowLock", inputs: {
+    refined_images: [FR.stitch, 0], base_images: imagesLink,
+    sigma_frac: 1 / 150, threshold: 4, base_offset: 0,
+  }};
+  // ToneMatch compares with the source read as BT.709, which only the ffmpeg loader does (same range as above)
+  g[FR.toneSrc] = { class_type: "VHS_LoadVideoFFmpeg", inputs: {
+    video: sourceFile, force_rate: skip || cap ? FPS : 0, custom_width: 0, custom_height: 0,
+    frame_load_cap: cap, start_time: skip / FPS, format: "AnimateDiff",
+  }};
+  g[FR.tone] = { class_type: "H3FaceToneMatch", inputs: {
+    processed_images: [FR.flow, 0], source_images: [FR.toneSrc, 0],
+    sigma_luma_frac: 0.01, sigma_chroma_frac: 1 / 300, source_offset: 0, lip_fix: true, face_detector: String(state.faceDetector).split(/[\\/]/).pop(),
+  }};
 
-  saveVideoNode(g, { video: FR.video, save: FR.save }, [FR.stitch, 0], [N.audioLock, 1], FPS,
+  saveVideoNode(g, { video: FR.video, save: FR.save }, [FR.tone, 0], [N.audioLock, 1], FPS,
     `${folder}/${stem}_FACEREFINE`, avail);
 
   const usedLoras = (state.frLoras || []).filter(l => l?.name && l.name !== "none" && l.enabled !== false)
     .map(l => ({ name: l.name, strength: l.strength ?? 1.0 }));
   return { graph: g, meta: {
     faceRefine: true, source: sourceFile, select: state.frSelect,
-    denoise: state.frDenoise ?? 0.40, steps, turboMode, loras: usedLoras,
+    denoise: state.frDenoise ?? 0.30, steps, turboMode, loras: usedLoras,
     seed: useSeed, videoNode: FR.save, lastFrameNode: null,
   } };
 }

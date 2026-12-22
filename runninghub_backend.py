@@ -200,6 +200,23 @@ def adapt_graph(graph):
                 if isinstance(v, list) and len(v) == 2 and v[0] == nid:
                     other["inputs"][k] = source
     _post_nodes(g)
+    # Face Refine: RunningHub has the base pack only, so the Plus stages become its own stitch.
+    for nid, node in list(g.items()):
+        inputs = node["inputs"]
+        if node["class_type"] == "H3FaceStitchPlus":
+            g[nid] = {"class_type": "H3FaceStitch", "inputs": {
+                **{k: inputs[k] for k in ("base_images", "refined_crops", "transform", "paste_region", "blend", "undetected_frames")},
+                "mask_dilation": 16, "feather": 6, "colour_match": 1.0}}
+        elif node["class_type"] in ("H3FaceFlowLock", "H3FaceToneMatch"):
+            source = inputs["refined_images" if node["class_type"] == "H3FaceFlowLock" else "processed_images"]
+            tone_src = inputs.get("source_images")
+            del g[nid]
+            if tone_src and g.get(tone_src[0], {}).get("class_type") == "VHS_LoadVideoFFmpeg":
+                del g[tone_src[0]]
+            for other in g.values():
+                for k, v in other["inputs"].items():
+                    if isinstance(v, list) and len(v) == 2 and v[0] == nid:
+                        other["inputs"][k] = source
     # Face Refine: RunningHub has no audio lock. The latent passes straight through and the source's own audio is saved.
     if any(n["class_type"] == "H3FaceStitch" for n in g.values()):
         for nid, node in list(g.items()):

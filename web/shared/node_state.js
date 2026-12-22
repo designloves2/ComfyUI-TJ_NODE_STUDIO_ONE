@@ -55,6 +55,7 @@ export function attachNodeState(node, { state, save, normalize, rerender }) {
     // mutate in place — panels and overlays captured this object by reference
     for (const k of Object.keys(state)) delete state[k];
     Object.assign(state, next);
+    try { w.value = JSON.stringify(state); } catch {}   // Next Gen reads the panel from here
 
     releaseRestore?.();
     restoring = true;

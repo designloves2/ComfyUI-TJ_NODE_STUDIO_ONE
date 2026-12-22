@@ -25,7 +25,7 @@ import { queuePrompt, interrupt, setLastImage, saveMeta, uploadImage,
          getSeedVR2Models }                                                from "./qwen21/api_qwen21.js";
 import { buildT2IGraph, buildI2IGraph, buildRefToImageGraph, buildEditGraph,
          buildInpaintGraph, buildOutpaintGraph, buildUpscaleGraph,
-         buildPoseExtractGraph, buildPoseMeshGraph, buildPoseGraph }                         from "./qwen21/graph_builder_qwen21.js";
+         buildPoseExtractGraph, buildPoseMeshGraph, buildPoseGraph, buildAngleGraph, buildAnglePrompt }                         from "./qwen21/graph_builder_qwen21.js";
 import { openMaskDrawOverlay }                                            from "./qwen21/ui_mask_draw.js";
 import { createGalleryOverlay }                                           from "./qwen21/ui_gallery_qwen21.js";
 // Reuse MiniMax H3's own compact reference-image grid (imageSlot) instead of a
@@ -37,6 +37,7 @@ import { imageSlot }                                                      from "
 // clear button) instead of a bespoke smaller card — user pointed out every single-image
 // upload in this node ("Source Image"/"Image 1"/등) must look and behave exactly like
 // "Qwen Image Edit 2511 ONE STUDIO (TJ)"'s own.
+import { mountAngleLeft }                                                 from "./qwen2511/ui_angle_qe.js";
 import { createImageUpload }                                              from "./qwen2511/ui_image_upload.js";
 import { attachLLMPanel, mountLLMSettingsSection }                        from "./shared/llm_panel.js";
 import { tabSettings }                                                     from "./shared/settings_tabs.js";
@@ -87,6 +88,7 @@ const MODES = [
   { key: "edit",    label: "EDIT",    enabled: true },
   { key: "inpaint", label: "PAINT",   enabled: true },
   { key: "pose",    label: "POSE",    enabled: true },
+  { key: "angle",   label: "ANGLE",   enabled: true },
 ];
 
 const ALL_TARGETS = [
@@ -96,6 +98,7 @@ const ALL_TARGETS = [
   { mode: "inpaint",  label: "→ Outpaint", field: "outpaintImage", subMode: "outpaint" },
   
   { mode: "pose",     label: "→ Pose (Character)", field: "poseCharacterImage" },
+  { mode: "angle",    label: "→ Angle",    field: "angleCameraImage" },
 ];
 const SEND_TO = {
   t2i: ALL_TARGETS,
@@ -104,6 +107,7 @@ const SEND_TO = {
   inpaint: ALL_TARGETS.filter(t => t.mode !== "inpaint"),
   upscale: ALL_TARGETS.filter(t => t.mode !== "upscale"),
   pose: ALL_TARGETS.filter(t => t.mode !== "pose"),
+  angle: ALL_TARGETS.filter(t => t.mode !== "angle"),
 };
 
 // ── Small shared UI helpers ─────────────────────────────────────────────────────
@@ -260,11 +264,12 @@ app.registerExtension({
       function renderPills(){ clear(pillsWrap); pillsWrap.appendChild(modeBar(MODES, state.mode, key=>{state.mode=key;persist();renderPills();renderMode();})); }
 
       const resetBtn = iconBtn("↺","Reset settings",()=>{
-        if(!confirm("Reset all settings? Model and POSE selections are preserved."))return;
-        const{model,textEncoder,vae,poseLoraModel,poseLoraStrength,poseSamModel,poseSystemPrompt}=state; Object.assign(state,defaultState({}));
+        if(!confirm("Reset all settings? Model, POSE and ANGLE selections are preserved."))return;
+        const{model,textEncoder,vae,poseLoraModel,poseLoraStrength,poseSamModel,poseSystemPrompt,angleLoraModel,angleLoraStrength}=state; Object.assign(state,defaultState({}));
         if(model)state.model=model; if(textEncoder)state.textEncoder=textEncoder; if(vae)state.vae=vae;
         if(poseLoraModel)state.poseLoraModel=poseLoraModel; if(poseLoraStrength!==undefined)state.poseLoraStrength=poseLoraStrength;
         if(poseSamModel)state.poseSamModel=poseSamModel; if(poseSystemPrompt)state.poseSystemPrompt=poseSystemPrompt;
+        if(angleLoraModel)state.angleLoraModel=angleLoraModel; if(angleLoraStrength!==undefined)state.angleLoraStrength=angleLoraStrength;
         persist();renderPills();renderMode();showPopup("Reset done.",false);
       });
       resetBtn.style.cssText += `background:#ffffff;color:${BRAND};border:2px solid ${BRAND};border-radius:6px;padding:4px 8px;font-weight:700;`;
@@ -440,7 +445,7 @@ app.registerExtension({
         getReference: () => ["i2i","edit","inpaint"].includes(state.mode),
         getImageURL: () => cameraImg(state.mode === "i2i" ? state.i2iImage : state.mode === "edit" ? state.editImage1 : state.mode === "inpaint" ? state.inpaintImage : null),
         getPrompt: () => state.promptsByMode?.[state.mode] || "",
-        visible: () => state.mode !== "pose" && state.mode !== "upscale" });
+        visible: () => state.mode !== "pose" && state.mode !== "angle" && state.mode !== "upscale" });
       const llmApi = attachLLMPanel({camera:cameraCtl,bilingual:imgBil.panel, promptExpandEl, pxTA, getModePrompt, setModePrompt, state, persist, updateCount, getPromptTA: () => promptTA, openSettings: () => settingsOv?.showTab("LLM"), defaultModelFormat: "Qwen Image 2.1 (T2I)" });
 
       promptWrap.appendChild(promptHdr); promptWrap.appendChild(imgBil.attach(promptTA).el);
@@ -1038,6 +1043,14 @@ app.registerExtension({
           },
         };
       }
+      // ── ANGLE — the same panel as Qwen 2511's ANGLE, with Qwen Image 2.1's own LoRA and sentence
+      function mountAngle(container){
+        const h = mountAngleLeft(container, state, ctx, { buildPrompt: buildAnglePrompt, buildGraph: buildAngleGraph,
+          notice: "⚠ ANGLE needs the Qwen Image 2.1 Camera Angle LoRA. Select it in ⚙ Settings." });
+        container.appendChild(loraRow(state, ctx));
+        return h;
+      }
+
       function SAMPLER_OPTS(){ return SAMPLERS.map(v=>({value:v,label:v})); }
       function SCHED_OPTS(){ return SCHEDULERS.map(v=>({value:v,label:v})); }
 
@@ -1049,6 +1062,7 @@ app.registerExtension({
           case "edit":    modeHandle = mountEdit(leftPanel); break;
           case "inpaint": modeHandle = mountInpaint(leftPanel); break;
           case "pose":    modeHandle = mountPose(leftPanel); break;
+          case "angle":   modeHandle = mountAngle(leftPanel); break;
           case "upscale": modeHandle = mountUpscale(leftPanel); break;
         }
         leftPanel.prepend(cameraCtl.panel);
@@ -1101,7 +1115,7 @@ app.registerExtension({
           report(err.message); running = false; genBtn.disabled = false; genBtn.textContent = "▶ Generate"; loadingOv.style.display = "none"; if (!modeResults[state.mode]) resetPreview(); return;
         }
 
-        let prompt, cameraMeta = null; let useRh = false;
+        let prompt, cameraMeta = null; let useRh = false, runState = state;
         try {
           const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
           let cam = null;
@@ -1110,6 +1124,7 @@ app.registerExtension({
           const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try { prompt = await modeHandle.getGraph(); } finally { _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
+          runState = JSON.parse(JSON.stringify(state));   // saved with the picture: the panel may change while it renders
           useRh = await rh.use(prompt);
           if (!useRh) await addLivePreview(prompt, self.id);
         }
@@ -1120,7 +1135,7 @@ app.registerExtension({
           genBtn.textContent = "Generating…";
           const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im = result?.output?.images?.[0];
-          if (im) { showResult(im, runMode); if (state.outputMode !== "preview") await saveMeta(im.filename, im.subfolder||"", {...state, mode: runMode, ...(cameraMeta || {}) }); }
+          if (im) { showResult(im, runMode); if (state.outputMode !== "preview") await saveMeta(im.filename, im.subfolder||"", {...runState, mode: runMode, ...(cameraMeta || {}) }); }
         } catch (err) {
           if (err.message === "cancelled") seqErr = seqRun ? "cancelled" : null; else report(`Generation error: ${err.message}`);
           loadingOv.style.display = "none"; if (!modeResults[state.mode]) resetPreview();
@@ -1148,6 +1163,7 @@ app.registerExtension({
         ["PAINT — Inpaint", "Draw directly on the Source Image to mark the area to change (✏ Draw mask). No separate mask file — the marked-up image is sent as a second reference alongside the original."],
         ["PAINT — Outpaint", "Expands the canvas (Up/Down/Left/Right) and fills the new border with Pad Color before asking the model to extend the scene into it."],
         ["POSE", "Copies the pose from Image 1 onto the character in Image 2, using the VNCCS PoseStudio LoRA (select it in ⚙ Settings first). Click 🧊 Preview & Angle to build the 3D pose first: it opens a live 3D view in the Image 1 area (drag to rotate, wheel to zoom, right-drag to pan) and the view as shown at Generate is used as the pose image. Without it the pose is rendered automatically from the image as before. The system prompt (editable/resettable in Settings) is automatically prepended to whatever you write in the PROMPT field."],
+        ["ANGLE", "Shows the source image from another camera position, using the Camera Angle LoRA for Qwen Image 2.1 (select it in ⚙ Settings first). Drag the pink ring (direction), the teal arc (height) and the yellow line (distance) in the 3D view, or use the H / V / Z lists. The camera sentence is written for you; anything in the PROMPT field is added after it."],
         ["UPSCALE", "SeedVR2 upscaler — pick a DiT + VAE model pair from models/SEEDVR2/, independent of the Qwen model above."],
         ["Model Override", "Enable in Settings to expose model/clip/vae input sockets on the node itself, so an external loader can override this node's own Settings selection at generation time only."],
         ["Send to / Gallery", "Copies the current result into the next mode's Source/Image 1 slot, or browse this node's own render history in 🖼 Gallery."],
@@ -1162,6 +1178,11 @@ app.registerExtension({
         loraBlock.appendChild(el("div",{text:"POSE — LoRA Download",style:{color:BRAND,fontSize:"12px",fontWeight:"700",marginBottom:"6px"}}));
         loraBlock.appendChild(el("div",{html:'Download <b>VNCCS_QI2_PoseStudioV1.1.safetensors</b> and place it in <code>models/loras/</code>, then select it under ⚙ Settings → POSE — Pose Copy Settings.<br><a href="https://huggingface.co/MIUProject/VNCCS_PoseStudio_QI2.1/blob/main/VNCCS_QI2_PoseStudioV1.1.safetensors" target="_blank" rel="noopener" style="color:'+BRAND+'">huggingface.co/MIUProject/VNCCS_PoseStudio_QI2.1</a>',style:{fontSize:"11.5px",lineHeight:"1.65",color:C.text}}));
         helpBody.appendChild(loraBlock);
+
+        const angBlock = el("div",{style:{background:C.bg1,border:`1px solid ${C.border}`,borderRadius:"8px",padding:"10px 12px"}});
+        angBlock.appendChild(el("div",{text:"ANGLE — LoRA Download",style:{color:BRAND,fontSize:"12px",fontWeight:"700",marginBottom:"6px"}}));
+        angBlock.appendChild(el("div",{html:'Download <b>qwen-image-2.1-qma-camera-angles.safetensors</b> and place it in <code>models/loras/</code>, then select it under ⚙ Settings → ANGLE — Camera Angle Settings.<br><a href="https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles" target="_blank" rel="noopener" style="color:'+BRAND+'">huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles</a>',style:{fontSize:"11.5px",lineHeight:"1.65",color:C.text}}));
+        helpBody.appendChild(angBlock);
 
         // SAM3DBody_Loader/_Predict/_Smooth/_Render (comfy_extras.nodes_sam3d_body — the
         // node names used by buildPoseExtractGraph, matching the user's own reference
@@ -1280,10 +1301,10 @@ function createSettingsOverlay(state, ctx, showPopup) {
   // A saved name that is not in the loaded list (list not loaded yet, file moved) must still show, not "none".
   const withSaved = (list, v) => (v && v !== "none" && !list.includes(v)) ? [list[0], v, ...list.slice(1)] : list;
 
-  const modelWrap = el_("div"), clipWrap = el_("div"), vaeWrap = el_("div"), poseLoraWrap = el_("div");
-  let modelSelC, clipSelC, vaeSelC, poseLoraSelC;
+  const modelWrap = el_("div"), clipWrap = el_("div"), vaeWrap = el_("div"), poseLoraWrap = el_("div"), angleLoraWrap = el_("div");
+  let modelSelC, clipSelC, vaeSelC, poseLoraSelC, angleLoraSelC;
   function rebuildModels(d) {
-    [modelWrap, clipWrap, vaeWrap, poseLoraWrap].forEach(w => { while (w.firstChild) w.removeChild(w.firstChild); });
+    [modelWrap, clipWrap, vaeWrap, poseLoraWrap, angleLoraWrap].forEach(w => { while (w.firstChild) w.removeChild(w.firstChild); });
     const allModels = ["none", ...(d.diffusion_models||[]), ...(d.gguf||[])];
     const te   = ["none", ...(d.text_encoders||[])];
     const vaes = ["none", ...(d.vaes||[])];
@@ -1292,10 +1313,12 @@ function createSettingsOverlay(state, ctx, showPopup) {
     clipSelC  = searchableSelect(withSaved(te, state.textEncoder), state.textEncoder || "none", v=>{state.textEncoder=v;changed({selected_text_encoder:v});});
     vaeSelC   = searchableSelect(withSaved(vaes, state.vae), state.vae || "none", v=>{state.vae=v;changed({selected_vae:v});});
     poseLoraSelC = searchableSelect(withSaved(loras, state.poseLoraModel), state.poseLoraModel || "none", v=>{state.poseLoraModel=v;changed({pose_lora_model:v});});
+    angleLoraSelC = searchableSelect(withSaved(loras, state.angleLoraModel), state.angleLoraModel || "none", v=>{state.angleLoraModel=v;changed({angle_lora_model:v});});
     modelWrap.appendChild(col([label("DIFFUSION MODEL"), modelSelC.el]));
     clipWrap.appendChild(col([label("TEXT ENCODER (Qwen3-VL)"), clipSelC.el]));
     vaeWrap.appendChild(col([label("VAE"), vaeSelC.el]));
     poseLoraWrap.appendChild(col([label("POSE — VNCCS PoseStudio LoRA"), poseLoraSelC.el]));
+    angleLoraWrap.appendChild(col([label("ANGLE — Camera Angle LoRA (Qwen Image 2.1)"), angleLoraSelC.el]));
   }
   rebuildModels({ diffusion_models: [], text_encoders: [], vaes: [], loras: [] });
   const refreshBtn = el_("button",{type:"button",text:"↻ Refresh Models",style:{cursor:"pointer",background:C.bg2,color:C.text,border:`1px solid ${C.border}`,borderRadius:"6px",padding:"6px 12px",fontSize:"12px",fontFamily:"inherit"},onclick:async()=>{
@@ -1330,6 +1353,16 @@ function createSettingsOverlay(state, ctx, showPopup) {
       row([poseLoraWrap, col([label("Strength"), poseStrengthIn])]),
       col([label("SAM3D Body model file"), poseSamIn]),
       col([label("System Prompt (prepended to the PROMPT field, POSE mode only)"), poseSysTA, poseSysResetBtn]),
+    ]),
+  ]));
+
+  // ── ANGLE mode — camera-angle LoRA ──
+  const angleStrengthIn = numberField(state.angleLoraStrength ?? 1, v=>{state.angleLoraStrength=v;changed({angle_lora_strength:v});}, 0.05);
+  angleStrengthIn.style.width = "90px"; angleStrengthIn.style.flex = "0 0 auto";
+  wrap.appendChild(panel([
+    el_("div",{style:{display:"flex",flexDirection:"column",gap:"8px"}},[
+      label("ANGLE — Camera Angle Settings"),
+      row([angleLoraWrap, col([label("Strength"), angleStrengthIn])]),
     ]),
   ]));
 
@@ -1409,6 +1442,8 @@ function createSettingsOverlay(state, ctx, showPopup) {
       ref_max_megapixels:    state.refMaxMegapixels ?? 0,
       pose_lora_model:       state.poseLoraModel    || "none",
       pose_lora_strength:    state.poseLoraStrength ?? 1,
+      angle_lora_model:      state.angleLoraModel   || "none",
+      angle_lora_strength:   state.angleLoraStrength ?? 1,
       pose_sam_model:        state.poseSamModel     || POSE_SAM3D_MODEL_DEFAULT,
       pose_system_prompt:    state.poseSystemPrompt || POSE_SYSTEM_PROMPT_DEFAULT,
       use_cache:             state.useCache !== false,
@@ -1427,6 +1462,8 @@ function createSettingsOverlay(state, ctx, showPopup) {
     if (cfg.ref_max_megapixels && !state.refMaxMegapixels) { state.refMaxMegapixels = cfg.ref_max_megapixels; refMpIn.value = cfg.ref_max_megapixels; updateRefMpHint(); }
     if (cfg.pose_lora_model && (!state.poseLoraModel || state.poseLoraModel === "none")) { state.poseLoraModel = cfg.pose_lora_model; }
     if (cfg.pose_lora_strength !== undefined && state.poseLoraStrength === 1) { state.poseLoraStrength = cfg.pose_lora_strength; poseStrengthIn.value = cfg.pose_lora_strength; }
+    if (cfg.angle_lora_model && (!state.angleLoraModel || state.angleLoraModel === "none")) { state.angleLoraModel = cfg.angle_lora_model; }
+    if (cfg.angle_lora_strength !== undefined && state.angleLoraStrength === 1) { state.angleLoraStrength = cfg.angle_lora_strength; angleStrengthIn.value = cfg.angle_lora_strength; }
     if (cfg.pose_sam_model && !state.poseSamModel) { state.poseSamModel = cfg.pose_sam_model; poseSamIn.value = cfg.pose_sam_model; }
     if (cfg.pose_system_prompt && state.poseSystemPrompt === POSE_SYSTEM_PROMPT_DEFAULT) { state.poseSystemPrompt = cfg.pose_system_prompt; poseSysTA.value = cfg.pose_system_prompt; }
     // Cache / Sage toggles: the server value wins when it exists.

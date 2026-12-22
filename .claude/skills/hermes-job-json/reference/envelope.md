@@ -44,7 +44,7 @@ in one folder with a `manifest.json` alongside.
 ## comfy.json (the worker supplies this, not the skill)
 
 ```json
-{ "baseUrl": "https://comfy.tjtj.cloud",
+{ "baseUrl": "https://comfy.tjnode.cloud",
   "headers": { "CF-Access-Client-Id": "…", "CF-Access-Client-Secret": "…" },
   "timeoutMs": 1800000 }
 ```

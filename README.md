@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🆕 **H3 Face Refine 개선과 Qwen Image 2.1 ANGLE 탭.** Face Refine이 보정한 얼굴을 `ComfyUI-H3-FaceRefine-Plus`로 붙여 떨림과 색 차이가 크게 줄었고, 길이에 따라 마지막 프레임이 깨지던 문제를 고쳤습니다. Qwen 2.1은 한 이미지를 다른 카메라 위치에서 본 모습으로 바꿀 수 있습니다(LoRA 별도 다운로드). Qwen 2511 ANGLE의 높은/낮은 각도가 반대로 나오던 것도 고쳤습니다. `install_requirements`를 다시 실행하고 ComfyUI를 재시작하세요. (v1.100.0)
+>
+> 🆕 **Better H3 Face Refine, and an ANGLE tab for Qwen Image 2.1.** Face Refine now puts the face back with `ComfyUI-H3-FaceRefine-Plus`: much less wobble and color difference, and no more broken last frames. Qwen 2.1 can show one picture from another camera position (separate LoRA download). High and low angle are no longer swapped in Qwen 2511 ANGLE. Run `install_requirements` again and restart ComfyUI. (v1.100.0)
+>
 > 🆕 **MiniMax H3에 TaoMate-RefVSR 업스케일과 CodecOPSD(참조 이미지가 많을 때 10~15% 단축, 로컬 전용), 켜기/끄기 버튼 4개(Grain·Camera·Turbo·CodecOPSD)를 아이콘 한 줄로.** Split Sigma는 시드와 Start MP가 같으면 앞 단계를 다시 계산하지 않습니다. `install_requirements`를 다시 실행하고 ComfyUI를 재시작하세요. CodecOPSD는 비상업 라이선스라 자동으로 설치되지 않습니다 → [설치 방법](#codecopsd-install). (v1.99.0)
 >
 > 🆕 **TaoMate-RefVSR upscale and CodecOPSD for MiniMax H3 (10–15% faster with several reference images, local only), and the four switches (Grain, Camera, Turbo, CodecOPSD) as one icon row.** Split Sigma no longer recomputes its first steps when the seed and Start MP stay the same. Run `install_requirements` again and restart ComfyUI. CodecOPSD has a non-commercial license and is not installed automatically → [how to install](#codecopsd-install). (v1.99.0)
@@ -439,6 +443,7 @@ chmod +x install_requirements.sh
 | [H3-Optimizations](https://github.com/Zironic/H3-Optimizations) 🧪 | VRAM 최적화 · H3 Sparse Attention<br><sub>VRAM optimizer + H3 Sparse Attention</sub>| MiniMax H3 (선택)<br><sub>optional</sub>|
 | [ComfyUI-VOSR2](https://github.com/ylchen333/ComfyUI-VOSR2) 🧪 | 1스텝 이미지 초해상 (모델 ~7 GB는 첫 실행 때 `models/vosr2`로 자동 다운로드)<br><sub>one-step image super-resolution (the ~7 GB model downloads itself into `models/vosr2` on first run)</sub>| 모든 이미지 노드 UPSCALE 탭의 VOSR2<br><sub>VOSR2 in the UPSCALE tab of every image node</sub>|
 | [ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) 🧪 | 얼굴 추적·크롭·프레임별 디노이즈·스티치<br><sub>face track / crop / per-frame denoise / stitch</sub>| MiniMax H3 Face Refine MMH3 (선택)<br><sub>optional</sub>|
+| [ComfyUI-H3-FaceRefine-Plus](https://github.com/AnniCodex/ComfyUI-H3-FaceRefine-Plus) 🆕 | 보정한 얼굴 붙이기(색 · 떨림 · 선명도). 위 FaceRefine도 함께 필요<br><sub>puts the refined face back (color, wobble, sharpness); needs FaceRefine above as well</sub>| MiniMax H3 Face Refine MMH3 (선택)<br><sub>optional</sub>|
 | [Comfyui_Minimax_h3_latent_Upscaler](https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler) 🧪 | H3 latent 3D 업스케일 (`MinimaxH3LatentUpscaler3D`)<br><sub>H3 3D latent upscaler</sub>| MiniMax H3 7+1 하이레스 · Image Generator<br><sub>7+1 hi-res finish / Image Generator</sub>|
 | [H3-Latent-Upscale-Tiled-TJ-](https://github.com/designloves2/H3-Latent-Upscale-Tiled-TJ-) 🧪 | H3 Latent Upscale Tiled (TJ) (`TJLatentUpscaleTiledMP`) — 별도 설치되는 팩. [ComfyUI-Kimchy-Minimax-H3-Suite](https://github.com/AI-KIMCHY/ComfyUI-Kimchy-Minimax-H3-Suite)(Copyright 2026 Kimchy, [Apache License 2.0](https://github.com/AI-KIMCHY/ComfyUI-Kimchy-Minimax-H3-Suite/blob/main/LICENSE))를 수정한 사본이며 큰 해상도 device 오류를 고쳤습니다. Studio One은 이 노드를 의존성으로 호출만 합니다<br><sub>H3 Latent Upscale Tiled (TJ) — separate pack, a modified copy of the Kimchy suite (Apache-2.0), called as a dependency only.</sub> |
 
@@ -700,13 +705,14 @@ The Qwen Image 2.1 model family. Follows the 2511 layout while using a mask-less
 | **EDIT** | 텍스트로 편집, 이미지 최대 10장. **Folder Sequence(시험)** — 폴더의 그림을 차례로 같은 지시로 편집(원본 크기 유지, Limit 긴 변 px 초과만 축소)<br><sub>edit by text with up to 10 images. **Folder Sequence (trial)** — apply the same instruction to every picture of a folder (original size kept; only pictures above the Limit long-side px are shrunk)</sub>|
 | **PAINT** | 인페인트 + Outpaint<br><sub>inpaint + outpaint</sub>|
 | **POSE** | VNCCS PoseStudio LoRA와 SAM3D Body로 한 이미지의 포즈를 다른 캐릭터에게 옮김(비율 프리셋이 있는 크롭 도구 포함)<br><sub>move the pose of one picture onto another character with the VNCCS PoseStudio LoRA and SAM3D Body (crop tool with ratio presets)</sub>|
+| **ANGLE** 🆕 | 한 이미지를 다른 카메라 위치(방향 · 높이 · 거리)에서 본 모습으로. Qwen 2511의 ANGLE과 같은 3D 화면<br><sub>one picture seen from another camera position (direction · height · distance), with the same 3D panel as Qwen 2511 ANGLE</sub>|
 | **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI upscale</sub>|
 
 #### 필수 모델
 #### Required Models
 
-모델은 ⚙ Settings의 Model 탭에서 고릅니다: Diffusion Model → `models/diffusion_models/` · Text Encoder → `models/text_encoders/` · VAE → `models/vae/`. POSE는 `VNCCS_QI2_PoseStudioV1.1.safetensors`(`models/loras/`)와 `sam_3d_body_dinov3_bf16.safetensors`가 필요합니다.
-Pick the models in ⚙ Settings → Model: Diffusion Model → `models/diffusion_models/` · Text Encoder → `models/text_encoders/` · VAE → `models/vae/`. POSE needs `VNCCS_QI2_PoseStudioV1.1.safetensors` (`models/loras/`) and `sam_3d_body_dinov3_bf16.safetensors`.
+모델은 ⚙ Settings의 Model 탭에서 고릅니다: Diffusion Model → `models/diffusion_models/` · Text Encoder → `models/text_encoders/` · VAE → `models/vae/`. POSE는 `VNCCS_QI2_PoseStudioV1.1.safetensors`(`models/loras/`)와 `sam_3d_body_dinov3_bf16.safetensors`가 필요합니다. ANGLE은 `qwen-image-2.1-qma-camera-angles.safetensors`(`models/loras/`, [받는 곳](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles))가 필요하고, 설정의 ANGLE 칸에서 고릅니다.
+Pick the models in ⚙ Settings → Model: Diffusion Model → `models/diffusion_models/` · Text Encoder → `models/text_encoders/` · VAE → `models/vae/`. POSE needs `VNCCS_QI2_PoseStudioV1.1.safetensors` (`models/loras/`) and `sam_3d_body_dinov3_bf16.safetensors`. ANGLE needs `qwen-image-2.1-qma-camera-angles.safetensors` (`models/loras/`, [download](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles)), picked in the ANGLE box of the settings.
 
 ---
 
@@ -1560,6 +1566,7 @@ chmod +x install_requirements.sh
 | **H3-Optimizations** 🧪 | VRAM 최적화 · H3 Sparse Attention<br><sub>VRAM optimizer + H3 Sparse Attention</sub>| MiniMax H3 | [Zironic/H3-Optimizations](https://github.com/Zironic/H3-Optimizations) |
 | **ComfyUI-VOSR2** 🧪 | 1스텝 이미지 초해상<br><sub>one-step image super-resolution</sub>| 이미지 노드 · UPSCALE | [ylchen333/ComfyUI-VOSR2](https://github.com/ylchen333/ComfyUI-VOSR2) |
 | **ComfyUI-H3-FaceRefine** 🧪 | 얼굴 추적·크롭·프레임별 디노이즈·스티치<br><sub>face track / crop / per-frame denoise / stitch</sub>| MiniMax H3 · Face Refine | [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) |
+| **ComfyUI-H3-FaceRefine-Plus** 🆕 | 보정한 얼굴 붙이기(색 · 떨림 · 선명도)<br><sub>puts the refined face back (color, wobble, sharpness)</sub>| MiniMax H3 · Face Refine | [AnniCodex/ComfyUI-H3-FaceRefine-Plus](https://github.com/AnniCodex/ComfyUI-H3-FaceRefine-Plus) |
 | **Comfyui_Minimax_h3_latent_Upscaler** 🧪 | H3 latent 3D 업스케일<br><sub>H3 3D latent upscaler</sub>| MiniMax H3 · 7+1 · Image Generator | [LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler](https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler) |
 
 > MiniMax H3용 노드는 **모두 선택 사항**입니다. 없으면 해당 기능만 꺼지고 나머지는 정상 동작하며, 노드 설정 화면에 상태가 표시됩니다.
@@ -2255,6 +2262,8 @@ This package runs on the nodes and models of the people below. Thank you all. �
 
 **MiniMax H3 · LTX 후처리 / MiniMax H3 and post-processing**
 - [Carasibana/ComfyUI-H3-FaceRefine](https://github.com/Carasibana/ComfyUI-H3-FaceRefine) — H3 Face Refine
+- [AnniCodex/ComfyUI-H3-FaceRefine-Plus](https://github.com/AnniCodex/ComfyUI-H3-FaceRefine-Plus) — Face Refine 붙이기 단계(색 · 떨림 · 선명도) / stitch-back stage (MIT). 감사합니다, **AnniCodex**.
+- [gribbliest/qwen-image-2.1-qma-camera-angles](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles) — Qwen 2.1 ANGLE 카메라 로라 / camera-angle LoRA (Apache-2.0). 감사합니다, **gribbliest**.
 - [LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler](https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler) — H3 latent 3D 업스케일 / 3D latent upscaler
 - [Zironic/H3-Optimizations](https://github.com/Zironic/H3-Optimizations) — VRAM 최적화 · Sparse Attention
 - [GACLove/ComfyUI-VFI](https://github.com/GACLove/ComfyUI-VFI) — RIFE 프레임 보간 / frame interpolation

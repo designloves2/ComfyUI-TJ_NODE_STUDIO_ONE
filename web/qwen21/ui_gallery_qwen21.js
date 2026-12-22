@@ -17,7 +17,7 @@ const SEND_TARGETS = [
   { mode: "edit",    field: "editImage1",   label: "→ Edit (Img1)" },
   { mode: "inpaint", field: "inpaintImage", label: "→ Inpaint",  subMode: "inpaint" },
   { mode: "inpaint", field: "inpaintImage", label: "→ Outpaint", subMode: "outpaint" },
-  
+  { mode: "angle",   field: "angleCameraImage", label: "→ Angle" },
 ];
 
 function btn(text, onClick, variant) {

@@ -4398,7 +4398,9 @@ MMH3_OPTIONAL_NODES = [
     # then stitches it back. See SPEC_MINIMAX_H3_FACE_REFINE.md. TJ_H3_AudioLock (above)
     # stands in for the pack's own MiniMaxH3NativeAudioLock — not installed, not needed.
     "H3FaceSelect", "H3FaceTrackCrop", "H3InjectVideoLatent", "H3PerFrameDenoise",
-    "H3FaceStitch", "H3FaceTransformInfo",
+    "H3FaceTransformInfo",
+    # ComfyUI-H3-FaceRefine-Plus (AnniCodex, MIT) — Face Refine's stitch-back stage
+    "H3FaceStitchPlus", "H3FaceFlowLock", "H3FaceToneMatch",
     # optional — true face-shaped paste masks instead of a rectangle (needs Impact
     # Pack's SAMLoader for a SAM_MODEL; everything else in Face Refine works without it)
     "H3FaceMaskSAM", "SAMLoader",

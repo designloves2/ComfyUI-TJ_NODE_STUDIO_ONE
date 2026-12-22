@@ -3638,16 +3638,8 @@ app.registerExtension({
                 if (frMode !== "none") { nf.disabled = true; nf.style.opacity = "0.5"; }
                 return nf;
               })()]),
-            col([label("Base denoise"), numberField(state.frDenoise ?? 0.40, v => { state.frDenoise = Math.min(1, Math.max(0.01, v)); persist(); }, 0.01)]),
+            col([label("Denoise strength"), numberField(state.frDenoise ?? 0.30, v => { state.frDenoise = Math.min(1, Math.max(0.01, v)); persist(); }, 0.01)]),
           ]),
-          row([
-            col([label("Small-face ×"), numberField(state.frDenoiseMulSmall ?? 1.0, v => { state.frDenoiseMulSmall = Math.min(1, Math.max(0, v)); persist(); }, 0.05)]),
-            col([label("Large-face ×"), numberField(state.frDenoiseMulLarge ?? 0.35, v => { state.frDenoiseMulLarge = Math.min(1, Math.max(0, v)); persist(); }, 0.05)]),
-          ]),
-          el("div", { text: "Base denoise and the two multipliers are tuned as a set — the default 0.40 base is "
-              + "gentled down per frame by these (small face = full strength, large face = ×0.35). "
-              + "Change one, expect to retune the others.",
-            style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } }),
         ]));
 
         // ── stitch ─────────────────────────────────────────────────────────────
@@ -3659,10 +3651,6 @@ app.registerExtension({
               { value: "face_ellipse", label: "Face (ellipse)" },
               { value: "full_crop", label: "Full crop" },
             ], state.frPasteRegion || "face_only", v => { state.frPasteRegion = v; persist(); })]),
-            col([label("Feather"), numberField(state.frFeather ?? 6, v => { state.frFeather = Math.max(0, Math.round(v)); persist(); }, 2)]),
-          ]),
-          row([
-            col([label("Colour match"), numberField(state.frColourMatch ?? 1.0, v => { state.frColourMatch = Math.min(1, Math.max(0, v)); persist(); }, 0.05)]),
             col([label("Blend"), numberField(state.frBlend ?? 1.0, v => { state.frBlend = Math.min(1, Math.max(0, v)); persist(); }, 0.05)]),
           ]),
         ]));
@@ -4387,6 +4375,7 @@ app.registerExtension({
             const av = await getNodeAvailability();
             ctx.availability = av.available || {}; ctx.availabilityInfo = av;
           }
+          if (!_ppSrcInfo) await loadPpSrcInfo();   // an uploaded source has no saved size: read it again after a page reload
           // Generate always runs the whole clip — the range fields only ever apply to
           // Preview's own short-look run, never to a real/final one.
           const ppMethod = (state.upscaleMode && state.upscaleMode !== "none") ? state.upscaleMode : "flashvsr";
@@ -4442,9 +4431,10 @@ app.registerExtension({
             const fm = state.ppSourceFullMeta || {}, si = _ppSrcInfo || {};
             const total = si.frames || srcMeta.frames || Math.round((si.duration || srcMeta.duration || 0) * srcFps);
             const frames = Math.round((loadCap || Math.max(0, total - skipFirstFrames)) * FPS / srcFps);
-            let refs = fm.generationMode === "reference" && !fm.assetRef && Array.isArray(fm.refImages) ? fm.refImages.filter(Boolean).slice(0, 3) : [];
+            let refs = (fm.mode || fm.generationMode) === "reference" && !fm.assetRef && Array.isArray(fm.refImages) ? fm.refImages.filter(Boolean).slice(0, 3) : [];
             const there = await Promise.all(refs.map(f => fetch(`/view?filename=${encodeURIComponent(f)}&type=input`, { method: "HEAD" }).then(r => r.ok).catch(() => false)));
             refs = refs.filter((_, k) => there[k]);
+            if (!(srcMeta.w || si.width) || !(srcMeta.h || si.height) || !(frames > 0)) throw new Error("Could not read the clip's size and length. Pick the source again.");
             taoOpts = { ...taomateParamsFromState(state, refs), srcW: srcMeta.w || si.width, srcH: srcMeta.h || si.height, frames, hasAudio: si.has_audio !== false };
           }
 
@@ -5087,6 +5077,7 @@ app.registerExtension({
             latentMode: state.imgLatentMode,
           });
           applyGrain(built.graph, state);   // optional film grain in front of the save / preview node
+          const run = JSON.parse(JSON.stringify(state));   // saved with the picture: the panel may change while it renders
           let res;
           if ((await rhConfig()).enabled && await onRh(built.graph)) {
             // an unsaved preview has no file to download, so it is saved to its own folder
@@ -5112,19 +5103,19 @@ app.registerExtension({
             // run into the panel — same idea as the main clip's own meta, scoped to what
             // Image Generator actually has (no accelerator/turbo stack of its own).
             await saveMeta(o.filename, o.subfolder || (state.imgSaveSubfolder || state.saveSubfolder || SUBFOLDER), {
-              created: Date.now(), prompt: state.imgPrompt || state.charSheetPrompt || "",
+              created: Date.now(), prompt: run.imgPrompt || run.charSheetPrompt || "",
               w: finalRes.width, h: finalRes.height,
-              imgAspect: state.imgAspect || "2:3 Portrait",
-              imgPreviewMp: state.imgPreviewMp ?? 0.2, imgFinalMp: state.imgOfficialMp ?? 16,
-              imgLoras: state.imgLoras || [], subMode, ...(cam?.meta || {}),
-              refImages: subMode === "ref2i" ? (libRun ? libRun.refImages : (state.imgRefImages || [])) : [],
-              ...(libRun ? { refSource: "library", assetRef: state.imgAssetRef, resolvedPrompt: libRun.prompt } : {}),
-              refImageSize: state.imgRefImageSize || "max", seed,
-              imgOfficialSteps: state.imgOfficialSteps ?? 6, imgSampler: state.imgSampler, imgScheduler: state.imgScheduler, imgCfg: state.imgCfg ?? 1, imgShiftOn: !!state.imgShiftOn, imgShift: state.imgShift ?? 3, imgPromptWeight: state.imgPromptWeight !== false, imgSteps: state.imgSteps ?? 20, imgSecondPassSteps: state.imgSecondPassSteps ?? 3,
-              imgLatentMode: state.imgLatentMode === "fizgig" ? "fizgig" : "basic",
-              imgTurboOn: !!state.imgTurboOn,
-              imgTurboLora: state.imgTurboOn ? (state[turboKey] || null) : null,
-              imgTurboLoraStrength: state.imgTurboLoraStrength ?? 1.0,
+              imgAspect: run.imgAspect || "2:3 Portrait",
+              imgPreviewMp: run.imgPreviewMp ?? 0.2, imgFinalMp: run.imgOfficialMp ?? 16,
+              imgLoras: run.imgLoras || [], subMode, ...(cam?.meta || {}),
+              refImages: subMode === "ref2i" ? (libRun ? libRun.refImages : (run.imgRefImages || [])) : [],
+              ...(libRun ? { refSource: "library", assetRef: run.imgAssetRef, resolvedPrompt: libRun.prompt } : {}),
+              refImageSize: run.imgRefImageSize || "max", seed,
+              imgOfficialSteps: run.imgOfficialSteps ?? 6, imgSampler: run.imgSampler, imgScheduler: run.imgScheduler, imgCfg: run.imgCfg ?? 1, imgShiftOn: !!run.imgShiftOn, imgShift: run.imgShift ?? 3, imgPromptWeight: run.imgPromptWeight !== false, imgSteps: run.imgSteps ?? 20, imgSecondPassSteps: run.imgSecondPassSteps ?? 3,
+              imgLatentMode: run.imgLatentMode === "fizgig" ? "fizgig" : "basic",
+              imgTurboOn: !!run.imgTurboOn,
+              imgTurboLora: run.imgTurboOn ? (run[turboKey] || null) : null,
+              imgTurboLoraStrength: run.imgTurboLoraStrength ?? 1.0,
             }).catch(() => {});
           }
           setStatus(`✓ Image Generator done${final ? "" : " (preview)"}.`);
@@ -6567,6 +6558,7 @@ app.registerExtension({
         function refresh() {
           const known = ctx.availability && Object.keys(ctx.availability).length;
           const show = state.generationMode === "reference";
+          btn.el.style.display = state.generationMode === "imagegen" ? "none" : "flex";   // images never use it
           const why = ctx.rhNow ? RH_NA : known && !codecAvailable(ctx.availability) ? needNodes(...CODEC_NODES) || "CodecOPSD is not installed" : codecBlocked(state);
           const c = codecOf(state), on = c.on && !why;
           btn.set({ on, usable: !why, show, title: why ? `CodecOPSD: ${why}`

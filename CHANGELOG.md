@@ -4,7 +4,21 @@
 
 ## Unreleased
 
-- **README: how to install CodecOPSD.** It has a non-commercial license and is not installed automatically; the README now lists the downloads, the exact folders and the pip step. Documentation only.
+## v1.100.0
+
+Run `install_requirements` again (new pack: ComfyUI-H3-FaceRefine-Plus), then restart ComfyUI.
+
+- **Face Refine puts the face back with ComfyUI-H3-FaceRefine-Plus.** It replaces the old paste-back completely: the wobble of the pasted face drops to about a fifth, the color shift is gone, and the face stays sharp. The best settings of our tests are fixed inside, so the panel is shorter: Small-face, Large-face, Feather and Colour match are gone and one **Denoise strength** (0.30) is left. A saved 0.40, the old default, moves to 0.30. The base pack ComfyUI-H3-FaceRefine is still needed. On RunningHub the old paste-back is used, because the new pack is not there.
+- **ANGLE for Qwen Image 2.1.** A new mode after POSE with the same 3D panel as Qwen 2511: turn, raise or move the camera around one picture. It needs the LoRA `qwen-image-2.1-qma-camera-angles.safetensors` (link in the ? help and README), picked in Settings. "→ Angle" is in the gallery and in Send to.
+- **Face Refine: no more broken frames at the end.** H3 renders 5, 22, 39 … 90, 107, 124 frames. With any other length (a 4 second range, for example) the last frames came out as scribbles. The end is now filled with the last picture, which is cut off again afterwards.
+- **Face Refine no longer loads the CodecOPSD LoRA.** v1.99.0 added it there by mistake while the icon showed it as off.
+- **CodecOPSD icon only on H3 video screens.** Image models, UPSCALE, Vertex Image and the H3 Image Generator never use it, so they show three icons: Grain, Camera, Turbo.
+- **Switch settings open above the icons.** Turning on Grain (or Camera, Turbo, CodecOPSD) no longer moves the icon row.
+- **Qwen 2511 ANGLE: high and low angle were swapped.** Choosing "high-angle shot" sent "low-angle shot" to the model, and the other way round.
+- **A picture keeps the settings it was made with.** Changing the panel during a render saved the new values with the old picture, so Reuse brought back the wrong settings. All nine image models and H3 Image.
+- **Next Gen gives the panel back as you left it.** After the queue finished, the panel could show an earlier entry. Image Studio ONE.
+- **TaoMate-RefVSR in Postprocess.** It now uses the reference images of every Reference clip, and reads the clip's size first when it is not known yet.
+- **README: how to install CodecOPSD.** It has a non-commercial license and is not installed automatically; the README now lists the downloads, the exact folders and the pip step.
 
 ## v1.99.0
 

@@ -182,6 +182,14 @@ export function defaultState(saved) {
     poseCamera:       saved.poseCamera       || null,
     poseCharacterImage: saved.poseCharacterImage || null,
 
+    // ANGLE mode (QMA camera-angle LoRA) — same panel and keys as Qwen 2511's ANGLE
+    angleCameraImage: saved.angleCameraImage || null,
+    angleHorizontal:  saved.angleHorizontal  ?? 0,
+    angleVertical:    saved.angleVertical    ?? 0,
+    angleZoom:        saved.angleZoom        ?? 5,
+    angleLoraModel:   saved.angleLoraModel   || "none",
+    angleLoraStrength: saved.angleLoraStrength ?? 1,
+
     // Settings — VNCCS PoseStudio LoRA + SAM3D model file + editable/resettable system prompt.
     poseLoraModel:    saved.poseLoraModel    || "none",
     poseLoraStrength: saved.poseLoraStrength ?? 1,

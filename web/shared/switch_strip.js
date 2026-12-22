@@ -1,6 +1,7 @@
 // switch_strip.js — the on / off options above SEED as one row of icon buttons (Film Grain, Camera Prompt, Turbo Mode,
 // CodecOPSD) instead of a stack of text + capsule rows. A lit button is on; the tooltip says what it does.
-// Every screen shows the same four in the same order; one that does nothing there is greyed out (show: false, or no part given).
+// Every screen shows them in the same order; one that does nothing there is greyed out (show: false, or no part given).
+// CodecOPSD is for H3 video only, so image screens have three.
 //   const b = iconSwitch("grain", "Grain", onClick);  b.set({ on, usable, show, note, title });
 //   seedWrap.appendChild(switchStrip(grainCtl, cameraCtl, turboToggle));   // each has .el (the button) and maybe .opts
 const BRAND = "#7612DA";
@@ -60,10 +61,12 @@ export function switchStrip(...parts) {
   const list = parts.filter(Boolean);
   for (const kind of ORDER) {
     let p = list.find(x => x.el.dataset.tjSwitch === kind);
+    if (!p && kind === "codec") continue;
     if (!p) { p = iconSwitch(kind, LABELS[kind], () => {}); p.set({ show: false }); }
     row.appendChild(p.el);
   }
+  // settings that show only while that switch is on: above the icons, so the icons stay where they are when one opens
+  for (const p of list) if (p.opts) wrap.appendChild(p.opts);
   wrap.appendChild(row);
-  for (const p of list) if (p.opts) wrap.appendChild(p.opts);   // settings that show only while that switch is on
   return wrap;
 }

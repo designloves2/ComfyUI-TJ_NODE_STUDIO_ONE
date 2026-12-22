@@ -491,7 +491,7 @@ app.registerExtension({
         try{await imgBil.ensure();}catch(err){alert(err.message);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
         try{await modeHandle.beforeGenerate?.();}catch(err){alert(err.message);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
 
-        let prompt, cameraMeta=null; let useRh = false;
+        let prompt, cameraMeta=null; let useRh = false, runState = state;
         try{
           const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
           let cam = null;
@@ -500,6 +500,7 @@ app.registerExtension({
           const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try{ prompt=await modeHandle.getGraph(); } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
+          runState = JSON.parse(JSON.stringify(state));   // saved with the picture: the panel may change while it renders
           useRh = await rh.use(prompt);
           if (!useRh) await addLivePreview(prompt, self.id);
         }catch(err){alert(`Build error: ${err.message}`);running=false;genBtn.disabled=false;genBtn.textContent="▶ Generate";loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();return;}
@@ -509,7 +510,7 @@ app.registerExtension({
           genBtn.textContent = "Generating…";
           const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im=result?.output?.images?.[0];
-          if(im){ctx.showResult(im, runMode);if(state.outputMode!=="preview")await saveMeta(im.filename,im.subfolder||"",{...state,mode:runMode, ...(cameraMeta || {}) });}
+          if(im){ctx.showResult(im, runMode);if(state.outputMode!=="preview")await saveMeta(im.filename,im.subfolder||"",{...runState,mode:runMode, ...(cameraMeta || {}) });}
         }catch(err){
           if(err.message!=="cancelled")alert(`Generation error: ${err.message}`);
           loadingOv.style.display="none";if(!modeResults[state.mode])resetPreview();

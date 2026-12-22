@@ -59,7 +59,7 @@ export function buildAnglePrompt(h, v, z) {
   else if (ha < 292.5)  hDir = "left side view";
   else                  hDir = "front-left quarter view";
 
-  const vDir = v < -15 ? "high-angle shot" : v < 15 ? "eye-level shot" : v < 45 ? "elevated shot" : "low-angle shot";
+  const vDir = v < -15 ? "low-angle shot" : v < 15 ? "eye-level shot" : v < 45 ? "elevated shot" : "high-angle shot";
   const dist = z < 4   ? "close-up"       : z < 7   ? "medium shot"    : "wide shot";
   return `<sks> ${hDir} ${vDir} ${dist}`;
 }

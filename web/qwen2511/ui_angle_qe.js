@@ -394,7 +394,9 @@ function mkSpan(text, cssText) {
 }
 
 // ─ Main export ───────────────────────────────────────────────────────────────
-export function mountAngleLeft(leftEl, st, ctx) {
+// Qwen Image 2.1 mounts this same panel: opt.buildPrompt (h, v, z → the LoRA's sentence), opt.buildGraph(state), opt.notice.
+export function mountAngleLeft(leftEl, st, ctx, opt = {}) {
+  const buildPrompt = opt.buildPrompt || buildAnglePrompt, buildGraph = opt.buildGraph || buildAngleGraph;
   const wrap=mkDiv({display:"flex",flexDirection:"column",gap:"6px"});
   leftEl.appendChild(wrap);
 
@@ -417,7 +419,7 @@ export function mountAngleLeft(leftEl, st, ctx) {
     background:"rgba(233,30,140,0.07)",border:"1px solid rgba(233,30,140,0.25)",
     borderRadius:"6px",wordBreak:"break-word",fontFamily:"monospace",minHeight:"28px",
   });
-  const updatePrompt=()=>{ promptEl.textContent=buildAnglePrompt(st.angleHorizontal,st.angleVertical,st.angleZoom); };
+  const updatePrompt=()=>{ promptEl.textContent=buildPrompt(st.angleHorizontal,st.angleVertical,st.angleZoom); };
   updatePrompt();
 
   // Value labels
@@ -557,7 +559,7 @@ export function mountAngleLeft(leftEl, st, ctx) {
   ]));
 
   // ── Angle LoRA notice ─────────────────────────────────────────────────────
-  wrap.appendChild(el("div", { text:"⚠ Angle LoRA is required for best results. Assign the Camera Angle LoRA in ⚙ Settings.", style:{
+  wrap.appendChild(el("div", { text:opt.notice || "⚠ Angle LoRA is required for best results. Assign the Camera Angle LoRA in ⚙ Settings.", style:{
     color:"#FFD700", fontSize:"11px", fontWeight:"600",
     padding:"6px 8px",
     background:"rgba(255,215,0,0.08)",
@@ -569,7 +571,7 @@ export function mountAngleLeft(leftEl, st, ctx) {
 
   return {
     getSourceURL:()=>st.angleCameraImage?`/view?filename=${encodeURIComponent(st.angleCameraImage)}&type=input`:null,
-    async getGraph(){ return buildAngleGraph(st); },
+    async getGraph(){ return buildGraph(st); },
     setImage(name){
       st.angleCameraImage=name;
       imgEl.src=`/view?filename=${encodeURIComponent(name)}&type=input&t=${Date.now()}`;

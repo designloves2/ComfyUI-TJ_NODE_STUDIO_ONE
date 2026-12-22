@@ -1397,21 +1397,15 @@ export function defaultState(saved) {
     frCanvasWidth:  saved.frCanvasWidth  ?? 768,
     frCanvasHeight: saved.frCanvasHeight ?? 768,
     frSmoothWindow: saved.frSmoothWindow ?? 21,
-    // H3PerFrameDenoise params — base denoise (BasicScheduler) is separate from the
-    // small/large-face multipliers (see SPEC §4 "denoise 기본값 주의": these are tuned
-    // as a set, do not change one without the other).
-    frDenoise:            saved.frDenoise            ?? 0.40,
-    frDenoiseMulSmall:    saved.frDenoiseMulSmall     ?? 1.0,
-    frDenoiseMulLarge:    saved.frDenoiseMulLarge     ?? 0.35,
-    frFacePxSmall:        saved.frFacePxSmall         ?? 30.0,
-    frFacePxLarge:        saved.frFacePxLarge         ?? 120.0,
+    // One strength for every frame. The old per-size multipliers (large face x0.35) left mid-size faces half
+    // denoised and broken, so they are gone; an old saved 0.40 (the former default) moves to the new default.
+    frDenoise:  (saved.frDefaults === 2 || saved.frDenoise !== 0.4 ? saved.frDenoise : null) ?? 0.30,
+    frDefaults: 2,
     frSteps:    saved.frSteps    ?? 8,   // H3's own turbo-friendly step count, not LTX's
     frSampler:  saved.frSampler  || "euler",
     frScheduler: saved.frScheduler || "simple",
-    // H3FaceStitch params
+    // H3FaceStitchPlus params
     frPasteRegion: saved.frPasteRegion || "face_only",   // face_only | face_ellipse | full_crop
-    frFeather:     saved.frFeather     ?? 6,
-    frColourMatch: saved.frColourMatch ?? 1.0,
     frBlend:       saved.frBlend       ?? 1.0,
     frUndetected:  saved.frUndetected  || "fade_out",    // fade_out | skip | composite_anyway
     // configured once in ⚙ Settings → Models → "H3 Face Refine"

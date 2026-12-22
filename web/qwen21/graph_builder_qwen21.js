@@ -230,6 +230,30 @@ export function buildEditGraph(state) {
   return g;
 }
 
+// ── ANGLE — the source picture seen from another camera position (QMA camera-angle LoRA) ──
+// The LoRA's own sentence: {azimuth} {elevation} {distance}, no trigger word.
+export function buildAnglePrompt(h, v, z) {
+  const AZ = ["front view", "front-right quarter view", "right side view", "back-right quarter view", "back view", "back-left quarter view", "left side view", "front-left quarter view"];
+  const az = AZ[Math.round((((h % 360) + 360) % 360) / 45) % 8];
+  const elev = v < -15 ? "low-angle shot" : v < 15 ? "eye-level shot" : v < 45 ? "elevated shot" : "high-angle shot";
+  const dist = z < 4 ? "close-up" : z < 7 ? "medium shot" : "wide shot";
+  return `${az} ${elev} ${dist}`;
+}
+
+export function buildAngleGraph(state) {
+  if (!state.angleCameraImage) throw new Error("No source image uploaded for ANGLE.");
+  if (!state.angleLoraModel || state.angleLoraModel === "none") throw new Error("Select the Camera Angle LoRA in ⚙ Settings.");
+  const { g, modelLink, clipLink, vaeLink } = buildBaseGraph({ ...state,
+    loras: [{ name: state.angleLoraModel, strength: state.angleLoraStrength ?? 1, enabled: true }, ...(state.loras || [])] });
+  const promptText = [buildAnglePrompt(state.angleHorizontal ?? 0, state.angleVertical ?? 0, state.angleZoom ?? 5), buildPromptText(state, "angle")].filter(Boolean).join(", ");
+  g[`${P}:loadImg1`] = { class_type: "LoadImage", inputs: { image: state.angleCameraImage } };
+  const { posLink, negLink, latentLink } = addConditioning(g, clipLink, vaeLink, promptText, state.negativePrompt || "", state.width || 1024,
+    [resizeToMp(g, `${P}:img1Mp`, [`${P}:loadImg1`, 0], state.refMaxMegapixels)]);
+  addKSampler(g, modelLink, latentLink, state, 1.0, posLink, negLink);
+  addDecodeAndSave(g, vaeLink, state);
+  return g;
+}
+
 // ── INPAINT — mask-free: the drawn/annotated frame REPLACES the source as <image1> ────
 export function buildInpaintGraph(state) {
   if (!state.inpaintImage)      throw new Error("No source image for inpaint.");

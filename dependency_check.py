@@ -50,6 +50,7 @@ _OPTIONAL = [
     ("ComfyUI-NK2E",                      ("comfyui-nk2e",)),
     ("ComfyUI-Fizgig-H3-Still",           ("comfyui-fizgig-h3-still",)),
     ("ComfyUI-H3-FaceRefine",             ("comfyui-h3-facerefine",)),
+    ("ComfyUI-H3-FaceRefine-Plus",        ("comfyui-h3-facerefine-plus",)),
     ("Comfyui_Minimax_h3_latent_Upscaler", ("comfyui_minimax_h3_latent_upscaler",)),
     ("H3-Latent-Upscale-Tiled-TJ-",       ("h3-latent-upscale-tiled-tj-", "comfyui-tj_latent_upscale_tiled")),
     ("ComfyUI-ReCaVSR",                   ("comfyui-recavsr",)),

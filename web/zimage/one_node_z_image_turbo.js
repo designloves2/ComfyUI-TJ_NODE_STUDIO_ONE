@@ -655,6 +655,7 @@ app.registerExtension({
           const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try{ graph=modeHandle.getGraph(); } finally{ _restore?.(); }
           self._tjLastRun = summarizeRun(graph, state);
+          const runState = JSON.parse(JSON.stringify(state));   // saved with the picture: the panel may change while it renders
           const useRh = await rh.use(graph);
           if (!useRh) await addLivePreview(graph, self.id);
           genBtn.textContent="Generating…";
@@ -662,7 +663,7 @@ app.registerExtension({
           const imgs=result?.output?.images;
           if(!imgs?.length) throw new Error("No output images returned.");
           ctx.showResult(imgs[0],originalURL,runMode);
-          saveMeta(imgs[0].filename,imgs[0].subfolder||"",{...state,mode:runMode,...(cameraMeta||{})});
+          saveMeta(imgs[0].filename,imgs[0].subfolder||"",{...runState,mode:runMode,...(cameraMeta||{})});
         }catch(e){
           if(e.message !== "cancelled")
             showPopup("Generation error: "+(e.message||String(e)));

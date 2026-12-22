@@ -832,7 +832,7 @@ app.registerExtension({
           return;
         }
 
-        let prompt, cameraMeta = null; let useRh = false;
+        let prompt, cameraMeta = null; let useRh = false, runState = state;
         try {
           const pipeRestore = pipeOv?applyOverridesTemp(state,pipeOv.overrides):null;
           let cam = null;
@@ -841,6 +841,7 @@ app.registerExtension({
           const _restore = chainRestore(pipeRestore, cam?.restore, applyTurboTemp(state));
           try { prompt = await modeHandle.getGraph(); } finally { _restore?.(); }
           self._tjLastRun = summarizeRun(prompt, state);
+          runState = JSON.parse(JSON.stringify(state));   // saved with the picture: the panel may change while it renders
           useRh = await rh.use(prompt);
           if (!useRh) await addLivePreview(prompt, self.id);
         } catch(err) {
@@ -858,7 +859,7 @@ app.registerExtension({
           if (im) {
             ctx.showResult(im, runMode);
             if (state.outputMode !== "preview") {
-              await saveMeta(im.filename, im.subfolder || "", { ...state, mode: runMode, ...(cameraMeta || {}) });
+              await saveMeta(im.filename, im.subfolder || "", { ...runState, mode: runMode, ...(cameraMeta || {}) });
             }
           }
         } catch(err) {
