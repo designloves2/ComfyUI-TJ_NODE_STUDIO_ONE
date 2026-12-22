@@ -6,6 +6,8 @@
 
 const KEY = "tj_native_llm_opts_v1";
 
+import { thinkingOn } from "./thinking_setting.js";
+
 export const NATIVE_LLM_DEFAULTS = {
   max_length: 2048,
   sampling: true,           // Sampling Mode: on / off
@@ -16,7 +18,6 @@ export const NATIVE_LLM_DEFAULTS = {
   repetition_penalty: 1.05,
   presence_penalty: 0,
   seed: 0,
-  thinking: false,
   use_default_template: true,
   mtp: "auto",              // auto | on | off  (multi-token prediction)
   pad_color: "#000000",     // fill around reference pictures of another shape (H3 / LTX image analysis)
@@ -48,11 +49,12 @@ function hasV2() {
  */
 export async function nativeGenNode(clipRef, prompt, { images = null, maxLength = 0, system = "" } = {}) {
   const o = loadNativeLLMOpts();
+  const thinking = await thinkingOn();   // the shared switch (thinking_setting.js)
   const v2 = await hasV2();
   const inputs = {
     clip: clipRef, prompt,
     max_length: maxLength > 0 ? Math.max(Number(maxLength), o.max_length) : o.max_length,
-    thinking: !!o.thinking, use_default_template: !!o.use_default_template, mtp: o.mtp || "auto",
+    thinking, use_default_template: !!o.use_default_template, mtp: o.mtp || "auto",
   };
   if (o.sampling) {
     inputs.sampling_mode = "on";
@@ -141,7 +143,6 @@ export function mountNativeLLMOptions(parent, { skip = [], padColor = true } = {
   row.append(
     field("Sampling Mode", "on = sample with the values below, off = greedy", sel([["on", "on"], ["off", "off"]], o.sampling ? "on" : "off", v => { o.sampling = v === "on"; save(); dim(); })),
     field("mtp", "Multi-token prediction", sel([["auto", "auto"], ["on", "on"], ["off", "off"]], o.mtp, v => { o.mtp = v; save(); })),
-    chk("thinking", o.thinking, "Let the model think before answering", v => { o.thinking = v; save(); }),
     chk("use_default_template", o.use_default_template, "Wrap the prompt in the model's chat template", v => { o.use_default_template = v; save(); }),
   );
   box.appendChild(row);

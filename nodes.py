@@ -2407,14 +2407,51 @@ import threading as _threading
 _LLM_TLS = _threading.local()      # .progress: the _LlmProgress of the route running in this worker thread, or None
 
 
+def _thinking_on():
+    """The one "Thinking" switch of the LLM settings, for every LLM call of every node (off unless the user turned it on). It is
+    stored as `llama_thinking` in config_translate.json: it began as the translation switch, and the web app and Canvers read that key."""
+    return bool(_translate_config()["llama_thinking"])
+
+
+def _no_think(data):
+    """A request may carry its own `no_think`; without one the shared switch decides."""
+    return bool(data["no_think"]) if "no_think" in data else not _thinking_on()
+
+
+def _llama_opening(llm, enable_thinking):
+    """What the model's own chat template writes to open the answer."""
+    from llama_cpp.llama_chat_format import Jinja2ChatFormatter
+    template = llm.metadata["tokenizer.chat_template"]
+    full, short = (Jinja2ChatFormatter(template=template, eos_token="", bos_token="", add_generation_prompt=flag)(
+        messages=[{"role": "user", "content": "x"}], enable_thinking=enable_thinking).prompt for flag in (True, False))
+    return full[len(short):] if full.startswith(short) else ""
+
+
 def _llama_no_think(llm):
     """Turns thinking off for a GGUF whose chat template has an `enable_thinking` switch (Qwen, Gemma 4 ...). The core
     enhancer's reasoning_budget=0 does nothing there: the template opens "<think>" inside the PROMPT, so the budget never
     sees it start and the model keeps reasoning until max_tokens. Only for this throw-away instance."""
     template = (getattr(llm, "metadata", None) or {}).get("tokenizer.chat_template") or ""
-    if "enable_thinking" not in template or llm.chat_handler is not None:
+    handler = llm.chat_handler
+    if getattr(handler, "_tj_no_think", False):
         return
     try:
+        if handler is not None:            # a vision handler brings its own template instead of the model's
+            extra = getattr(handler, "extra_template_arguments", None)
+            if isinstance(extra, dict) and "enable_thinking" in extra:
+                extra["enable_thinking"] = False
+                handler.enable_thinking = False
+            elif "enable_thinking" in template and getattr(handler, "CHAT_FORMAT", None):
+                opening = _llama_opening(llm, False)
+                block = opening.split("\n", 1)[1] if "\n" in opening and opening != _llama_opening(llm, True) else ""
+                if block:                  # the closed, empty thinking block goes right after the handler's assistant header
+                    handler.CHAT_FORMAT = handler.CHAT_FORMAT + "{{ " + json.dumps(block) + " }}"
+                    if hasattr(handler, "_change_chat_template"):      # llama-cpp-python 0.4+ compiles the template beforehand
+                        handler._change_chat_template(handler.CHAT_FORMAT)
+            handler._tj_no_think = True
+            return
+        if "enable_thinking" not in template:
+            return
         from llama_cpp.llama_chat_format import Jinja2ChatFormatter
         eos, bos = llm.token_eos(), llm.token_bos()
         llm.chat_handler = Jinja2ChatFormatter(
@@ -2422,8 +2459,27 @@ def _llama_no_think(llm):
             eos_token=llm._model.token_get_text(eos) if eos != -1 else "",
             bos_token=llm._model.token_get_text(bos) if bos != -1 else "",
             stop_token_ids=[eos]).to_chat_handler()
+        llm.chat_handler._tj_no_think = True
     except Exception as e:
         print(f"[TJ_STUDIO_ONE] could not turn thinking off for this GGUF: {e}")
+
+
+def _install_textgen_thinking_patch():
+    """The core classes always call ComfyUI's TextGenerate with thinking=False. With the switch on, a studio route sets
+    _LLM_TLS.textgen_thinking and this passes thinking=True for that call only."""
+    import sys
+    utils = sys.modules.get("_tjnode_nodes.llm._llm_utils")
+    if utils is None or getattr(utils, "_tj_thinking_patched", False) or not hasattr(utils, "_call_comfy_node"):
+        return
+    original = utils._call_comfy_node
+
+    def call(class_name, **kwargs):
+        if class_name == "TextGenerate" and getattr(_LLM_TLS, "textgen_thinking", False):
+            kwargs["thinking"] = True
+        return original(class_name, **kwargs)
+
+    utils._call_comfy_node = call
+    utils._tj_thinking_patched = True
 
 
 def _install_llama_stream_patch():
@@ -2569,14 +2625,17 @@ async def _studio_enhance_run(data):
         if model_backend == "GGUF / llama.cpp":
             n_ctx, max_tokens = _llama_budget(data, sys_text, user_text)
             data = {**data, "n_ctx": n_ctx, "max_tokens": max_tokens}
+        no_think = _no_think(data)
         def _run():
             if model_backend == "GGUF / llama.cpp":
                 _wait_prompt_worker_idle()
                 _install_llama_stream_patch()
                 _LLM_TLS.progress = data.get("_progress")
-                _LLM_TLS.no_think = bool(data.get("no_think"))
+                _LLM_TLS.no_think = no_think
                 undo_hook = lambda: None
             else:
+                _install_textgen_thinking_patch()
+                _LLM_TLS.textgen_thinking = not no_think
                 undo_hook = _hook_textgenerate_progress(data.get("_progress"))
             try:
                 if model_backend == "GGUF / llama.cpp":
@@ -2584,7 +2643,7 @@ async def _studio_enhance_run(data):
                 return _enhance_once(int(data.get("n_ctx", 16000)))
             finally:
                 _LLM_TLS.progress = None
-                _LLM_TLS.no_think = False
+                _LLM_TLS.no_think = _LLM_TLS.textgen_thinking = False
                 undo_hook()
                 if model_backend == "GGUF / llama.cpp":
                     _release_llama()
@@ -2602,7 +2661,7 @@ async def _studio_enhance_run(data):
                 aesthetic=data.get("aesthetic", "None (no aesthetic injection)"),
                 extra_instructions=data.get("extra_instructions", ""),
                 system_prompt_override=sys_text if (data.get("refine_instruction") or data.get("system_override")) else "",
-                append_no_think=True,
+                append_no_think=no_think,
                 n_gpu_layers=int(data.get("n_gpu_layers", -1)),
                 n_ctx=n_ctx,
                 max_tokens=int(data.get("max_tokens", 1000)),
@@ -2689,7 +2748,7 @@ async def translate_llm(request):
                 raise RuntimeError("No Llama GGUF translate model set - pick one in Settings -> Translate.")
             resp = await _studio_enhance({
                 "system_override": system, "prompt": user, "backend": "local", "gguf_model": cfg["llama_model"],
-                "n_ctx": cfg["llama_n_ctx"], "max_tokens": cfg["llama_max_tokens"], "temperature": 0.2, "purpose": "Video", "no_think": not cfg["llama_thinking"]})
+                "n_ctx": cfg["llama_n_ctx"], "max_tokens": cfg["llama_max_tokens"], "temperature": 0.2, "purpose": "Video"})
             out = json.loads(resp.body)
             if not out.get("ok"):
                 raise RuntimeError(out.get("error") or "Llama GGUF translate failed")
@@ -2757,6 +2816,8 @@ async def _studio_images_in_one_call(data):
 
         def _run():
             _wait_prompt_worker_idle()
+            _install_llama_stream_patch()
+            _LLM_TLS.no_think = _no_think(data)
             session = LLMSession("GGUF / llama.cpp", gguf_model=data.get("gguf_model", ""), mmproj_file=mmproj,
                                  chat_handler=data.get("chat_handler", "Auto-detect"), n_gpu_layers=int(data.get("n_gpu_layers", -1)),
                                  n_ctx=n_ctx, max_image_px=1024, temperature=float(data.get("temperature", 0.7)), strip_thinking=True)
@@ -2764,6 +2825,7 @@ async def _studio_images_in_one_call(data):
                 return session.generate(instruction or "Describe each image.", system="", images=frames, max_tokens=max_tokens,
                                         seed=int(data.get("seed", 0)), call_id=str(data.get("call_id") or ""))
             finally:
+                _LLM_TLS.no_think = False
                 session.close()
                 _release_llama()
         text, usage = await loop.run_in_executor(None, _run)
@@ -2835,13 +2897,17 @@ async def _studio_image_to_prompt(data):
         if model_backend == "GGUF / llama.cpp":
             n_ctx, max_tokens = _llama_budget(data, "", str(data.get("custom_instruction", "")), image_tokens=1700)
             data = {**data, "n_ctx": n_ctx, "max_tokens": max_tokens}
+        no_think = _no_think(data)
         def _run():
             if model_backend == "GGUF / llama.cpp":
                 _wait_prompt_worker_idle()
                 _install_llama_stream_patch()
                 _LLM_TLS.progress = data.get("_progress")
+                _LLM_TLS.no_think = no_think
                 undo_hook = lambda: None
             else:
+                _install_textgen_thinking_patch()
+                _LLM_TLS.textgen_thinking = not no_think
                 undo_hook = _hook_textgenerate_progress(data.get("_progress"))
             try:
                 if model_backend == "GGUF / llama.cpp":
@@ -2849,6 +2915,7 @@ async def _studio_image_to_prompt(data):
                 return _describe_once(int(data.get("n_ctx", 16000)))
             finally:
                 _LLM_TLS.progress = None
+                _LLM_TLS.no_think = _LLM_TLS.textgen_thinking = False
                 undo_hook()
                 if model_backend == "GGUF / llama.cpp":
                     _release_llama()
@@ -6398,6 +6465,36 @@ def _or_model_list(model):
     return [model]
 
 
+def _openrouter_post(payload, key, title, timeout):
+    """Sends one chat request and returns the parsed answer. With the Thinking switch off the model is asked not to think; a model
+    that cannot turn it off answers 400, and is then asked for the least thinking, then sent the request as it was."""
+    import urllib.request, urllib.error
+    base = dict(payload.get("reasoning") or {})
+    tries = [base]
+    if not _thinking_on():
+        rest = {k: v for k, v in base.items() if k != "effort"}
+        tries = [{**rest, "enabled": False}, {**rest, "effort": "low"}, rest]
+    for i, reasoning in enumerate(tries):
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions", data=json.dumps({**payload, "reasoning": reasoning}).encode("utf-8"),
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                     "HTTP-Referer": "https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE", "X-Title": title},
+            method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as he:
+            detail = ""
+            try:
+                detail = json.loads(he.read().decode("utf-8")).get("error", {}).get("message", "")
+            except Exception:
+                pass
+            if he.code == 400 and i + 1 < len(tries) and ("reasoning" in detail.lower() or "effort" in detail.lower()):
+                print(f"[TJ_STUDIO_ONE] OpenRouter: this model cannot turn thinking off ({detail}) - asking for less")
+                continue
+            raise RuntimeError(f"OpenRouter {he.code}: {detail or he.reason}")
+
+
 def _openrouter_once(key, system_prompt, user_text, model, temperature, max_tokens, exclude_reasoning, timeout=60, effort=None):
     import urllib.request, urllib.error, socket
     _models = _or_model_list(model)
@@ -6419,24 +6516,8 @@ def _openrouter_once(key, system_prompt, user_text, model, temperature, max_toke
     payload["reasoning"] = {"exclude": True} if exclude_reasoning else {}
     if effort:
         payload["reasoning"]["effort"] = effort   # how much a reasoning model may think before it answers
-    body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        "https://openrouter.ai/api/v1/chat/completions", data=body,
-        headers={
-            "Authorization": f"Bearer {key}", "Content-Type": "application/json",
-            "HTTP-Referer": "https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE",
-            "X-Title": "MusicMaker ONE STUDIO",
-        }, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            d = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as he:
-        detail = ""
-        try:
-            detail = json.loads(he.read().decode("utf-8")).get("error", {}).get("message", "")
-        except Exception:
-            pass
-        raise RuntimeError(f"OpenRouter {he.code}: {detail or he.reason}")
+        d = _openrouter_post(payload, key, "MusicMaker ONE STUDIO", timeout)
     except (socket.timeout, TimeoutError, urllib.error.URLError) as te:
         # A reasoning model that thinks for minutes will blow past any front-facing
         # proxy's timeout and the browser just sees "Failed to fetch". Fail fast here
@@ -6490,7 +6571,6 @@ def _openrouter_chat(system_prompt, user_text, model, temperature=0.7, max_token
 
 def _openrouter_vision(system_prompt, user_text, image_b64, model, temperature=0.7, max_tokens=1200):
     """One OpenRouter chat turn with an image attached (data URI). For Image → Prompt."""
-    import urllib.request, urllib.error
     key = _openrouter_api_key()
     if not key:
         raise RuntimeError("OpenRouter API key 없음 — Settings에서 키를 넣어주세요.")
@@ -6509,24 +6589,7 @@ def _openrouter_vision(system_prompt, user_text, image_b64, model, temperature=0
         "max_tokens": max(int(max_tokens), 1200),
         "reasoning": {"exclude": True},
     }
-    req = urllib.request.Request(
-        "https://openrouter.ai/api/v1/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {key}", "Content-Type": "application/json",
-            "HTTP-Referer": "https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE",
-            "X-Title": "ONE STUDIO",
-        }, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=90) as resp:
-            d = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as he:
-        detail = ""
-        try:
-            detail = json.loads(he.read().decode("utf-8")).get("error", {}).get("message", "")
-        except Exception:
-            pass
-        raise RuntimeError(f"OpenRouter {he.code}: {detail or he.reason}")
+    d = _openrouter_post(payload, key, "ONE STUDIO", 90)
     if isinstance(d, dict) and d.get("error"):
         err = d["error"]
         raise RuntimeError(err.get("message") if isinstance(err, dict) else str(err))
@@ -6544,7 +6607,7 @@ def _openrouter_vision(system_prompt, user_text, image_b64, model, temperature=0
 def _openrouter_vision_multi(system_prompt, user_text, image_paths, model, temperature=0.7, max_tokens=1600):
     """OpenRouter chat with several images attached — for MiniMax H3's Image → Brief.
     image_paths are filenames in ComfyUI's input folder."""
-    import urllib.request, urllib.error, base64, mimetypes
+    import base64, mimetypes
     key = _openrouter_api_key()
     if not key:
         raise RuntimeError("OpenRouter API key 없음 — Settings에서 키를 넣어주세요.")
@@ -6573,23 +6636,7 @@ def _openrouter_vision_multi(system_prompt, user_text, image_paths, model, tempe
         "max_tokens": max(int(max_tokens), 1600),
         "reasoning": {"exclude": True},
     }
-    req = urllib.request.Request(
-        "https://openrouter.ai/api/v1/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
-                 "HTTP-Referer": "https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE",
-                 "X-Title": "ONE STUDIO"},
-        method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=110) as resp:
-            d = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as he:
-        detail = ""
-        try:
-            detail = json.loads(he.read().decode("utf-8")).get("error", {}).get("message", "")
-        except Exception:
-            pass
-        raise RuntimeError(f"OpenRouter {he.code}: {detail or he.reason}")
+    d = _openrouter_post(payload, key, "ONE STUDIO", 110)
     if isinstance(d, dict) and d.get("error"):
         err = d["error"]
         raise RuntimeError(err.get("message") if isinstance(err, dict) else str(err))
@@ -6607,7 +6654,6 @@ def _openrouter_vision_multi(system_prompt, user_text, image_paths, model, tempe
 def _openrouter_parts(system_prompt, parts, model, temperature=0.7, max_tokens=2000):
     """One OpenRouter chat turn whose user message is a ready list of content parts (text and
     image_url, in order). For the H3 Image R2I Write, where each picture follows its own label."""
-    import urllib.request, urllib.error
     key = _openrouter_api_key()
     if not key:
         raise RuntimeError("OpenRouter API key 없음 — Settings에서 키를 넣어주세요.")
@@ -6618,21 +6664,7 @@ def _openrouter_parts(system_prompt, parts, model, temperature=0.7, max_tokens=2
         "temperature": float(temperature), "max_tokens": max(int(max_tokens), 1600),
         "reasoning": {"exclude": True},
     }
-    req = urllib.request.Request(
-        "https://openrouter.ai/api/v1/chat/completions", data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
-                 "HTTP-Referer": "https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE", "X-Title": "ONE STUDIO"},
-        method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=150) as resp:
-            d = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as he:
-        detail = ""
-        try:
-            detail = json.loads(he.read().decode("utf-8")).get("error", {}).get("message", "")
-        except Exception:
-            pass
-        raise RuntimeError(f"OpenRouter {he.code}: {detail or he.reason}")
+    d = _openrouter_post(payload, key, "ONE STUDIO", 150)
     if isinstance(d, dict) and d.get("error"):
         err = d["error"]
         raise RuntimeError(err.get("message") if isinstance(err, dict) else str(err))
@@ -6712,11 +6744,22 @@ def _h3_custom_chat(role, base_url, model, system_prompt, user_content, context=
     mt = int(max_tokens)
     if int(context or 0) > 0:
         mt = max(256, min(mt, int(context) // 2))
-    d = _h3_custom_request(role, base, "/chat/completions", {
+    payload = {
         "model": model.strip(),
         "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_content}],
         "temperature": float(temperature), "max_tokens": mt,
-    }, timeout=180)
+    }
+    # Thinking off: servers know it under different names (Ollama / OpenAI: reasoning_effort, llama.cpp / vLLM: chat_template_kwargs).
+    # One that rejects a name it does not know (400 / 422) gets the request again without it.
+    effort, template = {"reasoning_effort": "none"}, {"chat_template_kwargs": {"enable_thinking": False}}
+    tries = [{}] if _thinking_on() else [{**effort, **template}, effort, {}]
+    for i, extra in enumerate(tries):
+        try:
+            d = _h3_custom_request(role, base, "/chat/completions", {**payload, **extra}, timeout=180)
+            break
+        except RuntimeError as e:
+            if i + 1 == len(tries) or not str(e).startswith(("HTTP 400", "HTTP 422")):
+                raise
     if isinstance(d, dict) and d.get("error"):
         err = d["error"]
         raise RuntimeError(err.get("message") if isinstance(err, dict) else str(err))
@@ -7089,7 +7132,7 @@ async def music_llm_run(request):
                 tg = ncm["TextGenerate"]()
                 prompt_text = (system_prompt.strip() + "\n\n---\n\n" + composed).strip()
                 kw = dict(clip=clip_obj, prompt=prompt_text, max_length=max_toks,
-                          thinking=False, use_default_template=True)
+                          thinking=not _no_think(data), use_default_template=True)
                 try:
                     res = getattr(tg, ncm["TextGenerate"].FUNCTION)(
                         sampling_mode="on", temperature=temp, top_k=64, top_p=0.95,
@@ -7133,14 +7176,20 @@ async def music_llm_run(request):
                 purpose="Text", model_format="Universal Natural Language",
                 aesthetic="None (no aesthetic injection)", extra_instructions="",
                 system_prompt_override=local_sys,
-                append_no_think=True, n_gpu_layers=-1, n_ctx=n_ctx,
+                append_no_think=no_think, n_gpu_layers=-1, n_ctx=n_ctx,
                 max_tokens=local_max, temperature=min(float(temp), 0.4), top_p=0.9,
                 repeat_penalty=1.12,
                 seed=int(data.get("seed", 0) or 0), lock_in=False,
                 raw_prompt_input=None, clip=None)
             return out[0] if isinstance(out, (list, tuple)) else out
+        no_think = _no_think(data)
         def _run_local():
-            return _llama_run_growing(n_ctx, None, _run_once)
+            _install_llama_stream_patch()
+            _LLM_TLS.no_think = no_think
+            try:
+                return _llama_run_growing(n_ctx, None, _run_once)
+            finally:
+                _LLM_TLS.no_think = False
         try:
             text = await _aio2.get_event_loop().run_in_executor(None, _run_local)
         except Exception as e:

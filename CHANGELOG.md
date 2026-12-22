@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## v1.101.0
+
+Restart ComfyUI.
+
+- **One Thinking switch for every LLM call, off by default.** Until now only the translation could keep a model from reasoning first. The switch now sits in every LLM settings tab (image models, MiniMax H3, LTX 2.5, MusicMaker, Translation) and covers Prompt Enhance, Refine, Write, Image to Prompt with one or several pictures, translation and the MusicMaker texts, on every backend: local GGUF (picture analysis too), ComfyUI Native, OpenRouter and Connect Custom. It is one setting for all nodes: change it in one place and the others follow. The separate `thinking` box in the Generate Text details is gone.
+- **What cannot be turned off.** Some OpenRouter models always think (the model is then asked for as little as possible), some GGUF files have no switch in their chat template, and a Connect Custom server may ignore the request. With the switch on, picture analysis with a local Qwen3.5 GGUF still answers at once.
+
 ## v1.100.0
 
 Run `install_requirements` again (new pack: ComfyUI-H3-FaceRefine-Plus), then restart ComfyUI.

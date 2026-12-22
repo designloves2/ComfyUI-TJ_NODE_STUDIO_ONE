@@ -3,6 +3,7 @@
 // SUNO layout + STUDIO_ONE identity. See SPEC_MUSICMAKER.md
 import { app } from "../../scripts/app.js";
 import { nativeGenNode, mountNativeLLMOptions } from "./shared/native_llm_opts.js";
+import { thinkingRow } from "./shared/thinking_setting.js";
 import { api } from "../../scripts/api.js";
 import {
   C, BRAND, LEFT_W, PLAYER_H, PAD, API, SUBFOLDER,
@@ -2105,6 +2106,7 @@ app.registerExtension({
         } else {
           b.appendChild(setNote("LLM — writes the lyrics, style caption and cover-art prompts. Captions need strong instruction-following, so OpenRouter is recommended."));
           b.appendChild(fieldCol("Backend", sel(LLM_BACKENDS.map(x => ({ value: x.key, label: x.label })), pending.llm_backend ?? cfg.llm_backend, (v) => { pending.llm_backend = v; renderTab(cfg, m); })));
+          b.appendChild(thinkingRow());
           const backend = pending.llm_backend ?? cfg.llm_backend;
           if (backend === "openrouter") {
             if (!orModels) { try { orModels = (await jget("/openrouter_models")).models || []; } catch { orModels = []; } }

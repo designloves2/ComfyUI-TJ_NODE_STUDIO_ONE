@@ -8,6 +8,7 @@ import { customLLMControls } from "../shared/custom_llm_controls.js";
 import { translationSettingsPanel } from "../shared/translation_settings.js";
 import { mountColorsPanel } from "../shared/ui_theme_dialog.js";
 import { mountNativeLLMOptions } from "../shared/native_llm_opts.js";
+import { thinkingRow } from "../shared/thinking_setting.js";
 import { registerModelRefresh } from "../shared/model_refresh.js";
 import { historySettingsRow } from "../shared/prompt_history.js";
 
@@ -424,6 +425,8 @@ export function createSettingsOverlay(state, ctx) {
       roleRow("Brief — writes the prompt", "h3BriefBackend", "nativeBriefClip", "h3OrModelBrief", "native"),
       roleRow("Vision — reads reference images", "h3VisionBackend", "nativeVisionClip", "h3OrModelVision", "native"),
     );
+
+    wrap2.append(thinkingRow());
 
     if (anyOR) {
       const keyIn = el("input", { type: "password", placeholder: "sk-or-… (stored in .env, shared)", style: {

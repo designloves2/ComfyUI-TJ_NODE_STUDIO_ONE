@@ -4,6 +4,7 @@
 // new value to every open page ("tj_translate_config"), so all nodes see the same setting at the same moment.
 // Pages that are closed pick it up when they next load. translateLlm() is the `llm(system, user) => text` function
 // bilingual.js needs.
+// `llama_thinking` is the Thinking switch of ALL LLM calls, not only of translation (thinking_setting.js).
 import { api } from "../../../scripts/api.js";
 import { writeBriefNative } from "../minimax/api_minimax.js";
 import { orModelMessage } from "./or_model_guard.js";

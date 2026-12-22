@@ -10,6 +10,7 @@ import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { useKoCheckbox } from "../shared/ko_setting.js";
 import { mountColorsPanel } from "../shared/ui_theme_dialog.js";
 import { mountNativeLLMOptions } from "../shared/native_llm_opts.js";
+import { thinkingRow } from "../shared/thinking_setting.js";
 import { registerModelRefresh } from "../shared/model_refresh.js";
 import { historySettingsRow } from "../shared/prompt_history.js";
 import { rhSettingsRow } from "./runninghub.js";
@@ -614,6 +615,8 @@ export function createSettingsOverlay(state, ctx) {
     ]));
     }
 
+    wrap2.append(thinkingRow());
+
     if (anyOR) {
       const keyIn = el("input", { type: "password", placeholder: "sk-or-… (stored in .env, shared)", style: {
         width: "100%", boxSizing: "border-box", background: C.bg2, color: C.text,
@@ -900,12 +903,6 @@ export function createSettingsOverlay(state, ctx) {
             numberField(t.llama_n_ctx ?? 16000, v => save({ llama_n_ctx: Math.max(512, Math.round(v)) }), 512)]));
           control.appendChild(col([label("Max output tokens"),
             numberField(t.llama_max_tokens ?? 4096, v => save({ llama_max_tokens: Math.max(256, Math.round(v)) }), 256)]));
-          const think = _selEl([
-            el("option", { value: "off", text: "Off (answer at once)", ...(!t.llama_thinking ? { selected: "selected" } : {}) }),
-            el("option", { value: "on",  text: "On (model default)",   ...(t.llama_thinking ? { selected: "selected" } : {}) }),
-          ]);
-          think.addEventListener("change", () => save({ llama_thinking: think.value === "on" }));
-          control.appendChild(col([label("Thinking"), think]));
         });
       } else if (t.backend === "custom") {
         control = customLLMControls({
@@ -940,6 +937,7 @@ export function createSettingsOverlay(state, ctx) {
         el("div", { text: "Translate — Korean ↔ English (the same for every node)", style: { fontSize: "11px", fontWeight: "700", color: BRAND } }),
         col([label("Backend"), beSel]),
         control,
+        thinkingRow(),
         el("div", { text: "Used by the KO / EN button on every prompt field. Changing it here changes it in all nodes at once.",
           style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } }),
       );

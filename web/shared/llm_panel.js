@@ -22,6 +22,7 @@ import { customLLMControls } from "./custom_llm_controls.js";
 import { attachBilingual } from "./bilingual_ui.js";
 import { fieldSetBoth, fieldSetView, fieldFill, fieldText, translateText, hasHangul, koKey, newestKey } from "./bilingual.js";
 import { translateLlm } from "./translate_config.js";
+import { thinkingRow } from "./thinking_setting.js";
 import { useKoFor, nodeKeyOf } from "./ko_setting.js";
 import { recordPrompt, markMachine, unmark, historyButton } from "./prompt_history.js";
 import { orModelMessage, orModelPopup } from "./or_model_guard.js";
@@ -467,6 +468,8 @@ function buildLLMSettingsSection(ctx) {
     body.append(row, note);
   }
   body.appendChild(i2pBlock);
+
+  body.appendChild(thinkingRow());
 
   const advRow = document.createElement("div");
   Object.assign(advRow.style, { display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "6px" });
