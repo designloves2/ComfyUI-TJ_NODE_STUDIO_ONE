@@ -242,6 +242,23 @@ export function createSettingsOverlay(state, ctx) {
         + "Needs the <code>ComfyUI-ReCaVSR</code> pack (<code>install_requirements</code> installs it).", style: dim }),
     ]));
 
+    // ── TaoMate-RefVSR — its own H3 Ref2VA model (the small LoRA is made for one checkpoint), LoRA and latent upsampler
+    const tmU = searchableSelect(diff, state.taoUnet || "none", v => { state.taoUnet = v === "none" ? "" : v; ctx.persist(); });
+    const tmL = searchableSelect(keepPicked(["none", ...(modelData.loras || []).filter(x => /refvsr/i.test(x))], state.taoLora), state.taoLora || "none",
+      v => { state.taoLora = v === "none" ? "" : v; ctx.persist(); });
+    const tmS = searchableSelect(keepPicked(["none", ...(modelData.latent_upscale_models || []).filter(x => /taomate/i.test(x))], state.taoUpsampler), state.taoUpsampler || "none",
+      v => { state.taoUpsampler = v === "none" ? "" : v; ctx.persist(); });
+    const link = (repo, text) => `<a href="${repo}" target="_blank" rel="noopener" style="color:${BRAND}">${text}</a>`;
+    wrap.appendChild(panel([
+      label("Video upscalers — TaoMate-RefVSR"),
+      col([label("H3 Ref2VA model"), tmU.el]),
+      row([col([label("RefVSR LoRA"), tmL.el]), col([label("Latent upsampler"), tmS.el])]),
+      el("div", { text: "Used when Upscale (or Postprocess → C. Upscale) is TaoMate-RefVSR. The text encoder and VAEs are the H3 ones. The PCA r16 LoRA is made for minimax_h3_ref2va_pruned_int8_convrot, so pick that model with it.", style: dim }),
+      el("div", { html: `Download — ${link("https://huggingface.co/Denoche/ComfyUI-TaoMate-RefVSR", "Denoche/ComfyUI-TaoMate-RefVSR")}: `
+        + "<code>TaoMate-RefVSR-1550-raw-PCA-r16.safetensors</code> → <code>models/loras/</code> · <code>TaoMate-RefVSR-upsampler.safetensors</code> → <code>models/latent_upscale_models/</code>. "
+        + `Needs the ${link("https://github.com/1Kynx/ComfyUI-TaoMate-RefVSR", "ComfyUI-TaoMate-RefVSR")} pack.`, style: dim }),
+    ]));
+
     // ── LTX 2.5 Upscale mode — its own model set (generationMode "ltxupscale") ──
     const lup  = ["none", ...(modelData.latent_upscale_models || []).filter(x => x !== "none")];
     const lte  = ["none", ...(modelData.text_encoders_all || modelData.text_encoders || []).filter(x => x !== "none")];
@@ -993,6 +1010,10 @@ export function createSettingsOverlay(state, ctx) {
       recavsr_vae:         state.recavsrVae         || "",
       relayvsr_unet:       state.relayvsrUnet       || "",
       relayvsr_vae:        state.relayvsrVae        || "",
+      tao_unet:            state.taoUnet            || "",
+      codec_lora:          state.codecLora          || "",
+      tao_lora:            state.taoLora            || "",
+      tao_upsampler:       state.taoUpsampler       || "",
       save_subfolder:  state.saveSubfolder || "",
       img_save_subfolder: state.imgSaveSubfolder || "",
       sheet_video_save_subfolder: state.sheetVideoSaveSubfolder || "",
@@ -1139,6 +1160,10 @@ export function createSettingsOverlay(state, ctx) {
     take("recavsrVae",         cfg.recavsr_vae);
     take("relayvsrUnet",       cfg.relayvsr_unet);
     take("relayvsrVae",        cfg.relayvsr_vae);
+    take("taoUnet",            cfg.tao_unet);
+    take("codecLora",          cfg.codec_lora);
+    take("taoLora",            cfg.tao_lora);
+    take("taoUpsampler",       cfg.tao_upsampler);
     take("previewTinyVae", cfg.preview_tiny_vae);
     take("ltxUnet",           cfg.ltx_unet);
     take("ltxLatentUpscaler", cfg.ltx_latent_upscaler);

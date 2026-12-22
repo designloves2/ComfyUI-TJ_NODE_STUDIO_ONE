@@ -3334,6 +3334,10 @@ def _mmh3_config_response(cfg, subfolder, prefix):
         "recavsr_vae":         cfg.get("recavsr_vae",         ""),
         "relayvsr_unet":       cfg.get("relayvsr_unet",       ""),
         "relayvsr_vae":        cfg.get("relayvsr_vae",        ""),
+        "tao_unet":            cfg.get("tao_unet",            ""),
+        "codec_lora":          cfg.get("codec_lora",          ""),
+        "tao_lora":            cfg.get("tao_lora",            ""),
+        "tao_upsampler":       cfg.get("tao_upsampler",       ""),
         "save_subfolder":   cfg.get("save_subfolder")   or subfolder,
         "img_save_subfolder": cfg.get("img_save_subfolder", ""),
         "sheet_video_save_subfolder": cfg.get("sheet_video_save_subfolder", ""),
@@ -4398,6 +4402,9 @@ MMH3_OPTIONAL_NODES = [
     # optional — true face-shaped paste masks instead of a rectangle (needs Impact
     # Pack's SAMLoader for a SAM_MODEL; everything else in Face Refine works without it)
     "H3FaceMaskSAM", "SAMLoader",
+    # TaoMate-RefVSR (Upscale / Postprocess) and CodecOPSD (Reference mode) - separate packs
+    "TaoMateUpsamplerLoader", "TaoMateVSRPrepare", "TaoMateVSRConditioning", "TaoMateVSRSampling", "TaoMateVSRFinish",
+    "MiniMaxH3LatentUpscaleWithModel", "CodecOPSDRef2VAEncode", "CodecOPSDLoRA",
     # ComfyUI-MiniMaxH3Mod (RefMod): reusable saved references injected into the conditioning
     "MiniMaxH3RefModsLoader", "MiniMaxH3RefModApply",
 ]

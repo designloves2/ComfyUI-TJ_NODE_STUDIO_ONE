@@ -78,7 +78,12 @@ export const MMH3_OPTIONAL_NODES = [
   // ReCaVSR (PedroMarinhoDev/ComfyUI-ReCaVSR) and RelayVSR (ComfyUI core: RelayVSRConditioning / VSRDecode) — two more
   // Upscale / Postprocess methods; GetVideoComponents (core) turns ReCaVSR's VIDEO back into frames.
   "MiniMaxH3ImageConditioning", "ConditioningZeroOut", "ResizeImageMaskNode",
-  "ReCaVSRLoader", "ReCaVSRUpscale", "RelayVSRConditioning", "VSRDecode", "GetVideoComponents",
+  "ReCaVSRLoader", "ReCaVSRUpscale",
+  // TaoMate-RefVSR (1Kynx/ComfyUI-TaoMate-RefVSR) — Upscale / Postprocess; the latent upscale node is ComfyUI core
+  "TaoMateUpsamplerLoader", "TaoMateVSRPrepare", "TaoMateVSRConditioning", "TaoMateVSRSampling", "TaoMateVSRFinish", "MiniMaxH3LatentUpscaleWithModel",
+  // CodecOPSD (Kiteretsu77/CodecOPSD) — on / off layer of Reference mode
+  "CodecOPSDRef2VAEncode", "CodecOPSDLoRA",
+  "RelayVSRConditioning", "VSRDecode", "GetVideoComponents",
   // LTX 2.5 Upscale mode — the LTXV* nodes + LatentUpscaleModelLoader are ComfyUI core;
   // only the GGUF text-encoder loader is ours (needed for the gemma4 LTX clip).
   "TJ_LTX25ClipLoaderGGUF",

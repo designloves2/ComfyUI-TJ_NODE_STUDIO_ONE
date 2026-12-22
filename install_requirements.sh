@@ -194,6 +194,9 @@ REPOS=(
     "https://github.com/NVlabs/AnyFlow"
     # Krea2 Efficient Edit (Apache-2.0) - the Krea2 EDIT tab; needs comfyui-krea2edit above.
     "https://github.com/BenDLH/comfyui-krea2-efficient-edit"
+    # TaoMate-RefVSR (Apache-2.0) - MiniMax H3's Upscale / Postprocess "TaoMate-RefVSR". The LoRA and latent upsampler are
+    # not downloaded here - https://huggingface.co/Denoche/ComfyUI-TaoMate-RefVSR (models/loras, models/latent_upscale_models).
+    "https://github.com/1Kynx/ComfyUI-TaoMate-RefVSR"
 )
 
 # ComfyUI Manager names a folder after the pack's pyproject `name`, which is often not

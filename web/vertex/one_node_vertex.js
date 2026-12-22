@@ -17,6 +17,7 @@ import { OUTER_W, OUTER_H } from "../shared/node_size.js";
 import { attachPanZoom } from "../shared/pan_zoom.js";
 import { createImagePromptBilingual } from "../shared/bilingual_image.js";
 import { createCameraControl } from "../shared/camera_control.js";
+import { switchStrip } from "../shared/switch_strip.js";
 import { mountPromptButtons } from "../shared/prompt_header.js";
 // H3's own reference-image slot (upload / 🖼 any gallery / ✕ / drop) and its upload to input/
 import { imageSlot } from "../minimax/ui_images_minimax.js";
@@ -525,7 +526,7 @@ app.registerExtension({
       const prevRemoved = self.onRemoved;
       self.onRemoved = function () { clearInterval(proxyTimer); prevRemoved?.apply(this, arguments); };
       genWrap.append(proxyRow, meter, row([genBtn, stopBtn]));
-      genWrap.prepend(cameraCtl.el);
+      genWrap.prepend(switchStrip(cameraCtl));
       leftOuter.appendChild(genWrap);
 
       function renderMeter() {

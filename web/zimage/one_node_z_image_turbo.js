@@ -10,6 +10,7 @@ import { queuePrompt, interrupt, copyOutputToInput, setLastImage,
          freeMemory, saveMeta, getModels } from "./api.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createGrainControl, applyGrain } from "../shared/film_grain.js";
+import { switchStrip } from "../shared/switch_strip.js";
 import { createTurboToggle, applyTurboTemp, chainRestore } from "../shared/turbo_lora.js";
 import { createCameraControl } from "../shared/camera_control.js";
 import { mountPromptButtons } from "../shared/prompt_header.js";
@@ -548,9 +549,7 @@ app.registerExtension({
         visible: () => state.mode !== "rebg" && state.mode !== "face_redraw" && state.mode !== "upscale" });
       ctx.rerender = () => renderMode();
       const turboToggle = createTurboToggle(state, ctx);
-      seedRow.appendChild(createGrainControl(state, ctx).el);
-      seedRow.appendChild(cameraCtl.el);
-      seedRow.appendChild(turboToggle.el);
+      seedRow.appendChild(switchStrip(createGrainControl(state, ctx), cameraCtl, turboToggle));
       seedRow.appendChild(panel([row([col([label("Seed"),seedInput]),col([label("Mode"),seedModeDD])])]));
 
       const genBtn=button("▶ Generate",null,"primary");

@@ -2,6 +2,15 @@
 
 ---
 
+## v1.99.0
+
+Restart ComfyUI (server list changed). Run `install_requirements` again for TaoMate-RefVSR.
+
+- **TaoMate-RefVSR upscale (H3).** New method in the Upscale panel and in Postprocess -> C. Upscale. It redraws the clip with H3 at 2x and can use up to 3 of the clip's reference images. Pick the model, LoRA and latent upsampler in Settings -> UpScale Model. A run that is too big for the card is refused before it starts (Max load). 7-14 minutes for a 10 second clip to 2.0 MP on a 16GB card; colors get deeper and small logos can change. Local only.
+- **CodecOPSD switch (H3 Reference).** An on/off icon above SEED. It skips repeated reference data, 10-15% faster with 3 reference images. On by default wherever it can run, once its LoRA is picked. With AnyFlow2 it is available only with Split Sigma + Tiled, the only setup where it saves time there. Non-commercial license, so it is not in the install script. Local only.
+- **Film Grain, Camera Prompt, Turbo and CodecOPSD are one row of icon buttons.** They were stacked rows. A switch's settings open under the row while it is on. All four are always shown; the ones that do nothing on a screen are greyed out. All image models, UPSCALE, Vertex Image and H3.
+- **Split Sigma reuses the LOW steps (H3).** Generate no longer clears ComfyUI's node cache after a finished Split Sigma run (models are still unloaded). With a Fixed seed and the same Start MP, changing only the upscaler or the Final MP now skips the LOW steps and runs just the HIGH part. Text To Video and First/Last without images also needed a graph change: the LOW steps no longer hang off the text encoder unload node, which re-runs every time. Holding the results costs about 5 GB of RAM for a 10 second clip; an error, a Stop or a run without Split Sigma clears it as before. Refresh only.
+
 ## v1.98.7
 
 - **Load All.** Every gallery, the All tab, and the image, video, reference video and import windows now have **Load All** next to **Load more**. Refresh only.

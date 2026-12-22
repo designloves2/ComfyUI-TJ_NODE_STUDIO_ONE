@@ -926,7 +926,10 @@ export const UPSCALE_MODES = [
   { key: "flashvsr", label: "FlashVSR VSR" },
   { key: "recavsr",  label: "ReCaVSR" },
   { key: "relayvsr", label: "RelayVSR" },
+  { key: "taomate",  label: "TaoMate-RefVSR" },
 ];
+// TaoMate-RefVSR runs the whole clip at once: the biggest load (MP of the padded output for a 10 s clip) a 16GB card took
+export const TAOMATE_MAX_MP = 2.7;
 // FlashVSRInitPipe's own combo choices (lihaoyun6/ComfyUI-FlashVSR_Ultra_Fast) — read
 // straight off /object_info/FlashVSRInitPipe, not guessed.
 export const FLASHVSR_MODELS = ["FlashVSR", "FlashVSR-v1.1"];
@@ -1269,6 +1272,9 @@ export function defaultState(saved) {
     galleryPageSize: saved.galleryPageSize ?? 50,   // rows per "Load more" in the H3 galleries and the video picker
 
     // Audio Lock — pin the soundtrack instead of letting the model regenerate it
+    turboLast:         saved.turboLast || "",         // what the Turbo icon switches back on
+    codecOpsd:         saved.codecOpsd || null,       // CodecOPSD layer of Reference mode (minimax/codecopsd.js); null = on
+    codecLora:         saved.codecLora || "",         // its LoRA, remembered for new nodes (server config)
     refMod:            normalizeRefMod(saved.refMod),   // RefMod layer of Reference mode (ComfyUI-MiniMaxH3Mod)
     audioLock:         saved.audioLock         ?? false,
     lockAudioFile:     saved.lockAudioFile     || "",
@@ -1717,6 +1723,16 @@ export function defaultState(saved) {
     recavsrVae:         saved.recavsrVae         || "",
     relayvsrUnet:       saved.relayvsrUnet       || "",
     relayvsrVae:        saved.relayvsrVae        || "",
+    // TaoMate-RefVSR: model files in Settings -> UpScale Model, the rest in the Upscale panel
+    taoUnet:      saved.taoUnet      || "",
+    taoLora:      saved.taoLora      || "",
+    taoUpsampler: saved.taoUpsampler || "",
+    taoScale:     saved.taoScale     ?? 2,
+    taoSteps:     saved.taoSteps     ?? 2,
+    taoSeed:      saved.taoSeed      ?? 42,
+    taoShortEdge: saved.taoShortEdge ?? 768,
+    taoUseRefs:   saved.taoUseRefs   !== false,
+    taoMaxMp:     saved.taoMaxMp     ?? TAOMATE_MAX_MP,
     relayvsrSeed:       saved.relayvsrSeed       ?? 42,   // fixed by default, editable (same idea as recavsrSeed)
 
     // preview (ModelPreviewOverrideKJ)

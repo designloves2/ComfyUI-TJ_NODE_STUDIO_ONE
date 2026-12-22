@@ -7,7 +7,8 @@
 //
 // Optional third-party nodes are gated on `avail` (from /minimax_h3_one/node_availability):
 // a missing pack disables that one feature rather than failing the whole prompt.
-import { SUBFOLDER, FPS, resolveResolution, computeRtxTarget, effectiveTurbo, effectiveSteps, hiresActive, hiresSizes, hiresMp, hiresSplitStep, hiresTotalSteps, turboLoraForMode, pddFileForMode, anyflowFileForMode, blockCacheBlockedReason, h3OptimizerBlockedReason, framesToSeconds, ONE_TAKE_OVERLAP_FRAMES, randomSeed} from "./core_minimax.js";
+import { codecActive, codecOf, addCodecLora, swapCodecEncode } from "./codecopsd.js";
+import { SUBFOLDER, FPS, resolveResolution, computeRtxTarget, effectiveTurbo, effectiveSteps, hiresActive, hiresSizes, hiresMp, hiresSplitStep, hiresTotalSteps, turboLoraForMode, pddFileForMode, anyflowFileForMode, blockCacheBlockedReason, h3OptimizerBlockedReason, framesToSeconds, ONE_TAKE_OVERLAP_FRAMES, randomSeed, TAOMATE_MAX_MP} from "./core_minimax.js";
 
 // Builds the RTXVideoSuperResolution node (+ an optional ImageCrop node ahead of it for
 // the "wh" size mode's forced crop, per computeRtxTarget) and returns the final image
@@ -108,6 +109,9 @@ const N = {
   hrLock:     "MM:hr_audio_lock",
   hrShift:    "MM:hr_sigma_shift",
   hrPdd:      "MM:hr_turbo_lora",
+  codecLora:  "MM:codecopsd_lora",
+  codecLoraHr: "MM:hr_codecopsd_lora",
+  taoSampler: "MM:tao_sampler",
   hrUnet:     "MM:hr_unet",
   hrMem:      "MM:hr_h3_mem",
   hrSparse:   "MM:hr_block_sparse",
@@ -269,6 +273,65 @@ export function relayvsrUsed(p) {
 }
 function relayvsrParamsFromState(state) {
   return { unet: state.relayvsrUnet, vae: state.relayvsrVae, seed: state.relayvsrSeed ?? 42 };
+}
+
+/** TaoMate-RefVSR (1Kynx/ComfyUI-TaoMate-RefVSR): the finished frames go back through MiniMax H3 Ref2VA with the RefVSR LoRA —
+ *  VIDEO → Prepare (VAE encode) → latent upsampler → 1–2 Euler steps from sigma 0.5 → decode → Finish (crops the padding).
+ *  The whole clip runs at once, so the output size is what decides whether it fits the card; p.maxMp stops a run that does not.
+ *  l = links { images, audio, clip, vae, audioVae } (missing loaders are added). Returns the frames link. */
+export const TAOMATE_NODES = ["TaoMateUpsamplerLoader", "TaoMateVSRPrepare", "TaoMateVSRConditioning", "TaoMateVSRSampling", "TaoMateVSRFinish", "MiniMaxH3LatentUpscaleWithModel"];
+const TAOMATE_PROMPT = "Restore natural detail and clarity. Preserve the original content, style, framing, lighting, colors and motion. "
+  + "Use any reference images only for details that match the scene. Keep textures stable across frames without introducing new elements.";
+/** What the run costs: the working area (sides padded to 128 px, as the node does) × scale², scaled to a 10 s (243 frame) clip. */
+export function taomateLoad(w, h, frames, scale) {
+  const pad = (v) => Math.ceil(v / 128) * 128;
+  return pad(w) * pad(h) * scale * scale / 1e6 * (Math.max(1, frames || 243) / 243);
+}
+function buildTaoMate(g, prefix, p, l, avail) {
+  const miss = TAOMATE_NODES.filter(n => !has(avail, n));
+  if (miss.length) throw new Error(`TaoMate-RefVSR is not installed (${miss.join(", ")}) — run install_requirements and restart ComfyUI.`);
+  for (const [v, name] of [[p.unet, "H3 Ref2VA model"], [p.lora, "RefVSR LoRA"], [p.upsampler, "latent upsampler"]])
+    if (!v || v === "none") throw new Error(`TaoMate-RefVSR: no ${name} selected — pick it in Settings → UpScale Model.`);
+  const scale = Math.min(4, Math.max(2, Math.round(p.scale ?? 2)));
+  const load = p.srcW && p.srcH ? taomateLoad(p.srcW, p.srcH, p.frames, scale) : 0, max = p.maxMp ?? TAOMATE_MAX_MP;
+  if (load > max) throw new Error(`TaoMate-RefVSR: ${p.srcW}×${p.srcH} ×${scale} (${p.frames || "?"} frames) needs a load of ${load.toFixed(1)}, above the limit of ${max}. `
+    + "Generate smaller (about 0.5 MP) or shorter, or raise Max load if your GPU has more than 16 GB.");
+  const id = (n) => `${prefix}tao_${n}`, add = (n, class_type, inputs) => { g[id(n)] = { class_type, inputs }; return [id(n), 0]; };
+  const clip = l.clip || add("clip", "CLIPLoader", { clip_name: p.clipName, type: "minimax", device: "default" });
+  const vae = l.vae || add("vae", "VAELoader", { vae_name: p.vaeVideo });
+  const audioVae = l.audioVae || add("audio_vae", "VAELoader", { vae_name: p.vaeAudio });
+  const video = add("video", "CreateVideo", { images: l.images, fps: p.fps || FPS, ...(l.audio ? { audio: l.audio } : {}) });
+  const prep = add("prepare", "TaoMateVSRPrepare", { video, vae, audio_vae: audioVae, scale, output_width: 0, output_height: 0 });
+  const upModel = add("up_model", "TaoMateUpsamplerLoader", { model_name: p.upsampler });
+  const up = add("upsample", "MiniMaxH3LatentUpscaleWithModel", { model: upModel, samples: prep, width: [id("prepare"), 1], height: [id("prepare"), 2] });
+  const cond = { clip, vae, prompt: TAOMATE_PROMPT, short_edge: Math.round((p.shortEdge ?? 768) / 32) * 32 };
+  (p.refs || []).filter(Boolean).slice(0, 9).forEach((image, i) => { cond[`reference_${i + 1}`] = add(`ref${i}`, "LoadImage", { image }); });
+  const conditioning = add("cond", "TaoMateVSRConditioning", cond);
+  let model = add("unet", "UNETLoader", { unet_name: p.unet, weight_dtype: "default" });
+  model = add("lora", "LoraLoaderModelOnly", { model, lora_name: p.lora, strength_model: 1 });
+  if (has(avail, "ModelAttentionBackend")) model = add("attn", "ModelAttentionBackend", { model, attention: "comfy kitchen attention" });
+  if (has(avail, "BlockSparseAttention")) model = add("sparse", "BlockSparseAttention", { model,
+    selection: "spark-attn", "selection.keep_percent": 20, start_percent: 0, end_percent: 1, dense_blocks: "",
+    min_tokens: 12288, extra_tokens: 256, sink_conditioning: "exact_kv_and_rows", verbose: false });
+  add("inputs", "TaoMateVSRSampling", { model, samples: up, steps: Math.min(4, Math.max(1, Math.round(p.steps ?? 2))), sigma: 0.5, seed: p.seed ?? 42 });
+  add("guider", "BasicGuider", { model: [id("inputs"), 0], conditioning });
+  add("sampler_sel", "KSamplerSelect", { sampler_name: "euler" });
+  const out = add("sampler", "SamplerCustomAdvanced", { noise: [id("inputs"), 2], guider: [id("guider"), 0], sampler: [id("sampler_sel"), 0],
+    sigmas: [id("inputs"), 3], latent_image: [id("inputs"), 1] });
+  const frames = add("decode", "VAEDecode", { samples: out, vae });
+  const fin = add("finish", "TaoMateVSRFinish", { images: frames, info: [id("prepare"), 3] });
+  return add("frames", "GetVideoComponents", { video: fin });
+}
+export function taomateUsed(p) {
+  return { method: "taomate", scale: p.scale ?? 2, steps: p.steps ?? 2, seed: p.seed ?? 42, references: (p.refs || []).filter(Boolean).length, lora: p.lora || "" };
+}
+/** Settings of the TaoMate method from the panel state; refs = the clip's own reference pictures (input files). */
+export function taomateParamsFromState(state, refs = []) {
+  return {
+    unet: state.taoUnet, lora: state.taoLora, upsampler: state.taoUpsampler, scale: state.taoScale, steps: state.taoSteps, seed: state.taoSeed,
+    maxMp: state.taoMaxMp, shortEdge: state.taoShortEdge, refs: state.taoUseRefs === false ? [] : (refs || []).filter(Boolean).slice(0, 3),
+    clipName: state.clipName, vaeVideo: state.vaeVideo, vaeAudio: state.vaeAudio,
+  };
 }
 
 /** Normalizes a flashvsr params object (from state.* or an opts.flashvsr passthrough)
@@ -485,6 +548,7 @@ function buildHiresStage(g, state, avail, hires, condLink, lowSigmas, lockAudio,
     g[N.hrPdd] = distilledLoraNode(state, avail, m);
     m = [N.hrPdd, 0];
   }
+  if (g[N.codecLora]) m = addCodecLora(g, state, N.codecLoraHr, m);   // same as the LOW steps (Postprocess has none)
   g[N.hrShift] = { class_type: "MiniMaxH3SigmaShift", inputs: { model: m,
     shift_video: pdd ? 12 : (state.shiftVideo ?? 12), shift_audio: pdd ? 3 : (state.shiftAudio ?? 3) } };
   let stageModel = [N.hrShift, 0];
@@ -798,6 +862,9 @@ function buildModelChain(g, state, avail) {
     g[N.pdd] = distilledLoraNode(state, avail, m);
     m = [N.pdd, 0];
   }
+
+  // CodecOPSD's LoRA works on the reference rows only and goes after the turbo LoRA (its encoder is swapped in at the end)
+  if (codecActive(state, avail)) m = addCodecLora(g, state, N.codecLora, m);
 
   // ── block-output cache ────────────────────────────────────────────────────
   // FirstBlockCache reuses block outputs across steps. A turbo schedule rules it out
@@ -1181,7 +1248,9 @@ export function buildClipGraph(state, avail, opts = {}) {
     g[N.freeClipVram] = { class_type: "TJ_FreeTextEncoderVRAM", inputs: {
       clip: [N.clip, 0], trigger: hrCond ? hrCondLink : condLink,
     }};
-    if (hrCond) hrCondLink = [N.freeClipVram, 0];
+    // That node re-runs every time, so whatever hangs off it is never cached. With Split Sigma only stage 2 goes through
+    // it: the LOW steps stay reusable when just the upscaler or the final MP changes.
+    if (hires) hrCondLink = [N.freeClipVram, 0];
     else condLink = hrCondLink = [N.freeClipVram, 0];
   }
   g[N.guider] = { class_type: "BasicGuider", inputs: {
@@ -1265,6 +1334,10 @@ export function buildClipGraph(state, avail, opts = {}) {
     const rlParams = relayvsrParamsFromState(state);
     images = buildRelayVSR(g, VSR_MM, rlParams, images, avail);
     upscaleUsed = relayvsrUsed(rlParams);
+  } else if (up === "taomate") {
+    const tmParams = { ...taomateParamsFromState(state, mode === "reference" && !state.assetRef ? condOpts.refImages : []), srcW: outW, srcH: outH, frames, fps: FPS };
+    images = buildTaoMate(g, "MM:", tmParams, { images, audio: lockAudio ? [N.audioLock, 1] : [N.decodeA, 0], clip: [N.clip, 0], vae: [N.vaeV, 0], audioVae: [N.vaeA, 0] }, avail);
+    upscaleUsed = taomateUsed(tmParams);
   }
 
   // ── outputs ────────────────────────────────────────────────────────────────
@@ -1317,8 +1390,11 @@ export function buildClipGraph(state, avail, opts = {}) {
     }
   }
 
-  return { graph: g, meta: {
+  const codec = codecActive(state, avail);
+  const codecExpand = codec && swapCodecEncode(g);   // true: Asset Library references still have to be expanded (expandForCodec)
+  return { graph: g, codecExpand, meta: {
     width: outW, height: outH, frames, steps, seed,
+    codecOpsd: codec ? { lora: codecOf(state).lora, strength: codecOf(state).strength } : null,
     hires: hires ? { startW: width, startH: height, scale: hires.scale } : null,
     // What actually ran, for the clip's sidecar: `steps` above is already the effective
     // count, and these two complete the picture a turbo run needs to be comparable.
@@ -2129,7 +2205,7 @@ void main() {
  *
  * @param opts.deblur     { enabled, strength }
  * @param opts.denoise    { enabled, strength }
- * @param opts.upscale    { enabled, method: "rtx"|"flashvsr"|"recavsr"|"relayvsr"|"model", ...method params,
+ * @param opts.upscale    { enabled, method: "rtx"|"flashvsr"|"recavsr"|"relayvsr"|"taomate"|"model", ...method params,
  *                          srcW, srcH, twoPass, pass2 }  — twoPass (flashvsr/model only) adds an
  *                          RTX VSR (TJ) pass after the first method; pass2 = { rtxSizeMode:
  *                          scale|short|long|wh, rtxScale, rtxShort, rtxLong, rtxW, rtxH,
@@ -2201,6 +2277,10 @@ export function buildPostprocessGraph(opts, avail) {
     } else if (upscale.method === "relayvsr") {
       images = buildRelayVSR(g, VSR_PP, upscale.relayvsr || {}, images, avail);
       upscaleUsedInfo = relayvsrUsed(upscale.relayvsr || {});
+    } else if (upscale.method === "taomate") {
+      // the source is resampled to 24 fps by the node, so the rest of the chain (and the saved file) runs at 24 fps
+      images = buildTaoMate(g, "PPX:", { ...upscale.taomate, fps }, { images, audio: upscale.taomate.hasAudio === false ? null : audio }, avail);
+      upscaleUsedInfo = taomateUsed(upscale.taomate);
     } else if (upscale.method === "h3lat") {
       const r = addH3LastStep(g, upscale.h3State, avail, { images, audio, ...upscale.h3 });
       images = r.images;

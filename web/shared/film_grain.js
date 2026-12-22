@@ -1,13 +1,14 @@
 // film_grain.js — optional film grain on the finished picture of every image node (and the upscale stage).
 //
 // The node (TJ) Film Grain (core ComfyUI-TJ_NODE v2.40.0+, class TJ_FilmGrain) takes an IMAGE, so it works on one picture
-// as well as on video frames. A capsule switch "Film Grain" sits above SEED; the settings (Amount, Size, Color, Lum bias,
+// as well as on video frames. An icon switch "Grain" sits above SEED; the settings (Amount, Size, Color, Lum bias,
 // Noise) only appear while it is on. Before a graph is queued, applyGrain() puts one TJ_FilmGrain node in front of every
 // final SaveImage / PreviewImage, so the saved file (and the preview) carries the grain. Nothing is saved when it is off.
 //
 // State: one key per node, `grain` = { on, amount, size, color, lumBias, noiseMode } (add `grain: saved.grain || null`
 // to the node's defaultState so it survives a reload). Local only: RunningHub has no such node and refuses the graph.
 import { api } from "../../../scripts/api.js";
+import { iconSwitch } from "./switch_strip.js";
 const BRAND = "#7612DA";
 const T = { bg2: "#181818", border: "#2a2a2a", text: "#dedede", muted: "#8a8a8a" };
 
@@ -60,21 +61,10 @@ function h(tag, props = {}, kids = []) {
   return e;
 }
 
-// Capsule switch + the options that only show while it is on. `persist` saves the node state.
+// Icon switch + the options that only show while it is on. `persist` saves the node state.
 export function createGrainControl(state, ctx = {}) {
-  const wrap = h("div", { style: { display: "flex", flexDirection: "column", gap: "4px", padding: "2px 2px" } });
-  const head = h("div", { style: { display: "flex", alignItems: "center", gap: "8px" } });
-  const lab = h("div", { text: "Film Grain", style: { fontSize: "11px", color: T.text, fontWeight: "600", flex: "1" } });
-  const stat = h("div", { style: { fontSize: "10px", color: T.muted } });
-  const cap = h("button", { type: "button", style: {
-    position: "relative", width: "46px", height: "22px", borderRadius: "11px", border: "none", padding: "0",
-    flexShrink: "0", transition: "background .15s", fontFamily: "inherit", cursor: "pointer",
-  } });
-  const knob = h("div", { style: { position: "absolute", top: "3px", width: "16px", height: "16px", borderRadius: "50%", background: "#fff", transition: "left .15s" } });
-  cap.appendChild(knob);
-  head.append(lab, stat, cap);
+  const btn = iconSwitch("grain", "Grain", () => { set({ on: !get().on }); refresh(); });
   const opts = h("div", { style: { display: "none", flexDirection: "column", gap: "4px", padding: "6px", background: T.bg2, border: `1px solid ${T.border}`, borderRadius: "6px" } });
-  wrap.append(head, opts);
 
   const get = () => grainOf(state);
   const set = (patch) => { state.grain = { ...get(), ...patch }; ctx.persist?.(); };
@@ -97,20 +87,15 @@ export function createGrainControl(state, ctx = {}) {
   let usable = true;
   function refresh() {
     const on = !!get().on && usable;
-    cap.disabled = !usable;
-    cap.style.background = on ? BRAND : "#3a3a3a";
-    cap.style.opacity = usable ? "1" : "0.45";
-    cap.style.cursor = usable ? "pointer" : "not-allowed";
-    knob.style.left = on ? "27px" : "3px";
-    stat.textContent = usable ? (on ? "ON" : "OFF") : "needs ComfyUI-TJ_NODE v2.40.0+";
-    stat.style.color = on ? BRAND : T.muted;
-    opts.style.display = on ? "flex" : "none";
-    wrap.title = "Adds film grain to the finished picture (and to the upscaled one). Local only — not available on RunningHub.";
+    const show = ctx.visible ? !!ctx.visible() : true;
+    btn.set({ on, usable, show, title: usable
+      ? `Film Grain: ${on ? "ON" : "OFF"}. Adds film grain to the finished picture (and to the upscaled one). Local only — not available on RunningHub.`
+      : "Film Grain needs ComfyUI-TJ_NODE v2.40.0+" });
+    opts.style.display = on && show ? "flex" : "none";
   }
-  cap.addEventListener("click", () => { if (!usable) return; set({ on: !get().on }); refresh(); });
   refresh();
   grainAvailable().then((ok) => { usable = ok; refresh(); });
-  return { el: wrap, refresh };
+  return { el: btn.el, opts, refresh };
 }
 
 // ── Gallery: add grain to one finished picture, on its own (no generation) ──────────────────────────────

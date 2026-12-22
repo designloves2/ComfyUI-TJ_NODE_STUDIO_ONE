@@ -7,6 +7,7 @@ import { createImageUpload } from "../krea2/ui_image_upload.js";
 import { queuePrompt, interrupt, uploadImage } from "../krea2/api_krea2.js";
 import { createGalleryOverlay } from "../krea2/ui_gallery_krea2.js";
 import { createGrainControl, applyGrain } from "../shared/film_grain.js";
+import { switchStrip } from "../shared/switch_strip.js";
 import { fullscreenOverlay } from "../shared/fullscreen_overlay.js";
 import { createCompareView } from "../shared/pan_zoom.js";
 import { createRhImage } from "../shared/runninghub_image.js";
@@ -236,7 +237,7 @@ export function createUpscaleTab({ node, stateWidget, height }) {
   const runBtn = el("button", { type: "button", text: "▶ Upscale", style: { flex: "1", cursor: "pointer", fontFamily: "inherit", fontSize: "14px", fontWeight: "700", padding: "10px", borderRadius: "8px", border: "none", background: BRAND, color: "#fff" } });
   const stopBtn = el("button", { type: "button", text: "■ Stop", style: { cursor: "pointer", fontFamily: "inherit", fontSize: "12px", padding: "10px 16px", borderRadius: "8px", border: "none", background: "#7a1f1f", color: "#fff", display: "none" } });
   right.append(view, status);
-  left.append(createGrainControl(state, { persist }).el);   // optional film grain on the upscaled picture
+  left.append(switchStrip(createGrainControl(state, { persist })));   // optional film grain on the upscaled picture
   left.append(el("div", { style: { display: "flex", gap: "8px", flexShrink: "0" } }, [runBtn, stopBtn]));
 
   // the same local / RunningHub switch as the image models (its Stop cancels the RunningHub task)

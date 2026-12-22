@@ -19,10 +19,11 @@ const OPTIONS = [
   [/^RTX VSR/, ["RTXVideoSuperResolution"]],
   [/^FlashVSR VSR/, ["FlashVSRInitPipe", "FlashVSRNodeAdv"]],
   [/^ReCaVSR$/, ["ReCaVSRLoader", "ReCaVSRUpscale"]],
+  [/^TaoMate-RefVSR$/, ["TaoMateUpsamplerLoader", "TaoMateVSRPrepare", "TaoMateVSRSampling"]],
   [/^SolAttn$/, ["SolAttnPatch"]],
 ];
 
-const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|TJ_MotionSmooth|TJ_FilmGrain|ReCaVSR|Krea2EfficientEdit|TJ_NODE_Krea2UnetLoaderGGUF)/;
+const RH_LOCAL = /^(TJ_H3_|TJLatentUpscaleTiledMP|TJ_SkinRetouch|TJ_MotionSmooth|TJ_FilmGrain|ReCaVSR|TaoMate|CodecOPSD|Krea2EfficientEdit|TJ_NODE_Krea2UnetLoaderGGUF)/;
 const missing = (names) => {
   const reg = window.LiteGraph?.registered_node_types;
   if (!reg || !Object.keys(reg).length) return [];

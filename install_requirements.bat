@@ -199,7 +199,11 @@ set "BRANCH[32]=anyflow2-comfyui"
 rem Krea2 Efficient Edit (Apache-2.0) - the Krea2 EDIT tab; needs comfyui-krea2edit above.
 set REPOS[33]=https://github.com/BenDLH/comfyui-krea2-efficient-edit
 
-set COUNT=34
+rem TaoMate-RefVSR (Apache-2.0) - MiniMax H3's Upscale / Postprocess "TaoMate-RefVSR". The LoRA and latent upsampler are
+rem NOT downloaded here - https://huggingface.co/Denoche/ComfyUI-TaoMate-RefVSR (models\loras, models\latent_upscale_models).
+set REPOS[34]=https://github.com/1Kynx/ComfyUI-TaoMate-RefVSR
+
+set COUNT=35
 set /a LAST=COUNT-1
 
 :: ComfyUI Manager names a folder after the pack's pyproject "name", not the repo name.

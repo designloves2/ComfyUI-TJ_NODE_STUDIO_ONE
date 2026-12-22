@@ -14,6 +14,8 @@
 // the preview box below, so the user watches the video form instead of a spinner.
 import { rhLock } from "./shared/runninghub_image.js";
 import { applyGrain, createGrainControl } from "./shared/film_grain.js";
+import { iconSwitch, switchStrip } from "./shared/switch_strip.js";
+import { codecOf, codecAvailable, codecBlocked, expandForCodec, CODEC_NODES } from "./minimax/codecopsd.js";
 import { newId, queueStore, serverAlive, waitIdle, watchRestart, resumeChip, hoverLift } from "./shared/gen_queue.js";
 import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
@@ -21,7 +23,7 @@ import { api } from "../../scripts/api.js";
 import "./shared/llm_live.js";
 import {
   C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, SUBFOLDER, TEMP_PREVIEW_SUBFOLDER,
-  el, clear, loadState, saveState, lastUsedAt, defaultState, randomSeed,
+  TAOMATE_MAX_MP, el, clear, loadState, saveState, lastUsedAt, defaultState, randomSeed,
   CLIP_LENGTHS, ASPECTS, UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, RECAVSR_COLOR_FIX, RECAVSR_DECODERS, RECAVSR_KERNELS, RECAVSR_ENCODERS, SAMPLERS, SCHEDULERS,
   TURBO_MODES, ATTN_BACKENDS, ATTN_FORWARDS, BLOCK_CACHES, H3_OPTIMIZERS, FBC_MODES,
   attnBlockedReason, attnForwardBlockedReason, attnForwardOverlapNote, blockCacheBlockedReason,
@@ -49,7 +51,7 @@ import {
 } from "./minimax/api_minimax.js";
 import { buildClipGraph, buildLtxUpscaleGraph, buildFaceRefineGraph, buildPostprocessGraph, buildImageGenGraph, buildOfficialImageGraph,
   buildCharacterSheetVideoGraph, buildCharacterSheetGridGraph, CHARSHEET_DEFAULT_FRAME_INDICES, CHARSHEET_FRAMES,
-  NODE_IDS, previewNodeKey } from "./minimax/graph_builder_minimax.js";
+  NODE_IDS, previewNodeKey, TAOMATE_NODES, taomateParamsFromState } from "./minimax/graph_builder_minimax.js";
 import { PIPELINE_PRESETS, allPresets, captureAxes, matchPreset, applyPreset } from "./minimax/presets_minimax.js";
 import { createPresetDialogs } from "./minimax/ui_presets_minimax.js";
 import { createSettingsOverlay } from "./minimax/ui_app_settings_minimax.js";
@@ -2503,6 +2505,8 @@ app.registerExtension({
         if (rs.continuityMode === "onetake") { rs.continuityMode = rhContinuity(rs); if (clips > 1) off.push("One-Take"); }
         if (rs.hiresFinish && rs.hiresUpscaler === "tiled") { rs.hiresUpscaler = "h3"; off.push("Tiled 업스케일러 → H3 Latent Upscaler"); }
         if (rs.upscaleMode === "recavsr") { rs.upscaleMode = "none"; off.push("ReCaVSR"); }
+        if (rs.upscaleMode === "taomate") { rs.upscaleMode = "none"; off.push("TaoMate-RefVSR"); }
+        rs.codecOpsd = { ...codecOf(rs), on: false };   // on by default, so no notice: its icon is already greyed out
         if (rs.blockCache === "fbcache") { rs.blockCache = "none"; off.push("FirstBlockCache"); }
         if (rs.h3Optimizer === "memory_sparse") { rs.h3Optimizer = "memory"; off.push("H3 Sparse"); }
         return off;
@@ -2539,6 +2543,7 @@ app.registerExtension({
         if (key === "rtx") return needNodes("RTXVideoSuperResolution");
         if (key === "flashvsr") return needNodes("FlashVSRInitPipe", "FlashVSRNodeAdv");
         if (key === "recavsr") return needNodes("ReCaVSRLoader", "ReCaVSRUpscale");
+        if (key === "taomate") return needNodes(...TAOMATE_NODES);
         if (key === "relayvsr") return needNodes("RelayVSRConditioning", "VSRDecode")
           || needFile(state.relayvsrUnet, m.diffusion_models) || needFile(state.relayvsrVae, m.vaes);
         return "";
@@ -2716,6 +2721,29 @@ app.registerExtension({
               + "so this method keeps the clip's audio and joins the rest of the pipeline like any other upscale.", style: small(C.muted) }),
             (!av.ReCaVSRUpscale || !av.ReCaVSRLoader) ? el("div", { html: "⚠ <code>ReCaVSRLoader</code> / <code>ReCaVSRUpscale</code> not installed — install ComfyUI-ReCaVSR "
               + "(install_requirements) and restart ComfyUI.", style: small(C.warn) }) : null,
+          ].filter(Boolean);
+        }
+        if (kind === "taomate") {
+          return [
+            row([
+              col([labelHelp("Scale (×)", "Output size = input size × scale (2–4). 2× of a 0.5 MP clip is what a 16GB card can do for 10 seconds."),
+                numberField(state.taoScale ?? 2, v => { state.taoScale = Math.min(4, Math.max(2, Math.round(v))); persist(); }, 1)]),
+              col([labelHelp("Steps", "1 or 2 are the official settings (2 is the default); 3 and 4 are experimental."),
+                numberField(state.taoSteps ?? 2, v => { state.taoSteps = Math.min(4, Math.max(1, Math.round(v))); persist(); }, 1)]),
+            ]),
+            row([
+              col([label("Seed"), numberField(state.taoSeed ?? 42, v => { state.taoSeed = Math.max(0, Math.round(v)); persist(); }, 1)]),
+              col([labelHelp("Max load", "Safety stop. Load = the output size in MP (sides padded to 128 px) × length ÷ 10 s. Above this the run is refused before it starts, "
+                + "because a 16GB card then falls back to the CPU and does not finish. Raise it on a bigger card."),
+                numberField(state.taoMaxMp ?? TAOMATE_MAX_MP, v => { state.taoMaxMp = Math.max(0.5, v); persist(); }, 0.1)]),
+            ]),
+            checkboxRow("Use the clip's reference images", state.taoUseRefs !== false, v => { state.taoUseRefs = v; persist(); renderLeft(); },
+              { title: "Reference mode clips: the first 3 reference images guide the details. Asset Library references are not used here." }),
+            state.taoUseRefs !== false ? col([labelHelp("Reference short edge", "512–2048 px. Bigger keeps more reference detail and uses more VRAM."),
+              numberField(state.taoShortEdge ?? 768, v => { state.taoShortEdge = Math.min(2048, Math.max(512, Math.round(v / 32) * 32)); persist(); }, 32)]) : null,
+            picked("Model", state.taoUnet), picked("LoRA", state.taoLora), picked("Upsampler", state.taoUpsampler),
+            el("div", { text: "Slow: 7–14 minutes for a 10 s clip to 2.0 MP on a 16GB card. Colors and contrast get deeper, a white background can turn yellowish, and small logos or makeup can change.", style: small(C.muted) }),
+            TAOMATE_NODES.some(n => !av[n]) ? el("div", { html: "⚠ <code>ComfyUI-TaoMate-RefVSR</code> is not installed — install it and restart ComfyUI.", style: small(C.warn) }) : null,
           ].filter(Boolean);
         }
         const x4 = /x4/i.test(base(state.relayvsrUnet));
@@ -3777,6 +3805,7 @@ app.registerExtension({
           { value: "flashvsr", label: "FlashVSR" },
           { value: "recavsr",  label: "ReCaVSR" },
           { value: "relayvsr", label: "RelayVSR" },
+          { value: "taomate",  label: "TaoMate-RefVSR" },
           { value: "ltx",      label: "LTX 2.5 Upscale" },
           { value: "rtx",      label: "RTX VSR(TJ)" },
           { value: "model",    label: "Model" },
@@ -3800,7 +3829,7 @@ app.registerExtension({
                 col([label("Scale"), numberField(state.flashvsrScale ?? 2, v => { state.flashvsrScale = Math.min(4, Math.max(2, Math.round(v))); persist(); }, 1)]),
                 col([label("Tile"), numberField(state.flashvsrTileSize ?? 384, v => { state.flashvsrTileSize = Math.max(32, Math.round(v)); persist(); }, 32)]),
               ]));
-            } else if (method === "recavsr" || method === "relayvsr") {
+            } else if (method === "recavsr" || method === "relayvsr" || method === "taomate") {
               kids.push(...vsrOptionRows(method));
             } else if (method === "rtx") {
               kids.push(...rtxSizeControls(RTX_KEYS_SOLO));
@@ -4408,6 +4437,17 @@ app.registerExtension({
           // Latent Upscale (Use H3) also trims the clip to a valid H3 length; that is not a preview range
           const loadCap = h3Cap ? (frameLoadCap ? Math.min(frameLoadCap, h3Cap) : h3Cap) : frameLoadCap;
 
+          let taoOpts = null;
+          if (state.ppUpscaleOn && ppMethod === "taomate") {
+            const fm = state.ppSourceFullMeta || {}, si = _ppSrcInfo || {};
+            const total = si.frames || srcMeta.frames || Math.round((si.duration || srcMeta.duration || 0) * srcFps);
+            const frames = Math.round((loadCap || Math.max(0, total - skipFirstFrames)) * FPS / srcFps);
+            let refs = fm.generationMode === "reference" && !fm.assetRef && Array.isArray(fm.refImages) ? fm.refImages.filter(Boolean).slice(0, 3) : [];
+            const there = await Promise.all(refs.map(f => fetch(`/view?filename=${encodeURIComponent(f)}&type=input`, { method: "HEAD" }).then(r => r.ok).catch(() => false)));
+            refs = refs.filter((_, k) => there[k]);
+            taoOpts = { ...taomateParamsFromState(state, refs), srcW: srcMeta.w || si.width, srcH: srcMeta.h || si.height, frames, hasAudio: si.has_audio !== false };
+          }
+
           // A preview writes into ComfyUI's own temp/ dir (save_output:false below), under
           // one fixed subfolder shared by every tool's preview runs — so Settings → Output
           // can report its total size and clear it in one shot without touching anything
@@ -4446,6 +4486,7 @@ app.registerExtension({
                 kvOffload: state.recavsrKvOffload, encoder: state.recavsrEncoder,
               },
               relayvsr: { unet: state.relayvsrUnet, vae: state.relayvsrVae, seed: state.relayvsrSeed ?? 42 },
+              taomate: taoOpts,
             },
             skinRetouch: {
               enabled: state.ppSkinRetouchOn, evenness: state.ppSkinEvenness, smoothing: state.ppSkinSmoothing,
@@ -4487,7 +4528,7 @@ app.registerExtension({
           let segKind = h3Split ? "h3" : "ltx", segOverlap = h3Split && segPlan ? segPlan.overlap / h3Fps : 0;
           // Plain filter chain on a clip too big to hold in RAM: run it in pieces (not for RunningHub, which has its own machine,
           // nor for the LTX / H3 latent upscalers, which already split themselves)
-          const latentUp = state.ppUpscaleOn && (ppMethod === "ltx" || ppMethod === "h3lat");
+          const latentUp = state.ppUpscaleOn && ["ltx", "h3lat", "taomate"].includes(ppMethod);
           if (!segPlan && !latentUp && !(await rhConfig()).enabled) {
             // the source's frame count / size: the card's record, else read the file now (a clip set without the card has neither)
             let si = _ppSrcInfo;
@@ -6034,9 +6075,9 @@ app.registerExtension({
                   style: { fontSize: "10px", color: C.warn, lineHeight: "1.5" } })
               : null,
             col([label("Upscale"), select(UPSCALE_MODES.map(m => {
-                const why = ctx.rhNow && m.key === "recavsr" ? RH_NA : upscaleNeed(m.key);
+                const why = ctx.rhNow && ["recavsr", "taomate"].includes(m.key) ? RH_NA : upscaleNeed(m.key);
                 return { value: m.key, disabled: !!why, label: why ? `${m.label} — ${why}` : m.label };
-              }), ctx.rhNow && state.upscaleMode === "recavsr" ? "none" : state.upscaleMode, v => { state.upscaleMode = v; persist(); renderLeft(); })]),
+              }), ctx.rhNow && ["recavsr", "taomate"].includes(state.upscaleMode) ? "none" : state.upscaleMode, v => { state.upscaleMode = v; persist(); renderLeft(); })]),
             state.upscaleMode === "rtx" ? col([
               col([label("Quality"), select(["LOW","MEDIUM","HIGH","ULTRA"].map(q => ({ value: q, label: q })),
                 state.rtxQuality || "ULTRA", v => { state.rtxQuality = v; persist(); })]),
@@ -6127,7 +6168,7 @@ app.registerExtension({
                 style: { fontSize: "10px", color: C.warn, lineHeight: "1.5" } }) : null,
             ]) : null,
             // ReCaVSR / RelayVSR — all their options (the model files are in Settings → UpScale Model)
-            ((!ctx.rhNow && state.upscaleMode === "recavsr") || state.upscaleMode === "relayvsr")
+            ((!ctx.rhNow && ["recavsr", "taomate"].includes(state.upscaleMode)) || state.upscaleMode === "relayvsr")
               ? col(vsrOptionRows(state.upscaleMode)) : null,
             // Only meaningful once deblur or upscale is actually doing something — off it
             // just saves the final clip, on it saves the raw decode as a second file too.
@@ -6516,11 +6557,54 @@ app.registerExtension({
         state.seedMode, v => { state.seedMode = v; persist(); });
       const seedGenWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px", paddingTop: "6px", flexShrink: "0", borderTop: `1px solid ${C.border}` } });
       // Film Grain switch (same as the image nodes), above Camera; Image Generator T2I / R2I only — its options show only while it is on
-      const grainCtl = createGrainControl(state, { persist });
-      const syncGrainVis = () => { grainCtl.el.style.display = (state.generationMode === "imagegen" && state.imageGenMode !== "charsheet") ? "" : "none"; };
-      syncGrainVis(); setInterval(syncGrainVis, 400);
-      seedGenWrap.appendChild(grainCtl.el);
-      seedGenWrap.appendChild(cameraCtl.el);   // hidden outside Image Generator T2I / R2I
+      const grainCtl = createGrainControl(state, { persist, visible: () => state.generationMode === "imagegen" && state.imageGenMode !== "charsheet" });
+      // CodecOPSD (Reference video only): drops repeated reference tokens, so every step is shorter. Its settings show while it is on.
+      const codecCtl = (() => {
+        const opts = el("div", { style: { display: "none", flexDirection: "column", gap: "4px", padding: "6px", background: C.bg2, border: `1px solid ${C.border}`, borderRadius: "6px" } });
+        const set = (patch) => { state.codecOpsd = { ...codecOf(state), ...patch }; persist(); refresh(); };
+        const btn = iconSwitch("codec", "CodecOPSD", () => set({ on: !codecOf(state).on }));
+        let drawn = "";
+        function refresh() {
+          const known = ctx.availability && Object.keys(ctx.availability).length;
+          const show = state.generationMode === "reference";
+          const why = ctx.rhNow ? RH_NA : known && !codecAvailable(ctx.availability) ? needNodes(...CODEC_NODES) || "CodecOPSD is not installed" : codecBlocked(state);
+          const c = codecOf(state), on = c.on && !why;
+          btn.set({ on, usable: !why, show, title: why ? `CodecOPSD: ${why}`
+            : `CodecOPSD: ${on ? "ON" : "OFF"}. Skips repeated reference data: 10–15% faster with 3 reference images. Best with the pika 5+1 setup; hand motion and small details can change. Non-commercial license.` });
+          opts.style.display = on && show ? "flex" : "none";
+          const all = ["none", ...((ctx.availableModels?.loras) || []).filter(x => /codecopsd/i.test(x) && !/image/i.test(x.split(/[\\/]/).pop()))];
+          if (c.lora && !all.includes(c.lora)) all.push(c.lora);
+          const sig = JSON.stringify([all, c.lora, c.strength]);
+          if (!on || sig === drawn) return;
+          drawn = sig;
+          clear(opts);
+          opts.append(row([
+            col([label("CodecOPSD LoRA"), loraSelect(all, c.lora || "none", v => { state.codecLora = v === "none" ? "" : v; rememberLora({ codec_lora: state.codecLora }); set({ lora: state.codecLora }); }).el]),
+            el("div", { style: { flex: "0 0 62px" } }, [label("Strength"), numberField(c.strength, v => { state.codecOpsd = { ...codecOf(state), strength: v }; persist(); }, 0.05)]),
+          ]));
+          if (!c.lora) opts.append(el("div", { text: "⚠ Not used yet: pick the CodecOPSD LoRA (codecopsd_minimax_h3_ref2va).", style: { fontSize: "10px", color: C.warn } }));
+        }
+        return { el: btn.el, opts, refresh };
+      })();
+      // Turbo: off = None in the Turbo panel, on = the turbo that was picked there last
+      const turboCtl = (() => {
+        const NAME = { pdd: "Turbo LoRA (Basic)", anyflow2: "AnyFlow2" };
+        const btn = iconSwitch("turbo", "Turbo", () => {
+          const v = NAME[state.turboMode] ? "none" : state.turboLast;
+          state.turboMode = v; rememberLora({ turbo_mode: v }); persist(); renderLeft(); refresh();
+        });
+        function refresh() {
+          const on = !!NAME[state.turboMode];
+          if (on) state.turboLast = state.turboMode;
+          const last = NAME[state.turboLast];
+          btn.set({ on, usable: on || !!last, show: ["t2v", "firstlast", "reference"].includes(state.generationMode),
+            title: on || last ? `Turbo: ${on ? "ON" : "OFF"} (${last || NAME[state.turboMode]}). Settings are in the Turbo panel.` : "Turbo: pick one in the Turbo panel first." });
+        }
+        return { el: btn.el, refresh };
+      })();
+      const syncStrip = () => { grainCtl.refresh(); codecCtl.refresh(); turboCtl.refresh(); };
+      syncStrip(); setInterval(syncStrip, 400);
+      seedGenWrap.appendChild(switchStrip(grainCtl, cameraCtl, turboCtl, codecCtl));   // greyed out in the modes they do not work in
       seedGenWrap.appendChild(panel([row([col([label("SEED"), seedInput]), col([label("MODE"), seedModeDD])])]));
 
       // Every mode shares one fixed bottom slot in leftOuter — normally seedGenWrap
@@ -7455,6 +7539,7 @@ app.registerExtension({
         genBtn.disabled = true; genBtn.textContent = "⏳ Preparing…";
         nextGenBtn.style.display = "none";
         resetPreview(); barInner.style.width = "0%"; startClock();
+        let cleanFinish = false;
 
         try {
           if (!ctx.availability || !Object.keys(ctx.availability).length) {
@@ -7699,9 +7784,13 @@ app.registerExtension({
             };
             const showTiled = () => { hiresBanner.style.whiteSpace = "pre-line"; hiresBanner.textContent = tiledText(); hiresBanner.style.display = "flex";
               setStatus(`Clip ${curClip}/${totClip} · ${tiledText().replace("\n", " · ")}`); };
-            const progressNodes = [NODE_IDS.sampler, ...(hiresOn ? [NODE_IDS.hrSampler] : []), ...(tiledOn ? [NODE_IDS.hrTiled] : []), ...(fvsrOn ? [NODE_IDS.fvsr] : [])];
+            const progressNodes = [NODE_IDS.sampler, ...(hiresOn ? [NODE_IDS.hrSampler] : []), ...(tiledOn ? [NODE_IDS.hrTiled] : []), ...(fvsrOn ? [NODE_IDS.fvsr] : []), ...(clipState.upscaleMode === "taomate" ? [NODE_IDS.taoSampler] : [])];
             const onClipProgress = (v, m, nodeId) => {
               if (nodeId === NODE_IDS.hrSampler) hiresBanner.style.display = "flex";
+              else if (nodeId === NODE_IDS.taoSampler) {
+                hiresBanner.textContent = `TaoMate-RefVSR ${v}/${m}`; hiresBanner.style.display = "flex";
+                setStatus(`Clip ${curClip}/${totClip} · TaoMate-RefVSR step ${v}/${m}`);
+              }
               else if (nodeId === NODE_IDS.hrTiled) {
                 if (m === 1 && v >= 1) { tiledDurs.push(Date.now() - tiledMark); tiledMark = Date.now(); tiledDone++; }
                 showTiled();
@@ -7753,6 +7842,7 @@ app.registerExtension({
                   checkpointName,
                 });
               } finally { restore?.(); }
+              if (built.codecExpand) built.graph = await expandForCodec(built.graph);
               ran = built.meta;
 
               setStatus(`Clip ${curClip}/${totClip} · queued`);
@@ -7808,6 +7898,7 @@ app.registerExtension({
                   stepsEffective: ran.steps,
                   samplerUsed:    ran.samplerUsed,
                   turboFile:      ran.turboFile,
+                  codecOpsd:      ran.codecOpsd || null,
                   pddNfe:         ran.pddNfe,
                   // Post-decode frame ops wired into this clip's graph (null when not run).
                   deblur:  ran.deblur  || null,
@@ -7998,6 +8089,7 @@ app.registerExtension({
           // continuing a run that actually finished (or that the user deliberately stopped).
           delete state._relay; persist();
           barInner.style.width = "100%";
+          cleanFinish = true;
         } catch (e) {
           delete state._relay; persist();
           if (e.message === "cancelled") { setStatus("Cancelled."); }
@@ -8013,7 +8105,9 @@ app.registerExtension({
           // ComfyUI keeps the models resident after a prompt, so a finished run would
           // otherwise sit on the whole card until the next one. The run is over here —
           // nothing in this node still needs the weights.
-          try { await freeMemory(); } catch {}
+          // A clean Split Sigma run keeps ComfyUI's node cache (about 5 GB of RAM for a 10 s clip): with the same
+          // seed, changing only the upscaler or the final MP then reuses the LOW steps. Anything else clears it.
+          try { await freeMemory({ emptyCache: !(cleanFinish && hiresActive(state, ctx.availability)) }); } catch {}
           // Entry #1 of the Next Gen queue takes over the live panel and restarts, but
           // only on a clean finish — a stopped or errored run shouldn't silently barrel
           // into whatever's queued, so Stop drops the whole queue, not just this run.
@@ -8208,6 +8302,8 @@ app.registerExtension({
         if (meta.pddNfe)                state.pddNfe            = meta.pddNfe;
         if (meta.pddFile)              state.pddFile           = meta.pddFile;
         if (meta.pddFileReference)     state.pddFileReference  = meta.pddFileReference;
+        if (meta.codecOpsd) state.codecOpsd = { on: true, lora: meta.codecOpsd.lora || "", strength: meta.codecOpsd.strength ?? 1 };
+        else if (meta.mode === "reference") state.codecOpsd = { ...codecOf(state), on: false };   // the clip was made without it
         if (meta.anyflowFile)          state.anyflowFile       = meta.anyflowFile;
         if (meta.anyflowFileReference) state.anyflowFileReference = meta.anyflowFileReference;
         if (meta.anyflowSteps)         state.anyflowSteps      = meta.anyflowSteps;

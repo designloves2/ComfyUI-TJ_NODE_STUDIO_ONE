@@ -6,6 +6,7 @@
 // State keys (whitelist them in the node's defaultState): cameraOn (false), camera (null = defaults),
 // cameraApplied ({} — per mode: the LLM result that already carries the camera, so it is not added twice).
 import { getLang } from "./i18n.js";
+import { iconSwitch } from "./switch_strip.js";
 import { COL_H, DEFAULT_STATE, HEIGHTS, ANGLE_BUTTONS, ANGLES, DISTANCES, LATERALS, FRAMES, LENSES, FOCUSES, VIEW_NAMES,
   HEIGHT_V, ANGLE_V, COL_Y, DIST_Z, nearestKey, nearestAzimuth, normalizeState, createScene } from "./camera_scene.js";
 
@@ -101,16 +102,8 @@ export function createCameraControl(state, { persist, getReference = () => false
     return !!m && m.sig === sig() && similar(m.text, getPrompt());
   };
 
-  // ── switch row above SEED ─────────────────────────────────────────────────
-  const row = h("div", "display:flex;align-items:center;gap:8px;padding:2px 2px;");
-  const stat = h("div", `font-size:10px;color:${C.muted};flex:1;text-align:right;white-space:nowrap;overflow:hidden;`);
-  const cap = h("button", "position:relative;width:46px;height:22px;border-radius:11px;border:none;padding:0;flex-shrink:0;cursor:pointer;");
-  cap.type = "button";
-  const knob = h("div", "position:absolute;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;");
-  cap.appendChild(knob);
-  row.append(h("div", `font-size:11px;color:${C.text};font-weight:600;`, s("title")), stat, cap);
-  cap.addEventListener("click", () => {
-    if (!available) return;
+  // ── icon switch above SEED ─────────────────────────────────────────────────
+  const btn = iconSwitch("camera", "Camera", () => {
     state.cameraOn = !state.cameraOn;
     persist?.(); refresh();
   });
@@ -284,16 +277,10 @@ export function createCameraControl(state, { persist, getReference = () => false
   }
 
   function refresh() {
-    row.style.display = visible() ? "flex" : "none";
     const on = !!state.cameraOn && available;
-    cap.disabled = !available;
-    cap.style.background = on ? BRAND : "#3a3a3a";
-    cap.style.opacity = available ? "1" : "0.45";
-    knob.style.left = on ? "27px" : "3px";
     const applied = on && isApplied();
-    stat.textContent = applied ? "✓ " + s("applied") : (on ? s("on") : s("off"));
-    stat.style.color = applied ? C.ok : on ? BRAND : C.muted;
-    row.title = available ? "" : s("missing");
+    btn.set({ on, usable: available, show: visible(), note: applied ? "✓ Camera" : "",
+      title: available ? `${s("title")}: ${applied ? s("applied") : on ? s("on") : s("off")}` : s("missing") });
     panel.style.display = on && visible() ? "flex" : "none";
     appliedBox.style.display = applied ? "flex" : "none";
     if (on && visible()) { watchImage(); paint(); refreshSentence(); }
@@ -356,5 +343,5 @@ export function createCameraControl(state, { persist, getReference = () => false
   }
 
   refresh();
-  return { el: row, panel, refresh, isOn, llmText, markResult, applyTemp, applyText };
+  return { el: btn.el, panel, refresh, isOn, llmText, markResult, applyTemp, applyText };
 }
