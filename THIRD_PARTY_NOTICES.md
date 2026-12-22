@@ -43,5 +43,5 @@ LTX 2.5 Director 코드가 들어간 릴리즈부터 이 패키지 전체는 **G
 - Models: https://huggingface.co/Denoche/ComfyUI-TaoMate-RefVSR (MiniMax H3 Community license), downloaded by the user.
 
 ## CodecOPSD (not bundled, not installed by the installer)
-- https://github.com/Kiteretsu77/CodecOPSD and https://huggingface.co/HikariDawn/CodecOPSD-H3-Ref2VA — free for research and non-commercial use; commercial use needs a license from the authors.
+- https://github.com/Kiteretsu77/CodecOPSD and https://huggingface.co/HikariDawn/CodecOPSD-H3-Ref2VA — the code is free for research use; commercial use needs a license from the authors (LICENSE in that repository). The LoRA follows the MiniMax Community License.
 - This pack only calls its nodes `CodecOPSDRef2VAEncode` and `CodecOPSDLoRA` when the user has installed them.

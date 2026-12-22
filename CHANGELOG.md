@@ -2,6 +2,10 @@
 
 ---
 
+## Unreleased
+
+- **README: how to install CodecOPSD.** It has a non-commercial license and is not installed automatically; the README now lists the downloads, the exact folders and the pip step. Documentation only.
+
 ## v1.99.0
 
 Restart ComfyUI (server list changed). Run `install_requirements` again for TaoMate-RefVSR.
