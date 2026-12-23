@@ -2,13 +2,21 @@
 
 ---
 
-## Unreleased
+## v1.101.1
+
+Refresh the page.
 
 - **Face Refine: the seed on screen is the seed that ran.** With Mode on randomize the graph drew a second number, so the shown seed could not repeat the result. Refresh the page.
 - **Seed Mode +1 / -1 works in the H3 Image Generator and Character Sheet.** Both drew a random seed for every mode except Fixed.
 - **FlashVSR Seed control works.** Random, +1 and -1 did nothing in the H3 and LTX 2.5 upscale panels and in the gallery's Upscale; the seed always stayed the same.
 - **Klein Faceswap keeps its LoRA.** The BFS LoRA was forgotten after a page refresh, when opening a workflow, and in Next Gen entries, so those faceswaps ran without it.
 - **Krea 2 keeps its negative prompt** in Next Gen entries, after Send to and when opening a workflow.
+- **Stop only stops your own job.** Stop used to interrupt whatever ComfyUI was running, so a job of another app or tab on the same server could die, and a job of yours that was still waiting ran anyway. It now removes exactly the job you started, in every node (images, H3, LTX 2.5, Postprocess, MusicMaker).
+- **Stop works before the job is sent.** Pressed during Prompt Enhance or translation, it was ignored and the generation started anyway. MusicMaker also sent the song after a cancel during lyrics or cover art.
+- **No more endless "Generating…".** When ComfyUI restarts or drops a job, the node says so and the button comes back. Next Gen puts that entry back in the queue and carries on by itself.
+- **Reuse and restored workflows update the SEED and MODE fields.** The old numbers stayed on screen while the restored ones were used.
+- **Stopping shows "Cancelled."** instead of an error window in Postprocess, LTX Upscale and Face Refine.
+- **Qwen 2.1 and 2511 EDIT: "Output Size Source" removed.** The menu had no effect; the result always follows Image 1.
 
 ## v1.101.0
 

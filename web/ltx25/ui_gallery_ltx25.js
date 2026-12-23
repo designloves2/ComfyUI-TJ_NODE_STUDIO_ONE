@@ -925,7 +925,7 @@ export function createGalleryOverlay(state, ctx) {
     try {
       const res = entry.status?.completed
         ? { byNode: entry.outputs || {} }
-        : await waitForHistory(job.promptId, { onProgress: (v, m) => {
+        : await waitForHistory(job.promptId, { side: true, onProgress: (v, m) => {
             upProg.chunkStep(0, 1, v, m);
             const pct = m ? (v / m) * 100 : 0;
             ctx.reportGalleryJob?.(job.label, pct, `${Math.round(pct)}% · ${v}/${m}`);
@@ -1013,6 +1013,7 @@ export function createGalleryOverlay(state, ctx) {
         const { graph, saveNode } = buildFn(inputFile, stem, {});
         prog.busy(`${label}… — keep this tab open (this takes minutes)`);
         const res = await queuePrompt(graph, {
+          side: true,
           onProgress: (val, max) => { prog.chunkStep(0, 1, val, max); mirrorProgress(0, 1, val, max); },
           onQueued: (pid) => stashPostJob({
             promptId: pid, saveNode, label, postInfo,
@@ -1035,6 +1036,7 @@ export function createGalleryOverlay(state, ctx) {
           });
           prog.busy(`${label} — preparing chunk ${i + 1}/${chunkCount}…`);
           const res = await queuePrompt(graph, {
+            side: true,
             onProgress: (val, max) => { prog.chunkStep(i, chunkCount, val, max); mirrorProgress(i, chunkCount, val, max); },
           });
           const out = res.byNode[saveNode]?.images?.[0] || res.byNode[saveNode]?.gifs?.[0];

@@ -1,5 +1,6 @@
 // api_qwen21.js — Backend communication for Qwen Image 2.1 ONE (TJ)
 import { api } from "../../../scripts/api.js";
+import { createRunner } from "../shared/comfy_run.js";
 import { API, SUBFOLDER } from "./core_qwen21.js";
 
 export async function getModels() {
@@ -110,52 +111,7 @@ export async function setLastImage(nodeId, im, run) {
     body: JSON.stringify({ unique_id: String(nodeId), image: im, run }),
   }).catch(() => {});
 }
-export function queuePrompt(promptGraph, { onProgress, outputKey = "images" } = {}) {
-  return new Promise(async (resolve, reject) => {
-    let promptId = null, poll = null;
-    const onProg = ev => {
-      if (!onProgress) return;
-      try { const { value, max } = ev.detail || {}; if (max) onProgress(Math.round((value / max) * 100)); } catch {}
-    };
-    const onExec  = ev => { try { if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return; if (!ev.detail?.output?.[outputKey]?.length) return; cleanup(); resolve(ev.detail); } catch(e) { cleanup(); reject(e); } };
-    const onErr   = ev => { if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return; cleanup(); reject(new Error(ev.detail?.exception_message || "generation failed")); };
-    const onCanc  = ev => { if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return; cleanup(); reject(new Error("cancelled")); };
-    function cleanup() {
-      clearInterval(poll);
-      api.removeEventListener("progress", onProg);
-      api.removeEventListener("executed", onExec);
-      api.removeEventListener("execution_error", onErr);
-      api.removeEventListener("execution_cancelled", onCanc);
-    }
-    api.addEventListener("progress", onProg);
-    api.addEventListener("executed", onExec);
-    api.addEventListener("execution_error", onErr);
-    api.addEventListener("execution_cancelled", onCanc);
-    try {
-      const resp = await api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: promptGraph, client_id: api.clientId }) });
-      const data = await resp.json();
-      if (data.error) { cleanup(); reject(new Error(data.error.message || "queue failed")); return; }
-      promptId = data.prompt_id;
-      // The websocket 'executed' event can be missed (reload, reconnect); the history says the same thing.
-      poll = setInterval(async () => {
-        try {
-          const e = (await (await api.fetchApi(`/history/${promptId}`)).json())[promptId];
-          if (!e) return;
-          if (e.status?.status_str === "error") {
-            // Stop (interrupt) also lands in the history as an "error": that one is a cancel, not a failure
-            const stopped = (e.status.messages || []).some(m => m?.[0] === "execution_interrupted");
-            cleanup(); reject(new Error(stopped ? "cancelled" : "generation failed")); return;
-          }
-          const out = Object.values(e.outputs || {}).find(o => o?.[outputKey]?.length);
-          if (out) { cleanup(); resolve({ prompt_id: promptId, output: out }); }
-        } catch { /* try again on the next tick */ }
-      }, 2500);
-    } catch(e) { cleanup(); reject(e); }
-  });
-}
-export async function interrupt() {
-  try { await api.fetchApi("/interrupt", { method: "POST" }); } catch {}
-}
+export const { queuePrompt, interrupt } = createRunner();
 export async function loadMeta(filename, subfolder) {
   try {
     const r = await api.fetchApi(`${API}/meta?filename=${encodeURIComponent(filename)}&subfolder=${encodeURIComponent(subfolder || "")}`);

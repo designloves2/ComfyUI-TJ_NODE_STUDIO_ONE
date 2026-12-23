@@ -239,7 +239,7 @@ export async function openRegisterDialog({ getState, onDone }) {
       pct = 20; setBusy(NOTICE, "Encoding references in ComfyUI (waiting in the queue if busy)", pct);
       // the encode has no step count of its own: creep toward 85 %, and follow ComfyUI's own progress when it reports one
       ticker = setInterval(() => { pct = Math.min(85, pct + (85 - pct) * 0.04); setBusy(NOTICE, "Encoding references in ComfyUI", pct); }, 700);
-      await queuePrompt(g, { onProgress: (v, m) => { pct = Math.max(pct, 20 + (v / m) * 65); setBusy(NOTICE, "Encoding references in ComfyUI", pct); } });
+      await queuePrompt(g, { side: true, onProgress: (v, m) => { pct = Math.max(pct, 20 + (v / m) * 65); setBusy(NOTICE, "Encoding references in ComfyUI", pct); } });
       clearInterval(ticker); ticker = null;
       setBusy(NOTICE, "Saving previews", 90);
       await savePreviews(name, await collectPreviews(list)).catch(() => {});

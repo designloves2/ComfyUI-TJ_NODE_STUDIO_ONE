@@ -1,5 +1,6 @@
 // api.js — all communication with the Python backend and ComfyUI core API.
 import { api } from "../../../scripts/api.js";
+import { createRunner } from "../shared/comfy_run.js";
 import { API, SUBFOLDER } from "./core.js";
 
 export async function getModels() {
@@ -107,73 +108,7 @@ export async function setLastImage(nodeId, im, run) {
 
 // Queue a built prompt graph and resolve once it has produced an image
 // (or reject on error / interruption). Calls onProgress(percent) along the way.
-export function queuePrompt(promptGraph, { onProgress } = {}) {
-  return new Promise(async (resolve, reject) => {
-    let promptId = null;
-
-    const onProgressEvt = (ev) => {
-      if (!onProgress) return;
-      try {
-        const { value, max } = ev.detail || {};
-        if (max) onProgress(Math.round((value / max) * 100));
-      } catch (e) { /* ignore */ }
-    };
-
-    const onExecuted = (ev) => {
-      try {
-        if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return;
-        cleanup();
-        resolve(ev.detail);
-      } catch (e) { cleanup(); reject(e); }
-    };
-
-    const onExecError = (ev) => {
-      if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return;
-      cleanup();
-      reject(new Error(ev.detail?.exception_message || "generation failed"));
-    };
-
-    const onCancelled = (ev) => {
-      if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return;
-      cleanup();
-      reject(new Error("cancelled"));
-    };
-
-    function cleanup() {
-      api.removeEventListener("progress", onProgressEvt);
-      api.removeEventListener("executed", onExecuted);
-      api.removeEventListener("execution_error", onExecError);
-      api.removeEventListener("execution_cancelled", onCancelled);
-    }
-
-    api.addEventListener("progress", onProgressEvt);
-    api.addEventListener("executed", onExecuted);
-    api.addEventListener("execution_error", onExecError);
-    api.addEventListener("execution_cancelled", onCancelled);
-
-    try {
-      const resp = await api.fetchApi("/prompt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: promptGraph, client_id: api.clientId }),
-      });
-      const data = await resp.json();
-      if (data.error) {
-        cleanup();
-        reject(new Error(data.error.message || "queue failed"));
-        return;
-      }
-      promptId = data.prompt_id;
-    } catch (e) {
-      cleanup();
-      reject(e);
-    }
-  });
-}
-
-export async function interrupt() {
-  try { await api.fetchApi("/interrupt", { method: "POST" }); } catch (e) { /* ignore */ }
-}
+export const { queuePrompt, interrupt } = createRunner();
 
 // Get all valid sampler + scheduler options from ComfyUI
 export async function getKSamplerOptions() {

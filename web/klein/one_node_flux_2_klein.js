@@ -709,12 +709,11 @@ app.registerExtension({
 
       const genBtn  = button("▶ Generate", null, "primary");
       genBtn.style.cssText  += "width:100%;padding:11px;font-size:13px;";
+      let stopReq = false;   // also covers a Stop while the prompt is still being written or translated
       const stopBtn = button("■ Stop", async () => {
-        running = false;
+        if (!genBtn.disabled) return;
+        stopReq = true; genBtn.textContent = "Stopping…";
         await interrupt();
-        genBtn.disabled = false; genBtn.textContent = "▶ Generate";
-        loadingOv.style.display = "none";
-        if (!modeResults[state.mode]) resetPreview();
       });
       stopBtn.style.flexShrink = "0";
       seedGenWrap.appendChild(row([genBtn, stopBtn]));
@@ -770,6 +769,7 @@ app.registerExtension({
       // ── Generate ───────────────────────────────────────────────────────────
       let running = false;
       genBtn.onclick = async () => {
+        stopReq = false;
         const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         if (running || !modeHandle) return;
         running = true;
@@ -854,6 +854,7 @@ app.registerExtension({
         try {
           genBtn.textContent = "⏳ Running…";
           genBtn.textContent = "Generating…";
+          if (stopReq) throw new Error("cancelled");
           const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im = result?.output?.images?.[0];
           if (im) {
@@ -924,7 +925,7 @@ app.registerExtension({
 
       galleryOv = createGalleryOverlay(
         state, ctx,
-        meta => { Object.assign(state, meta); persist(); renderPills(); renderMode(); },
+        meta => { Object.assign(state, meta); syncSeed(); persist(); renderPills(); renderMode(); },
         (mode, field, extra, filename) => {
           state[field] = filename;
           if (field === "inpaintImage")  state.outpaintImage = filename;
@@ -975,7 +976,8 @@ app.registerExtension({
       // Every panel, repainted from `state` — used after a workflow restores settings.
       // renderMode() rebuilds the left panel, but the seed and prompt fields live
       // outside it — a restore has to put those back by hand.
-      self._tjRepaint = () => { seedInput.value = state.seed ?? 0; imgBil.refresh(); updateCount?.(); renderPills(); renderMode(); updateKVBtn?.(); syncCompareBtn?.(); };
+      const syncSeed = () => { seedInput.value = state.seed ?? 0; seedModeDD.value = state.seedMode; };
+      self._tjRepaint = () => { syncSeed(); imgBil.refresh(); updateCount?.(); renderPills(); renderMode(); updateKVBtn?.(); syncCompareBtn?.(); };
       // Initial render
       renderPills();
       renderMode();

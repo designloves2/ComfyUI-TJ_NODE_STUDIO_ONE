@@ -1,5 +1,6 @@
 // api_qwen2511.js — Backend communication for Qwen Image Edit 2511 ONE (TJ)
 import { api } from "../../../scripts/api.js";
+import { createRunner } from "../shared/comfy_run.js";
 import { API, SUBFOLDER } from "./core_qwen2511.js";
 
 export async function getModels() {
@@ -75,37 +76,7 @@ export async function setLastImage(nodeId, im, run) {
     body: JSON.stringify({ unique_id: String(nodeId), image: im, run }),
   }).catch(() => {});
 }
-export function queuePrompt(promptGraph, { onProgress } = {}) {
-  return new Promise(async (resolve, reject) => {
-    let promptId = null;
-    const onProg = ev => {
-      if (!onProgress) return;
-      try { const { value, max } = ev.detail || {}; if (max) onProgress(Math.round((value / max) * 100)); } catch {}
-    };
-    const onExec  = ev => { try { if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return; if (!ev.detail?.output?.images?.length) return; cleanup(); resolve(ev.detail); } catch(e) { cleanup(); reject(e); } };
-    const onErr   = ev => { if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return; cleanup(); reject(new Error(ev.detail?.exception_message || "generation failed")); };
-    const onCanc  = ev => { if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return; cleanup(); reject(new Error("cancelled")); };
-    function cleanup() {
-      api.removeEventListener("progress", onProg);
-      api.removeEventListener("executed", onExec);
-      api.removeEventListener("execution_error", onErr);
-      api.removeEventListener("execution_cancelled", onCanc);
-    }
-    api.addEventListener("progress", onProg);
-    api.addEventListener("executed", onExec);
-    api.addEventListener("execution_error", onErr);
-    api.addEventListener("execution_cancelled", onCanc);
-    try {
-      const resp = await api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: promptGraph, client_id: api.clientId }) });
-      const data = await resp.json();
-      if (data.error) { cleanup(); reject(new Error(data.error.message || "queue failed")); return; }
-      promptId = data.prompt_id;
-    } catch(e) { cleanup(); reject(e); }
-  });
-}
-export async function interrupt() {
-  try { await api.fetchApi("/interrupt", { method: "POST" }); } catch {}
-}
+export const { queuePrompt, interrupt } = createRunner();
 export async function loadMeta(filename, subfolder) {
   try {
     const r = await api.fetchApi(`${API}/meta?filename=${encodeURIComponent(filename)}&subfolder=${encodeURIComponent(subfolder || "")}`);

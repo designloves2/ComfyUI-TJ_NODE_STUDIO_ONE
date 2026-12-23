@@ -1877,9 +1877,12 @@ app.registerExtension({
       const ppGenBtn = button("▶ Generate", null, "primary");
       ppGenBtn.style.cssText += "width:100%;padding:11px;font-size:13px;";
       ppGenBtn.addEventListener("click", () => runPostprocess({ full: true }));
+      let ppStopRequested = false;
       const ppStopBtn = button("■ Stop", async () => {
-        await interrupt();
+        if (!ppRunning) return;
+        ppStopRequested = true;
         setStatus("Stopping…");
+        await interrupt();
       });
       ppStopBtn.style.flexShrink = "0";
       const ppPreviewWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "6px",
@@ -1897,7 +1900,7 @@ app.registerExtension({
         if (!state.ppSource) { showPopup("Pick a source clip first.", true); return; }
         const steps = ["ppDeblurOn", "ppDenoiseOn", "ppUpscaleOn", "ppSkinRetouchOn", "ppGrainOn", "ppInterpolateOn", "ppResizeOn"];
         if (!steps.some(k => state[k])) { showPopup("Enable at least one effect (A-F) first.", true); return; }
-        ppRunning = true;
+        ppRunning = true; ppStopRequested = false;
         const busyBtn = full ? ppGenBtn : ppPreviewBtn;
         ppGenBtn.disabled = true; ppPreviewBtn.disabled = true;
         busyBtn.textContent = "⏳ Running…"; busyBtn.style.opacity = "0.6";
@@ -1972,6 +1975,7 @@ app.registerExtension({
           }, ctx.availability || {});
 
           setStatus(`Postprocess: ${built.usedSteps.join(" + ")}…`);
+          if (ppStopRequested) throw new Error("cancelled");   // Stop while the run was being prepared
           const res = await queuePrompt(built.graph, {
             onProgress: (v, m) => setStatus(`Postprocess: ${built.usedSteps.join(" + ")} — ${Math.round((v / (m || 1)) * 100)}%`),
           });
@@ -2025,8 +2029,11 @@ app.registerExtension({
           showPopup(full ? "Postprocess finished — the new file is in the gallery."
             : "Preview ready — compare it, then hit ▶ Generate to produce and save the full clip.", false);
         } catch (e) {
-          setStatus(`Error: ${e?.message || e}`);
-          showPopup(e?.message || String(e), true);
+          if (/^(cancelled|Stopped\.)$/.test(e?.message)) setStatus("Cancelled.");
+          else {
+            setStatus(`Error: ${e?.message || e}`);
+            showPopup(e?.message || String(e), true);
+          }
         } finally {
           hideBusyBanner();
           ppRunning = false;
@@ -2472,34 +2479,10 @@ app.registerExtension({
 
       const genBtn = button("▶ Generate", null, "primary");
       genBtn.style.cssText += "width:100%;padding:11px;font-size:13px;";
-      // /interrupt is global — it kills whatever ComfyUI is CURRENTLY executing, with no
-      // idea which session queued it. If something else cut in line (see the queue-watch
-      // warning above), this node's own clip might not even be the thing running yet, and
-      // Stop would silently interrupt someone else's generation instead. Check before
-      // firing it, and only bother the user with a confirm when it actually looks like
-      // that's about to happen.
-      async function isOurClipCurrentlyRunning() {
-        try {
-          const r = await api.fetchApi("/queue");
-          const d = await r.json();
-          const running = d.queue_running || [];
-          if (!running.length) return true;   // nothing running — Stop is a no-op either way
-          const key = previewNodeKey(self.id);
-          return running.some(item => item[2] && Object.prototype.hasOwnProperty.call(item[2], key));
-        } catch { return true; }   // couldn't check — don't block the user over that
-      }
       const stopBtn = button("■ Stop", async () => {
-        if (!(await isOurClipCurrentlyRunning())) {
-          const proceed = window.confirm(
-            "What's currently running on the ComfyUI server doesn't look like this node's own clip "
-            + "— it looks like something else got queued ahead of it.\n\n"
-            + "Stop will interrupt whatever IS running right now, which may belong to a different "
-            + "generation. Continue anyway?");
-          if (!proceed) return;
-        }
         stopRequested = true;
+        if (running) setStatus("Stopping…");
         await interrupt();
-        setStatus("Stopping after the current clip…");
       });
       stopBtn.style.flexShrink = "0";
       // Offered for any run, any clip count: runGeneration() freezes the whole panel into
@@ -3095,6 +3078,7 @@ app.registerExtension({
               // recorded while it happens and saved with the clip.
               mem = watchMemory();
               try {
+                if (stopRequested) throw new Error("cancelled");   // Stop while the prompt was being prepared
                 res = await queuePrompt(built.graph, {
                   onQueued: (pid) => { if (state._relay) { state._relay.promptId = pid; persist(); } },
                   onProgress: onClipProgress,
@@ -3528,7 +3512,7 @@ app.registerExtension({
 
       // Every panel, repainted from `state` — used after a workflow restores settings.
       self._ltx25Repaint = () => {
-        seedInput.value = state.seed ?? 0;
+        seedInput.value = state.seed ?? 0; seedModeDD.value = state.seedMode || "randomize";
         renderPills();
         renderLeft();
         renderPrompts();

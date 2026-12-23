@@ -554,12 +554,11 @@ app.registerExtension({
 
       const genBtn=button("▶ Generate",null,"primary");
       genBtn.style.cssText+="width:100%;padding:11px;font-size:13px;";
-      const stopBtn=button("■ Stop",async()=>{
+      let stopReq = false;   // also covers a Stop while the prompt is still being written or translated
+      const stopBtn = button("■ Stop", async () => {
+        if (!genBtn.disabled) return;
+        stopReq = true; genBtn.textContent = "Stopping…";
         await interrupt();
-        // Force re-enable generate button regardless of async state
-        genBtn.disabled=false; genBtn.textContent="▶ Generate";
-        loadingOv.style.display="none";
-        if(!modeResults[state.mode]){placeholder.style.display="block";finalImg.style.display="none";}
       });
       stopBtn.style.flexShrink="0";
 
@@ -601,6 +600,7 @@ app.registerExtension({
       }
 
       genBtn.onclick=async()=>{
+        stopReq = false;
         const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         if(!modeHandle) return;
         // Model override 읽기
@@ -659,6 +659,7 @@ app.registerExtension({
           const useRh = await rh.use(graph);
           if (!useRh) await addLivePreview(graph, self.id);
           genBtn.textContent="Generating…";
+          if (stopReq) throw new Error("cancelled");
           const result=useRh ? await rh.run(graph) : await queuePrompt(applyGrain(graph, state),{onProgress:()=>{}});
           const imgs=result?.output?.images;
           if(!imgs?.length) throw new Error("No output images returned.");
@@ -667,7 +668,7 @@ app.registerExtension({
         }catch(e){
           if(e.message !== "cancelled")
             showPopup("Generation error: "+(e.message||String(e)));
-          loadingOv.style.display="none"; placeholder.style.display="block";
+          loadingOv.style.display="none"; if(!modeResults[state.mode]) placeholder.style.display="block";
         }finally{
           state.modelOverride=""; state.clipOverride=""; state.vaeOverride="";
           genBtn.disabled=false; genBtn.textContent="▶ Generate";
@@ -699,7 +700,8 @@ app.registerExtension({
       // Every panel, repainted from `state` — used after a workflow restores settings.
       // renderMode() rebuilds the left panel, but the seed and prompt fields live
       // outside it — a restore has to put those back by hand.
-      self._tjRepaint = () => { seedInput.value = state.seed ?? 0; renderPills(); renderMode(); renderSendTo?.(); };
+      const syncSeed = () => { seedInput.value = state.seed ?? 0; seedModeDD.value = state.seedMode; };
+      self._tjRepaint = () => { syncSeed(); renderPills(); renderMode(); renderSendTo?.(); };
       renderPills(); renderMode(); renderSendTo();
 
       // ── Overlays ─────────────────────────────────────────────────────────
@@ -718,7 +720,7 @@ app.registerExtension({
 
       galleryOv=createGalleryOverlay(state,ctx,(meta)=>{
         const skip=new Set(["inpaintMaskOverlay","inpaintMaskDataURL","modeResults"]);
-        Object.keys(meta).forEach(k=>{if(!skip.has(k)) state[k]=meta[k];});
+        Object.keys(meta).forEach(k=>{if(!skip.has(k)) state[k]=meta[k];}); syncSeed();
         persist(); renderPills(); renderMode(); renderToggle();
       }, onGallerySendTo);
 

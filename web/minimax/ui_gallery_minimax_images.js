@@ -342,7 +342,7 @@ export function createImageGalleryOverlay(state, ctx) {
           rtxQuality: rtxQualSel.value, srcW: v.meta?.w, srcH: v.meta?.h,
         } : null,
       }, ctx.availability || {});
-      const res = await queuePrompt(built.graph, {});
+      const res = await queuePrompt(built.graph, { side: true });
       const o = res.byNode[built.saveNode]?.images?.[0];
       if (!o) throw new Error("no output produced");
       const patched = { ...(v.meta || {}), created: Date.now() };

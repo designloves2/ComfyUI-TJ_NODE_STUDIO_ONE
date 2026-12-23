@@ -365,7 +365,12 @@ app.registerExtension({
 
       const genBtn  = button("▶ Generate",null,"primary");
       genBtn.style.cssText += "width:100%;padding:11px;font-size:13px;";
-      const stopBtn = button("■ Stop",async()=>{ running=false; await interrupt(); genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode])resetPreview(); });
+      let stopReq = false;   // also covers a Stop while the prompt is still being written or translated
+      const stopBtn = button("■ Stop", async () => {
+        if (!genBtn.disabled) return;
+        stopReq = true; genBtn.textContent = "Stopping…";
+        await interrupt();
+      });
       stopBtn.style.flexShrink="0";
       seedGenWrap.appendChild(row([genBtn,stopBtn]));
       const rh = createRhImage("anima", { previewBox, genBtn, stopBtn, popup: showPopup });
@@ -389,6 +394,7 @@ app.registerExtension({
       // ── Generate ───────────────────────────────────────────────────────────
       let running=false;
       genBtn.onclick = async()=>{
+        stopReq = false;
         const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         if(running||!modeHandle)return;
         running=true; genBtn.disabled=true; genBtn.textContent="⏳ Queuing…";
@@ -437,6 +443,7 @@ app.registerExtension({
         try{
           genBtn.textContent="⏳ Running…";
           genBtn.textContent = "Generating…";
+          if (stopReq) throw new Error("cancelled");
           const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im=result?.output?.images?.[0];
           if(im){ ctx.showResult(im, runMode); if(state.outputMode!=="preview") await saveMeta(im.filename,im.subfolder||"",{...runState,mode:runMode, ...(cameraMeta || {}) }); }
@@ -465,7 +472,7 @@ app.registerExtension({
 
       galleryOv = createGalleryOverlay(
         state, ctx,
-        meta => { Object.assign(state, meta); persist(); renderPills(); renderMode(); },
+        meta => { Object.assign(state, meta); syncSeed(); persist(); renderPills(); renderMode(); },
         (mode, field, filename) => {
           state[field] = filename;
           state.mode = mode; persist(); renderPills(); renderMode();
@@ -494,7 +501,8 @@ app.registerExtension({
       });
 
       self.addDOMWidget("animav1_ui","div",root,{serialize:false,computeSize:()=>[UI_W,UI_H]});
-      self._tjRepaint = () => { seedField.value = state.seed ?? 0; imgBil.refresh(); updateCount?.(); renderPills(); renderMode(); applyCompareBtnStyle?.(); };
+      const syncSeed = () => { seedField.value = state.seed ?? 0; seedModeSel.value = state.seedMode; };
+      self._tjRepaint = () => { syncSeed(); imgBil.refresh(); updateCount?.(); renderPills(); renderMode(); applyCompareBtnStyle?.(); };
       renderPills(); renderMode(); applyCompareBtnStyle();
     };
   },

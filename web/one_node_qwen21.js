@@ -462,7 +462,12 @@ app.registerExtension({
       seedGenWrap.appendChild(switchStrip(createGrainControl(state, ctx), cameraCtl, turboToggle));
       seedGenWrap.appendChild(panel([row([col([label("SEED"),seedInput]),col([label("MODE"),seedModeDD])])]));
       const genBtn = button("▶ Generate", null, "primary"); genBtn.style.cssText += "width:100%;padding:11px;font-size:13px;";
-      const stopBtn = button("■ Stop", async () => { running=false; await interrupt(); genBtn.disabled=false; genBtn.textContent="▶ Generate"; loadingOv.style.display="none"; if(!modeResults[state.mode]) resetPreview(); });
+      let stopReq = false;   // also covers a Stop while the prompt is still being written or translated
+      const stopBtn = button("■ Stop", async () => {
+        if (!genBtn.disabled) return;
+        stopReq = true; genBtn.textContent = "Stopping…";
+        await interrupt();
+      });
       seedGenWrap.appendChild(row([genBtn, stopBtn]));
       const rh = createRhImage("qwen21", { previewBox, genBtn, stopBtn, popup: showPopup });
 
@@ -672,10 +677,6 @@ app.registerExtension({
         renderExtraGrid();
         container.appendChild(panel([gridWrap]));
 
-        container.appendChild(panel([
-          label("Output Size Source"),
-          select([{value:"img1",label:"Match Image 1 size"},{value:"manual",label:"Manual"}], state.editSizeSource||"img1", v=>{state.editSizeSource=v;persist();}),
-        ]));
         container.appendChild(panel([row([col([label("STEPS"),numberField(state.steps,v=>{state.steps=v;persist();},1)]),col([label("CFG"),numberField(state.cfg,v=>{state.cfg=v;persist();},0.1)])])]));
         container.appendChild(panel([row([col([label("SAMPLER"),select(SAMPLER_OPTS(),state.sampler,v=>{state.sampler=v;persist();})]),col([label("SCHEDULER"),select(SCHED_OPTS(),state.scheduler,v=>{state.scheduler=v;persist();})])])]));
         container.appendChild(loraRow(state, ctx));
@@ -683,8 +684,8 @@ app.registerExtension({
         // The image is already uploaded to input/tj_folder_seq/ by the shared module and deleted after the run, so
         // Image 1 (and its annotation) is put back to what it was afterwards.
         mountFolderSequence(container, state, { persist, isBusy: () => running, runOne: async (image, { baseName, width, height, target }) => {
-          const keep = { img: state.editImage1, annot: state.editAnnotImage, strokes: state.editAnnotStrokes, size: state.editSizeSource };
-          state.editImage1 = image; state.editAnnotImage = null; state.editAnnotStrokes = []; state.editSizeSource = "img1";
+          const keep = { img: state.editImage1, annot: state.editAnnotImage, strokes: state.editAnnotStrokes };
+          state.editImage1 = image; state.editAnnotImage = null; state.editAnnotStrokes = [];
           state._seqName = baseName.replace(/[\\/:*?"<>|]/g, "_");
           state._seqSize = { w: target.w, h: target.h, origW: width, origH: height };
           card1._refresh(image);
@@ -692,7 +693,7 @@ app.registerExtension({
           try { await generate(); }
           finally {
             seqRun = false; delete state._seqName; delete state._seqSize;
-            state.editImage1 = keep.img; state.editAnnotImage = keep.annot; state.editAnnotStrokes = keep.strokes; state.editSizeSource = keep.size;
+            state.editImage1 = keep.img; state.editAnnotImage = keep.annot; state.editAnnotStrokes = keep.strokes;
             persist(); card1._refresh(keep.annot || keep.img);
           }
           if (seqErr) throw new Error(seqErr);
@@ -1080,6 +1081,7 @@ app.registerExtension({
       const report = (m) => { if (seqRun) seqErr = m; else alert(m); };
       const generate = async () => {
         if (running || !modeHandle) return;
+        stopReq = false;
         const runMode = state.mode;   // results belong to this tab, even if another is open when they arrive
         running = true; genBtn.disabled = true; genBtn.textContent = "⏳ Queuing…";
         previewBox.appendChild(loadingOv); loadingOv.style.display = "flex";
@@ -1133,6 +1135,7 @@ app.registerExtension({
         try {
           genBtn.textContent = "⏳ Running…";
           genBtn.textContent = "Generating…";
+          if (stopReq) throw new Error("cancelled");
           const result = useRh ? await rh.run(prompt) : await queuePrompt(applyGrain(prompt, state));
           const im = result?.output?.images?.[0];
           if (im) { showResult(im, runMode); if (state.outputMode !== "preview") await saveMeta(im.filename, im.subfolder||"", {...runState, mode: runMode, ...(cameraMeta || {}) }); }
@@ -1207,7 +1210,7 @@ app.registerExtension({
       // ── Gallery overlay (full 2511-parity: pagination, lightbox, favorite/delete) ──
       galleryOv = createGalleryOverlay(
         state, ctx,
-        meta => { Object.assign(state, meta); persist(); renderPills(); renderMode(); },
+        meta => { Object.assign(state, meta); syncSeed(); persist(); renderPills(); renderMode(); },
         (mode, field, subMode, filename) => {
           state[field] = filename;
           if (mode === state.mode) {
@@ -1243,7 +1246,8 @@ app.registerExtension({
       });
 
       self.addDOMWidget("q21v1_ui","div",root,{serialize:false,computeSize:()=>[UI_W, UI_H]});
-      self._tjRepaint = () => { seedInput.value = state.seed ?? 0; imgBil.refresh(); updateCount?.(); renderPills(); renderMode(); };
+      const syncSeed = () => { seedInput.value = state.seed ?? 0; seedModeDD.value = state.seedMode; };
+      self._tjRepaint = () => { syncSeed(); imgBil.refresh(); updateCount?.(); renderPills(); renderMode(); };
       renderPills(); renderMode();
 
       // Populate model lists once

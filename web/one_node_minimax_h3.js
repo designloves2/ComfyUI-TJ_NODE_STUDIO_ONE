@@ -4073,11 +4073,12 @@ app.registerExtension({
       ppGenBtn.style.cssText += "width:100%;padding:11px;font-size:13px;";
       ppGenBtn.addEventListener("click", () => runPostprocess({ full: true }));
       const ppStopBtn = button("■ Stop", async () => {
+        if (!ppRunning) return;
         ppStopRequested = true;
+        setStatus("Stopping…");
         const onCloud = rhBusy();
         await rhCancel();
         if (!onCloud) await interrupt();
-        setStatus("Stopping…");
       });
       ppStopBtn.style.flexShrink = "0";
       const ppPreviewWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "6px",
@@ -4334,6 +4335,7 @@ app.registerExtension({
             inFlightId = null;
           }
           if (!r) {
+            if (ppStopRequested) throw new Error("cancelled");
             r = await queuePrompt(built.graph, {
               onProgress: prog, samplerNode: sampler,
               onQueued: (pid) => { R.curPromptId = pid; if (state._ppRelay) { state._ppRelay.curPromptId = pid; persist(); } },
@@ -4561,6 +4563,7 @@ app.registerExtension({
             await ppFinish(await rhRun(built.graph, { onStatus: (t) => setStatus(`Postprocess · ${t}`) }), info);
             return;
           }
+          if (ppStopRequested) throw new Error("cancelled");   // Stop while the run was being prepared
           prog = ppProgress(info);
           prog.start();
           const res = await queuePrompt(built.graph, {
@@ -4570,8 +4573,11 @@ app.registerExtension({
           });
           await ppFinish(res, info);
         } catch (e) {
-          setStatus(`Error: ${e?.message || e}`);
-          showPopup(e?.message || String(e), true);
+          if (/^(cancelled|Stopped\.)$/.test(e?.message)) setStatus("Cancelled.");
+          else {
+            setStatus(`Error: ${e?.message || e}`);
+            showPopup(e?.message || String(e), true);
+          }
         } finally {
           prog?.stop();
           if (state._ppRelay) { state._ppRelay = null; persist(); }
@@ -4621,8 +4627,11 @@ app.registerExtension({
             : await waitForHistory(R.promptId, { onProgress: prog.onProgress });
           await ppFinish(res, R);
         } catch (e) {
-          setStatus(`Error: ${e?.message || e}`);
-          showPopup(e?.message || String(e), true);
+          if (/^(cancelled|Stopped\.)$/.test(e?.message)) setStatus("Cancelled.");
+          else {
+            setStatus(`Error: ${e?.message || e}`);
+            showPopup(e?.message || String(e), true);
+          }
         } finally {
           prog.stop();
           state._ppRelay = null; persist();
@@ -5033,7 +5042,8 @@ app.registerExtension({
         const genLabel = genBtn.textContent, previewLabel = imgPreviewBtn.textContent;
         busyBtn.textContent = "⏳ Running…";
         // Next Gen: a full (non-preview) run can have the next panel snapshots queued behind it.
-        if (final) { stopRequested = false; nextGenBtn.style.display = ""; }
+        stopRequested = false;
+        if (final) nextGenBtn.style.display = "";
         setStatus("Image Generator running…");
         showBusyBanner(final ? "이미지를 생성하는 중입니다. 잠시 기다려주세요."
           : "미리보기 처리중입니다. 잠시 기다려주세요.");
@@ -5078,6 +5088,7 @@ app.registerExtension({
           });
           applyGrain(built.graph, state);   // optional film grain in front of the save / preview node
           const run = JSON.parse(JSON.stringify(state));   // saved with the picture: the panel may change while it renders
+          if (stopRequested) throw new Error("cancelled");
           let res;
           if ((await rhConfig()).enabled && await onRh(built.graph)) {
             // an unsaved preview has no file to download, so it is saved to its own folder
@@ -5121,8 +5132,11 @@ app.registerExtension({
           setStatus(`✓ Image Generator done${final ? "" : " (preview)"}.`);
           showPopup(final ? "Image finished — saved to output." : "Preview ready.", false);
         } catch (e) {
-          setStatus(`Error: ${e?.message || e}`);
-          showPopup(e?.message || String(e), true);
+          if (/^(cancelled|Stopped\.)$/.test(e?.message)) setStatus("Cancelled.");
+          else {
+            setStatus(`Error: ${e?.message || e}`);
+            showPopup(e?.message || String(e), true);
+          }
         } finally {
           // Next Gen (Image Generator): entry #1 takes over the panel and runs when this one finished cleanly;
           // Stop drops the whole queue (same rules as the video run).
@@ -5149,7 +5163,7 @@ app.registerExtension({
         running = true;
         genBtn.disabled = true;
         const genLabel = genBtn.textContent;
-        genBtn.textContent = "⏳ Rendering…";
+        genBtn.textContent = "⏳ Rendering…"; stopRequested = false;
         setStatus(`Character Sheet — rendering ${CHARSHEET_FRAMES} frames…`);
         try {
           if (!ctx.availability || !Object.keys(ctx.availability).length) {
@@ -5174,6 +5188,7 @@ app.registerExtension({
             width: finalRes.width, height: finalRes.height, seed,
             filenamePrefix: `${state.sheetVideoSaveSubfolder || state.imgSaveSubfolder || state.saveSubfolder || SUBFOLDER}/${subjectStem}_${Date.now()}`,
           });
+          if (stopRequested) throw new Error("cancelled");
           const res = await queuePrompt(built.graph, {
             onProgress: (v, m) => setStatus(`Character Sheet — ${Math.round((v / (m || 1)) * 100)}%`),
           });
@@ -5195,8 +5210,11 @@ app.registerExtension({
           showPopup("Character Sheet finished — pick 🖼 View & Edit Sheet to swap any shot.", false);
           renderLeft();
         } catch (e) {
-          setStatus(`Error: ${e?.message || e}`);
-          showPopup(e?.message || String(e), true);
+          if (/^(cancelled|Stopped\.)$/.test(e?.message)) setStatus("Cancelled.");
+          else {
+            setStatus(`Error: ${e?.message || e}`);
+            showPopup(e?.message || String(e), true);
+          }
         } finally {
           running = false;
           genBtn.disabled = false; genBtn.textContent = genLabel || "▶ Generate";
@@ -6619,36 +6637,12 @@ app.registerExtension({
 
       const genBtn = button("▶ Generate", null, "primary");
       genBtn.style.cssText += "width:100%;padding:11px;font-size:13px;";
-      // /interrupt is global — it kills whatever ComfyUI is CURRENTLY executing, with no
-      // idea which session queued it. If something else cut in line (see the queue-watch
-      // warning above), this node's own clip might not even be the thing running yet, and
-      // Stop would silently interrupt someone else's generation instead. Check before
-      // firing it, and only bother the user with a confirm when it actually looks like
-      // that's about to happen.
-      async function isOurClipCurrentlyRunning() {
-        try {
-          const r = await api.fetchApi("/queue");
-          const d = await r.json();
-          const running = d.queue_running || [];
-          if (!running.length) return true;   // nothing running — Stop is a no-op either way
-          const key = previewNodeKey(self.id);
-          return running.some(item => item[2] && Object.prototype.hasOwnProperty.call(item[2], key));
-        } catch { return true; }   // couldn't check — don't block the user over that
-      }
       const stopBtn = button("■ Stop", async () => {
-        if (rhBusy()) { stopRequested = true; await rhCancel(); setStatus("Stopping…"); return; }
-        if (!(await isOurClipCurrentlyRunning())) {
-          const proceed = window.confirm(
-            "What's currently running on the ComfyUI server doesn't look like this node's own clip "
-            + "— it looks like something else got queued ahead of it.\n\n"
-            + "Stop will interrupt whatever IS running right now, which may belong to a different "
-            + "generation. Continue anyway?");
-          if (!proceed) return;
-        }
+        if (rhBusy()) { stopRequested = true; setStatus("Stopping…"); await rhCancel(); return; }
         stopRequested = true;
+        if (running) setStatus("Stopping…");
         await rhCancel();
         await interrupt();
-        setStatus("Stopping after the current clip…");
       });
       stopBtn.style.flexShrink = "0";
       // Offered for any run, any clip count: runGeneration() freezes the whole panel into
@@ -7281,6 +7275,7 @@ app.registerExtension({
                 inFlightId = null;
               }
               if (!r) {
+                if (stopRequested) throw new Error("cancelled");
                 r = await queuePrompt(built.graph, {
                   onProgress: prog, samplerNode: "LX:sampler",
                   onQueued: (pid) => {
@@ -7442,7 +7437,9 @@ app.registerExtension({
               });
               lastMeta = built.meta;
               let r;
-              if ((await rhConfig()).enabled && await onRh(built.graph)) {
+              const cloud = (await rhConfig()).enabled && await onRh(built.graph);
+              if (stopRequested) throw new Error("cancelled");
+              if (cloud) {
                 rhReset();
                 r = await rhRun(built.graph, { onStatus: (t) => setStatus(`Face Refine${passLabel} · ${t}`) });
               } else r = await queuePrompt(built.graph, { onProgress: prog, samplerNode: "MM:sampler" });
@@ -7850,6 +7847,7 @@ app.registerExtension({
               // recorded while it happens and saved with the clip.
               mem = watchMemory();
               try {
+                if (stopRequested) throw new Error("cancelled");   // Stop while the prompt was being prepared
                 if (rhJobs) res = await rhJobs[pos].catch(async (e) => { await rhCancel(); throw e; });
                 else if (rhOn && await onRh(built.graph)) {
                   rhReset();
@@ -8089,7 +8087,7 @@ app.registerExtension({
           cleanFinish = true;
         } catch (e) {
           delete state._relay; persist();
-          if (e.message === "cancelled") { setStatus("Cancelled."); }
+          if (/^(cancelled|Stopped\.)$/.test(e.message)) { setStatus("Cancelled."); }
           else {
             const why = explainGenerationError(e.message);
             setStatus(why ? `Error: ${why}` : `Error: ${e.message}`);
@@ -8471,7 +8469,7 @@ app.registerExtension({
 
       // Every panel, repainted from `state` — used after a workflow restores settings.
       self._mmh3Repaint = () => {
-        seedInput.value = state.seed ?? 0;
+        seedInput.value = state.seed ?? 0; seedModeDD.value = state.seedMode || "randomize";
         renderPills();
         renderLeft();
         renderPrompts();

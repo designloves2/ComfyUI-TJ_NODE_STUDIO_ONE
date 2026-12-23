@@ -1,5 +1,6 @@
 // api_moss.js — Backend communication for Ideogram 4.6 ONE STUDIO (TJ)
 import { api } from "../../../scripts/api.js";
+import { createRunner } from "../shared/comfy_run.js";
 import { API, SUBFOLDER } from "./core_ideogram46.js";
 
 export async function getModels() {
@@ -111,60 +112,7 @@ export async function setLastImage(nodeId, im, run) {
 }
 
 // Only the save/preview node's result counts: R2I also has CreateBoundingBoxes, an output node with its own preview image.
-export function queuePrompt(promptGraph, { onProgress, outputNode = "IG:save" } = {}) {
-  return new Promise(async (resolve, reject) => {
-    let promptId = null;
-
-    const onProgressEvt = (ev) => {
-      if (!onProgress) return;
-      try {
-        const { value, max } = ev.detail || {};
-        if (max) onProgress(Math.round((value / max) * 100));
-      } catch {}
-    };
-    const onExecuted = (ev) => {
-      try {
-        if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return;
-        if (!ev.detail?.output?.images?.length) return;
-        if (ev.detail.node != null && String(ev.detail.node) !== outputNode) return;
-        cleanup(); resolve(ev.detail);
-      } catch(e) { cleanup(); reject(e); }
-    };
-    const onExecError = (ev) => {
-      if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return;
-      cleanup(); reject(new Error(ev.detail?.exception_message || "generation failed"));
-    };
-    const onCancelled = (ev) => {
-      if (ev.detail?.prompt_id && ev.detail.prompt_id !== promptId) return;
-      cleanup(); reject(new Error("cancelled"));
-    };
-    function cleanup() {
-      api.removeEventListener("progress",           onProgressEvt);
-      api.removeEventListener("executed",           onExecuted);
-      api.removeEventListener("execution_error",    onExecError);
-      api.removeEventListener("execution_cancelled",onCancelled);
-    }
-    api.addEventListener("progress",           onProgressEvt);
-    api.addEventListener("executed",           onExecuted);
-    api.addEventListener("execution_error",    onExecError);
-    api.addEventListener("execution_cancelled",onCancelled);
-
-    try {
-      const resp = await api.fetchApi("/prompt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: promptGraph, client_id: api.clientId }),
-      });
-      const data = await resp.json();
-      if (data.error) { cleanup(); reject(new Error(data.error.message || "queue failed")); return; }
-      promptId = data.prompt_id;
-    } catch(e) { cleanup(); reject(e); }
-  });
-}
-
-export async function interrupt() {
-  try { await api.fetchApi("/interrupt", { method: "POST" }); } catch {}
-}
+export const { queuePrompt, interrupt } = createRunner({ outputNode: "IG:save" });
 
 export async function loadMeta(filename, subfolder) {
   try {
@@ -185,17 +133,7 @@ export async function saveMeta(filename, subfolder, stateObj) {
 
 // Runs an enhance graph (one PreviewAny output) and returns its text.
 export async function queueText(promptGraph) {
-  const r = await api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: promptGraph, client_id: api.clientId }) });
-  const d = await r.json();
-  if (!r.ok || d.error) throw new Error(d.error?.message || d.error || "queue failed");
-  for (;;) {
-    await new Promise(res => setTimeout(res, 1000));
-    const h = (await (await api.fetchApi(`/history/${d.prompt_id}`)).json())[d.prompt_id];
-    if (!h) continue;
-    const text = h.outputs?.["IG:text"]?.text?.[0];
-    if (text) return text;
-    const messages = h.status?.messages || [];
-    if (messages.some(m => m[0] === "execution_interrupted")) throw new Error("cancelled");
-    throw new Error(messages.find(m => m[0] === "execution_error")?.[1]?.exception_message || "Magic Prompt returned no text");
-  }
+  const text = (await queuePrompt(promptGraph, { outputNode: "IG:text", outputKey: "text" })).output.text?.[0];
+  if (!text) throw new Error("Magic Prompt returned no text");
+  return text;
 }

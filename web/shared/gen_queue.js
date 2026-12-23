@@ -64,16 +64,9 @@ export async function waitIdle() {
   }
 }
 
-/** A restarted server forgets the running prompt and the node waits for it forever: end that wait. */
+/** A restarted server forgets the running prompt; the run that waited for it says so (comfy_run.js) just before it ends. */
 export function watchRestart(isRunning, onLost) {
-  api.addEventListener("reconnected", async () => {
-    if (!isRunning()) return;
-    await waitIdle();
-    await sleep(5000);
-    if (!isRunning()) return;
-    onLost();
-    api.dispatchEvent(new CustomEvent("execution_cancelled", { detail: {} }));
-  });
+  api.addEventListener("tj-run-lost", () => { if (isRunning()) onLost(); });
 }
 
 /** The same hover lift as the Generate button. */

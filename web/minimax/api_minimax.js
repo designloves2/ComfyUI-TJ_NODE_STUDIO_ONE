@@ -1,5 +1,6 @@
 // api_minimax.js — Backend communication for MiniMax H3 ONE STUDIO (TJ)
 import { api } from "../../../scripts/api.js";
+import { createTracker, promptGone, historyError, lostError } from "../shared/comfy_run.js";
 import { API, SUBFOLDER } from "./core_minimax.js";
 import { nativeGenNode, loadNativeLLMOpts } from "../shared/native_llm_opts.js";
 
@@ -496,20 +497,21 @@ export async function freeMemory({ unloadModels = true, emptyCache = true } = {}
   } catch {}
 }
 
-export async function interrupt() {
-  try { await api.fetchApi("/interrupt", { method: "POST" }); } catch {}
-}
+// Stop reaches this node's own renders only. Jobs started from the gallery pass { side: true } and are left alone.
+const tracker = createTracker();
+export const interrupt = () => tracker.interrupt();
 
 /**
  * Submit one graph and resolve with its outputs.
  * Resolves with { images, videos, byNode } where `byNode` is the raw executed payload
  * keyed by node id — the relay loop needs specific nodes (clip video, last frame).
  */
-export function queuePrompt(promptGraph, { onProgress, onNode, onQueued, samplerNode } = {}) {
+export function queuePrompt(promptGraph, { onProgress, onNode, onQueued, samplerNode, side = false } = {}) {
   return new Promise(async (resolve, reject) => {
     let promptId = null, settled = false;
     const outputs = {};
-    const finish = (fn, arg) => { if (settled) return; settled = true; cleanup(); fn(arg); };
+    const finish = (fn, arg) => { if (settled) return; settled = true; run?.end(); cleanup(); fn(arg); };
+    const run = side ? null : tracker.start(() => finish(reject, new Error("cancelled")));
 
     // ComfyUI's `progress` payload is {value, max, node, prompt_id}. Every node with a
     // progress bar — the per-step preview override, the video VAE decode (~one tick per
@@ -557,17 +559,20 @@ export function queuePrompt(promptGraph, { onProgress, onNode, onQueued, sampler
     // websocket can drop mid-run, so execution_success never arrives even though the
     // prompt finished. Poll /history for the same prompt and settle from there.
     async function pollHistory() {
+      let misses = 0;
       while (!settled) {
         await new Promise(r => setTimeout(r, 5000));
         if (settled || !promptId) continue;
         try {
           const r = await api.fetchApi(`/history/${promptId}`);
           const entry = (await r.json())[promptId];
-          if (!entry || !entry.status) continue;
+          if (!entry) {
+            if (++misses % 2 === 0 && await promptGone(promptId)) finish(reject, run?.stopped ? new Error("cancelled") : lostError());
+            continue;
+          }
+          if (!entry.status) continue;
           if (entry.status.status_str === "error") {
-            const msg = (entry.status.messages || [])
-              .map(m => Array.isArray(m) ? m.join(" ") : String(m)).join("; ");
-            finish(reject, new Error(msg || "generation failed"));
+            finish(reject, historyError(entry));
           } else if (entry.status.completed) {
             finish(resolve, { byNode: await fixAudioSuffixes(entry.outputs || outputs) });
           }
@@ -604,13 +609,13 @@ export function queuePrompt(promptGraph, { onProgress, onNode, onQueued, sampler
       });
       const data = await resp.json();
       if (data.error) {
-        cleanup();
         const detail = Object.keys(data.node_errors || {}).length ? ` (${Object.keys(data.node_errors).join(", ")})` : "";
-        reject(new Error((data.error.message || "queue failed") + detail));
+        finish(reject, new Error((data.error.message || "queue failed") + detail));
         return;
       }
       promptId = data.prompt_id;
       try { onQueued?.(promptId); } catch {}
+      await run?.queued(promptId);
       pollHistory();
     } catch (e) { finish(reject, e); }
   });
@@ -624,7 +629,7 @@ export function queuePrompt(promptGraph, { onProgress, onNode, onQueued, sampler
  * `{ byNode }` shape queuePrompt() resolves with, so callers don't need to care which one
  * actually ran.
  */
-export async function waitForHistory(promptId, { onProgress, pollMs = 1500, samplerNode } = {}) {
+export async function waitForHistory(promptId, { onProgress, pollMs = 1500, samplerNode, side = false } = {}) {
   const samplerNodes = Array.isArray(samplerNode) ? samplerNode : (samplerNode ? [samplerNode] : null);
   const onProgressEvt = (ev) => {
     if (!onProgress) return;
@@ -637,22 +642,24 @@ export async function waitForHistory(promptId, { onProgress, pollMs = 1500, samp
     } catch {}
   };
   api.addEventListener("progress", onProgressEvt);
+  const run = side ? null : tracker.start();
+  let misses = 0;
   try {
+    await run?.queued(promptId);
     while (true) {
-      const r = await api.fetchApi(`/history/${promptId}`);
-      const d = await r.json();
-      const entry = d[promptId];
+      let entry = null;
+      try { entry = (await (await api.fetchApi(`/history/${promptId}`)).json())[promptId]; } catch { /* no answer: ask again */ }
+      if (!entry && ++misses % 5 === 0 && await promptGone(promptId)) throw run?.stopped ? new Error("cancelled") : lostError();
       if (entry && entry.status) {
         if (entry.status.status_str === "error") {
-          const msg = (entry.status.messages || [])
-            .map(m => Array.isArray(m) ? m.join(" ") : String(m)).join("; ");
-          throw new Error(msg || "generation failed");
+          throw historyError(entry);
         }
         if (entry.status.completed) return { byNode: await fixAudioSuffixes(entry.outputs || {}) };
       }
       await new Promise(res => setTimeout(res, pollMs));
     }
   } finally {
+    run?.end();
     api.removeEventListener("progress", onProgressEvt);
   }
 }

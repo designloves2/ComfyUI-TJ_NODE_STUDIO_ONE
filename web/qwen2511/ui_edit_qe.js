@@ -48,15 +48,6 @@ export function mountEditLeft(leftEl, state, ctx) {
   renderExtraImages();
 
   wrap.appendChild(panel([
-    label("Output Size Source"),
-    select(
-      [{ value: "img1", label: "Match Image 1 size" }, { value: "manual", label: "Manual" }],
-      state.editSizeSource || "img1",
-      v => { state.editSizeSource = v; ctx.persist(); }
-    ),
-  ]));
-
-  wrap.appendChild(panel([
     row([
       col([label("Steps"), numberField(state.steps ?? 20, v => { state.steps = v; ctx.persist(); }, 1)]),
       col([label("CFG"),   numberField(state.cfg   ?? 4,  v => { state.cfg   = v; ctx.persist(); }, 0.1)]),

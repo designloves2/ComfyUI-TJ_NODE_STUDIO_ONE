@@ -975,7 +975,7 @@ export function createGalleryOverlay(state, ctx) {
     try {
       const res = entry.status?.completed
         ? { byNode: entry.outputs || {} }
-        : await waitForHistory(job.promptId, { onProgress: (v, m) => {
+        : await waitForHistory(job.promptId, { side: true, onProgress: (v, m) => {
             upProg.chunkStep(0, 1, v, m);
             const pct = m ? (v / m) * 100 : 0;
             ctx.reportGalleryJob?.(job.label, pct, `${Math.round(pct)}% · ${v}/${m}`);
@@ -1007,7 +1007,7 @@ export function createGalleryOverlay(state, ctx) {
   // gallery post-process follows the node's backend switch (local GPU or RunningHub)
   async function runPostGraph(graph, prog, opts) {
     if (rhPost?.cancelled) throw new Error("cancelled");   // Stop also ends the remaining chunks
-    if (!(await rhConfig()).enabled || await rhLocalReason(graph)) return queuePrompt(graph, opts);
+    if (!(await rhConfig()).enabled || await rhLocalReason(graph)) return queuePrompt(graph, { ...opts, side: true });
     rhPost = rhPost || { cancelled: false };
     postProgOkBtn.before(rhStopBtn);
     rhStopBtn.style.display = "inline-block";

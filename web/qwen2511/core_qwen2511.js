@@ -132,7 +132,6 @@ export function defaultState(saved) {
     editImage1:     saved.editImage1     || null,
     editImage2:     saved.editImage2     || null,
     editRefImages:  Array.isArray(saved.editRefImages) ? saved.editRefImages : [],
-    editSizeSource: saved.editSizeSource || "img1",
 
     // Inpaint / Outpaint
     paintSubMode:     saved.paintSubMode     || "inpaint",

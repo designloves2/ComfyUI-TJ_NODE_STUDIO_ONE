@@ -5,6 +5,7 @@ import { app } from "../../scripts/app.js";
 import { nativeGenNode, mountNativeLLMOptions } from "./shared/native_llm_opts.js";
 import { thinkingRow } from "./shared/thinking_setting.js";
 import { api } from "../../scripts/api.js";
+import { stopPrompt, waitPrompt } from "./shared/comfy_run.js";
 import {
   C, BRAND, LEFT_W, PLAYER_H, PAD, API, SUBFOLDER,
   el, clear, loadState, saveState, defaultState, randomSeed,
@@ -867,20 +868,12 @@ app.registerExtension({
         const res = await submitPrompt(graph, `MusicMaker · LLM (${role})`);
         if (res.error || (res.node_errors && Object.keys(res.node_errors).length)) throw new Error(res.error?.message || JSON.stringify(res.node_errors));
         const pid = res.prompt_id;
-        for (let i = 0; i < 90; i++) {
-          await new Promise(r => setTimeout(r, 1500));
-          const h = await api.fetchApi(`/history/${pid}`).then(r => r.json()).catch(() => ({}));
-          const e = h[pid]; if (!e) continue;
-          if (e.status?.status_str === "error") throw new Error("TextGenerate execution error — check Console");
-          if (e.status?.completed) {
-            for (const nid of Object.keys(e.outputs || {})) {
-              const t = e.outputs[nid].text;
-              if (Array.isArray(t) && t.length) return String(t[0]);
-            }
-            throw new Error("TextGenerate produced no text");
-          }
+        const e = await waitPrompt(pid, { cancelled: () => stoppedPids.has(pid), pollMs: 1500 });
+        for (const nid of Object.keys(e.outputs || {})) {
+          const t = e.outputs[nid].text;
+          if (Array.isArray(t) && t.length) return String(t[0]);
         }
-        throw new Error("TextGenerate timed out");
+        throw new Error("TextGenerate produced no text");
       }
 
       function stripThinking(text) {
@@ -1459,11 +1452,21 @@ app.registerExtension({
         composeFixed.appendChild(agentBtn);
       }
 
+      // Stop ends only our own prompt: the song, or the lyrics / cover step before it
+      let lastPid = null;
+      const stoppedPids = new Set();
+      function stopJobPrompt(job) {
+        const pid = job?.pid || lastPid;
+        if (pid) { stoppedPids.add(pid); stopPrompt(pid); }
+      }
+
       // Submit to the ComfyUI queue with a label so it shows in the queue sidebar / server log.
       async function submitPrompt(graph, label) {
         const body = { prompt: graph, client_id: api.clientId,
           extra_data: { extra_pnginfo: { workflow: { nodes: [], links: [], extra: { tj_music: label } } } } };
-        return api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
+        const res = await api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
+        if (res.prompt_id) lastPid = res.prompt_id;
+        return res;
       }
 
       // Pull a usable song title out of an LLM reply (handles thinking-model preambles,
@@ -1516,7 +1519,7 @@ app.registerExtension({
           // in processJob sees the job leave genQueue and bails, then the worker
           // moves on to whatever is next.
           j.cancelled = true;
-          api.fetchApi("/interrupt", { method: "POST" }).catch(() => {});
+          stopJobPrompt(j);
         }
         genQueue = genQueue.filter(x => x.id !== id);
         const n = genQueue.filter(x => !x.done && !x.err).length;
@@ -1527,7 +1530,8 @@ app.registerExtension({
       let queueStopped = false;
       function stopQueue() {
         queueStopped = true;
-        api.fetchApi("/interrupt", { method: "POST" }).catch(() => {});
+        const now = genQueue.find(j => j.started && !j.done && !j.err);
+        if (now) stopJobPrompt(now);
         genQueue = [];
         statusEl.textContent = "Stopped";
         renderPlaylist();
@@ -1564,11 +1568,13 @@ app.registerExtension({
 
       async function processJob(job) {
         const st = job.snap;
+        const gone = () => !genQueue.includes(job);   // cancelled via Stop: nothing more is sent
         // 1) resolve caption + lyrics from this job's own snapshot
         if (!st.caption && st.captionBrief) {
           job.stage = "Writing prompt…"; paintJob(job);
           const role = st.engine === "acestep" ? "caption_acestep" : st.engine === "yue2" ? "caption_yue2" : "caption_minimax";
           const c = await llmOnce(role, st.captionBrief, { lyrics: st.lyrics, ...vocalHintsOf(st) });
+          if (gone()) return;
           if (c) st.caption = c;
         }
         if (!st.caption) throw new Error("Caption failed — check LLM settings");
@@ -1587,6 +1593,7 @@ app.registerExtension({
           }
         }
 
+        if (gone()) return;
         const seed = st.seedMode === "fixed" ? st.seed : randomSeed();
         const { graph, meta, seedUsed } = buildMusicGraph({ ...st, seed }, {});
         job.title = meta.title || job.title;
@@ -1596,10 +1603,11 @@ app.registerExtension({
         if (st.coverCustom) {
           meta.coverImage = st.coverCustom; job.cover = st.coverCustom;   // the user's own cover — no generation
         } else if (st.makeCover) {
-          const cfn = await coverImage(meta, { brief: st.coverBrief || "" }).catch(() => null);
+          const cfn = await coverImage(meta, { brief: st.coverBrief || "", gone }).catch(() => null);
           if (cfn) { meta.coverImage = cfn; job.cover = cfn; }
         }
 
+        if (gone()) return;
         // 3) submit the music graph
         job.stage = "Queued…"; job.pct = 0; paintJob(job);
         const finish = async (outputs) => {
@@ -1645,6 +1653,7 @@ app.registerExtension({
         }
         const pid = res.prompt_id;
         job.pid = pid;
+        if (gone()) { stopJobPrompt(job); return; }   // cancelled while it was being sent
         console.info(`[MusicMaker] queued music prompt ${pid} — "${job.title}"`);
 
         const setStage = (nid) => {
@@ -1668,18 +1677,9 @@ app.registerExtension({
         api.addEventListener("progress", onProg);
         api.addEventListener("executing", onExec);
         try {
-          let outputs = null;
-          for (let i = 0; i < 1200 && !outputs; i++) {
-            await new Promise(r => setTimeout(r, 2500));
-            if (!genQueue.includes(job)) return;   // cancelled via Stop
-            const h = await api.fetchApi(`/history/${pid}`).then(r => r.json()).catch(() => ({}));
-            const e = h[pid];
-            if (!e) continue;
-            const s = e.status || {};
-            if (s.status_str === "error" || (s.messages || []).some(m => m[0] === "execution_error")) throw new Error("Execution error — check Console");
-            if (s.completed || s.status_str === "success") outputs = e.outputs;
-          }
-          if (!outputs) throw new Error("Timed out");
+          let outputs;
+          try { outputs = (await waitPrompt(pid, { cancelled: gone, pollMs: 2500 })).outputs || {}; }
+          catch (e) { if (e.message === "cancelled" && gone()) return; throw e; }
           await finish(outputs);
         } finally {
           api.removeEventListener("progress", onProg);
@@ -1964,23 +1964,18 @@ app.registerExtension({
         const g = kb.buildT2IGraph ? kb.buildT2IGraph(kstate) : (kb.default ? kb.default(kstate) : null);
         if (!g) return null;
         if (rhMusic.isOn()) {
-          const { byNode } = await rhRunNamed(g.graph || g, composeFixed.parentElement, { job: { cancelled: false } });
+          const { byNode } = await rhRunNamed(g.graph || g, composeFixed.parentElement, { job: { get cancelled() { return !!opts?.gone?.(); } } });
           return Object.values(byNode).flatMap(o => o.images || [])[0]?.filename || null;
         }
+        if (opts?.gone?.()) return null;
         const r = await submitPrompt(g.graph || g, "MusicMaker · cover art");
+        if (!r.prompt_id) throw new Error(r.error?.message || "cover art could not be queued");
         const pid = r.prompt_id;
         console.info(`[MusicMaker] queued cover prompt ${pid}`);
-        for (let i = 0; i < 150; i++) {
-          await new Promise(res => setTimeout(res, 2000));
-          const h = await api.fetchApi(`/history/${pid}`).then(r => r.json()).catch(() => ({}));
-          const e = h[pid];
-          if (e && (e.status?.completed || e.status?.status_str === "success")) {
-            for (const nid of Object.keys(e.outputs || {})) {
-              const im = e.outputs[nid].images;
-              if (Array.isArray(im) && im.length) return im[0].filename;
-            }
-            return null;
-          }
+        const e = await waitPrompt(pid, { cancelled: () => stoppedPids.has(pid) });
+        for (const nid of Object.keys(e.outputs || {})) {
+          const im = e.outputs[nid].images;
+          if (Array.isArray(im) && im.length) return im[0].filename;
         }
         return null;
       }
