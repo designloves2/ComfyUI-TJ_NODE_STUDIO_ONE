@@ -7389,6 +7389,7 @@ app.registerExtension({
         else if (state.seedMode === "decrement") { state.seed = Math.max(0, (state.seed || 0) - 1); seedInput.value = state.seed; }
         persist();
         const rs = JSON.parse(JSON.stringify(state));
+        rs.seedMode = "fixed";   // the reroll above already picked the seed; the graph must use the one on screen
         const chain = rs.frSelect === "manual" && Array.isArray(rs.frChainPicks) && rs.frChainPicks.length > 1
           ? rs.frChainPicks : null;
 
