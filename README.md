@@ -14,6 +14,14 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🛠 **메모리 비우기 버튼(🗑)과 Stop을 바로잡았습니다.** 🗑는 모든 모델을 VRAM·RAM에서 내리고 ComfyUI 캐시까지 비우며, 비우기 전후 사용량을 보여 줍니다(모든 노드 공통, Vertex Image 제외). Stop은 내가 시작한 작업만 멈추고, 강화·번역 중에도 듣습니다. 큰 영상이 여러 개 쌓이면 업로드와 미리보기가 멈출 수 있던 문제도 고쳤습니다. (v1.101.1~v1.101.3, 새로고침)
+>
+> 🛠 **Free memory (🗑) and Stop now do what they say.** 🗑 unloads every model from VRAM and RAM, clears ComfyUI's cache and shows the memory in use before and after (every node except Vertex Image). Stop ends only the job you started, also during Prompt Enhance and translation. Several large videos no longer stall uploads and previews. (v1.101.1–v1.101.3, refresh the page)
+>
+> 🆕 **Thinking 스위치 하나로 모든 LLM 호출을 제어합니다(기본 꺼짐).** 강화·수정·작성·이미지 분석·번역·MusicMaker에 모두 적용되고, 모든 노드가 같은 설정을 씁니다. (v1.101.0, ComfyUI 재시작)
+>
+> 🆕 **One Thinking switch for every LLM call (off by default).** Enhance, Refine, Write, picture analysis, translation and MusicMaker, shared by all nodes. (v1.101.0, restart ComfyUI)
+>
 > 🆕 **H3 Face Refine 개선과 Qwen Image 2.1 ANGLE 탭.** Face Refine이 보정한 얼굴을 `ComfyUI-H3-FaceRefine-Plus`로 붙여 떨림과 색 차이가 크게 줄었고, 길이에 따라 마지막 프레임이 깨지던 문제를 고쳤습니다. Qwen 2.1은 한 이미지를 다른 카메라 위치에서 본 모습으로 바꿀 수 있습니다(LoRA 별도 다운로드). Qwen 2511 ANGLE의 높은/낮은 각도가 반대로 나오던 것도 고쳤습니다. `install_requirements`를 다시 실행하고 ComfyUI를 재시작하세요. (v1.100.0)
 >
 > 🆕 **Better H3 Face Refine, and an ANGLE tab for Qwen Image 2.1.** Face Refine now puts the face back with `ComfyUI-H3-FaceRefine-Plus`: much less wobble and color difference, and no more broken last frames. Qwen 2.1 can show one picture from another camera position (separate LoRA download). High and low angle are no longer swapped in Qwen 2511 ANGLE. Run `install_requirements` again and restart ComfyUI. (v1.100.0)
@@ -26,10 +34,6 @@
 >
 > 🆕 **EDIT tab for Krea2.** An instruction edit redraws only the changed region; every other pixel stays the original. Run `install_requirements` again and restart ComfyUI. (v1.98.0)
 >
-> 🆕 **Thinking 스위치 하나로 모든 LLM 호출을 제어합니다(기본 꺼짐).** 강화·수정·작성·이미지 분석·번역·MusicMaker에 모두 적용되고, 모든 노드가 같은 설정을 씁니다. (v1.101.0, ComfyUI 재시작)
->
-> 🆕 **One Thinking switch for every LLM call (off by default).** Enhance, Refine, Write, picture analysis, translation and MusicMaker, shared by all nodes. (v1.101.0, restart ComfyUI)
->
 > 🆕 **MiniMax H3 Turbo에 AnyFlow2(NVIDIA 4스텝, 로컬 전용), 잠재 업스케일러 3D/2D 선택, Tiled 업스케일의 `tile n/N` 진행 표시.** AnyFlow2는 `install_requirements`를 다시 실행하고 ComfyUI를 재시작하세요. (v1.97.0~v1.97.1)
 >
 > 🆕 **AnyFlow2 in MiniMax H3 Turbo (NVIDIA 4-step, local only), a 3D/2D latent upscaler choice and `tile n/N` progress for the Tiled upscaler.** For AnyFlow2, run `install_requirements` again and restart ComfyUI. (v1.97.0–v1.97.1)
@@ -41,6 +45,10 @@
 > 🛠 **로컬 GGUF 번역이 생각 과정만 쓰다 실패하던 문제 수정.** 설정 → Translation에 **Thinking** 스위치(기본 꺼짐). (v1.97.3, ComfyUI 재시작)
 >
 > 🛠 **Local GGUF translation no longer fails by writing only its reasoning.** A **Thinking** switch under Settings → Translation (off by default). (v1.97.3, restart ComfyUI)
+>
+> 🆕 **Image Studio ONE: UPSCALE 탭(Kandinsky · VOSR · SeedVR2), Ideogram 4.6, ⏭ Next Gen 대기열, 이미지 Film Grain.** 대기열은 이미지·H3·LTX 모두 디스크에 저장되어 새로고침이나 재시작 뒤에도 이어집니다. H3 Postprocess에는 Motion Smooth가 추가되고 Add Grain이 GPU 처리로 빨라졌으며, 큰 영상은 자동으로 나눠 처리합니다. (v1.92.0~v1.96.13, ComfyUI-TJ_NODE v2.40.0 이상)
+>
+> 🆕 **Image Studio ONE: UPSCALE tab (Kandinsky · VOSR · SeedVR2), Ideogram 4.6, the ⏭ Next Gen queue and Film Grain for images.** Queues (images, H3, LTX) are kept on disk and carry on after a reload or restart. H3 Postprocess gains Motion Smooth, a much faster GPU Add Grain, and splits big clips by itself. (v1.92.0–v1.96.13, ComfyUI-TJ_NODE v2.40.0+)
 >
 > 🆕 **이미지 노드 8개가 "Image Studio ONE (TJ)" 하나로 통합되었습니다.** 위쪽 탭으로 Krea 2 · Moss · Z-Image · Anima · SDXL · Qwen 2.1 · Qwen 2511 · Flux 2 Klein을 바꿔 쓰며, 모델별 설정·LLM·번역·갤러리·Reuse는 그대로입니다. 새로 생긴 것: **🖼 Gallery의 "All" 탭**(8개 모델 그림을 시간순으로 한곳에, 클릭하면 해당 모델 탭에서 열림), **➡ Send to**(모델 드롭다운 + 기능 드롭다운 + Send로 모든 모델의 모든 모드로 전송), 미리보기 아래 **크기 조절 핸들**, 노드 전용 **Node Skin**. 기존 단일 이미지 노드는 노드 목록에서 숨겨졌고(기존 워크플로는 그대로 열립니다), 목록에는 Image Studio ONE만 나옵니다. H3·LTX·MusicMaker·ITDA는 그대로입니다. (v1.87.0~v1.88.0, ComfyUI 재시작). ⚙ Settings는 `[모델 8개] LLM · Translation · OUTPUT · NODE SKIN` 탭 한 줄로 바로 열립니다.
 >
@@ -230,7 +238,7 @@ One ID is enough for every node and mode (the node sends the whole graph with ea
 | 노드<br><sub>Node</sub>| 지원 범위<br><sub>Coverage</sub>|
 |---|---|
 | **MiniMax H3** | T2V · First/Last · Reference(7+1 하이레스 포함) · 영상 후처리(RTX VSR · Deblur · Denoise · FlashVSR · RelayVSR · RIFE · Resize …) · **Face Refine**(구간 Start/Length, 끝난 뒤 원본에 이어 붙이기) · **Image Generator** T2I/R2I(Character Sheet는 로컬) · 에셋 라이브러리 참조<br><sub>T2V · First/Last · Reference (incl. 7+1 hi-res) · post-processing · **Face Refine** (range Start/Length, splice back into the original) · **Image Generator** T2I / R2I (Character Sheet stays local) · Asset Library references</sub>|
-| **Image Studio ONE** | 8개 모델의 모든 모드 + LoRA, Krea 2 Enhance<br><sub>every mode of all 8 models + LoRAs, Krea 2 Enhance</sub>|
+| **Image Studio ONE** | 9개 모델의 모든 모드 + LoRA, Krea 2 Enhance (Krea 2 EDIT · Film Grain은 로컬 전용)<br><sub>every mode of all 9 models + LoRAs, Krea 2 Enhance (Krea 2 EDIT and Film Grain are local only)</sub>|
 | **MusicMaker** | Ace-Step 1.5 · MiniMax Music 3 · YuE2 + 앨범 커버<br><sub>Ace-Step 1.5 · MiniMax Music 3 · YuE2 + album cover</sub>|
 | LTX 2.5 · ITDA · Vertex Image | RunningHub 대상이 아닙니다(로컬/각자의 백엔드).<br><sub>not RunningHub targets (local / their own backends).</sub>|
 
@@ -324,7 +332,7 @@ One ID is enough for every node and mode (the node sends the whole graph with ea
 
 | 노드 이름<br><sub>Node Name</sub>| 대상 모델<br><sub>Target Model</sub>| 지원 모드<br><sub>Supported Modes</sub>|
 |---|---|---|
-| **Image Studio ONE (TJ)** 🆕 | 이미지 모델 9종을 탭으로 통합: **생성** Krea 2 · Moss · Z-Image · Anima · SDXL / **편집** Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein<br><sub>All 9 image models in one tabbed node: **generate** Krea 2 · Moss · Z-Image · Anima · SDXL / **edit** Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein</sub>| 모델별 모드: T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale 등 (아래 모델별 상세 참고) · 통합 갤러리(All) · Send to · Camera Control · Turbo · Node Skin<br><sub>per-model modes (T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale … see the per-model details below) · unified gallery (All) · Send to · Camera Control · Turbo · Node Skin</sub>|
+| **Image Studio ONE (TJ)** 🆕 | 이미지 모델 9종을 탭으로 통합: **생성** Krea 2 · Moss · Z-Image · Anima · SDXL / **편집** Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein<br><sub>All 9 image models in one tabbed node: **generate** Krea 2 · Moss · Z-Image · Anima · SDXL / **edit** Qwen 2.1 · Ideogram 4.6 · Qwen 2511 · Flux 2 Klein</sub>| 모델별 모드: T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale 등 (아래 모델별 상세 참고) · 통합 갤러리(All) · Send to · UPSCALE · Next Gen · Film Grain · Camera Prompt · Turbo · Node Skin<br><sub>per-model modes (T2I · I2I · Edit · Inpaint · Outpaint · ControlNet · Faceswap · ANGLE · POSE · IDENTITY · R2I · Upscale … see the per-model details below) · unified gallery (All) · Send to · UPSCALE · Next Gen · Film Grain · Camera Prompt · Turbo · Node Skin</sub>|
 | **MiniMax H3 ONE STUDIO (TJ)** 🧪 | MiniMax H3 영상+오디오 생성 모델<br><sub>MiniMax H3 video + audio model</sub>| Text / First-Last / Reference · **클립 릴레이 + 자동 합본** · 라이브 프리뷰 · **Postprocess** · **Image Generator** · **Character Sheet** *(실험적 / Experimental)* |
 | **LTX 2.5 ONE STUDIO (TJ)** 🆕🧪 | LTX 2.5 영상+오디오 (Lightricks)<br><sub>LTX 2.5 video + audio (Lightricks)</sub>| Text To Video · Image to Video (F/L) · **LTX Director**(세그먼트 타임라인) · 2단계 렌더 · Last Frame Chain · Postprocess · Asset<br><sub>Text To Video · Image to Video (F/L) · **LTX Director** (segment timeline) · two-stage render · Last Frame Chain · Postprocess · Asset</sub>|
 | **MusicMaker ONE STUDIO (TJ)** 🆕🧪 | Ace-Step 1.5 · MiniMax Music 3 · YuE2 (음악 생성)<br><sub>Ace-Step 1.5 / MiniMax Music 3 / YuE2 music model</sub>| 노래 / 연주곡 · 3 엔진 · **Melody Editor(피아노롤 + MIDI 건반)** · **앨범 커버 복사/붙여넣기/업로드/갤러리** · **대기 큐** · 캡션·가사 LLM (로컬 / OpenRouter / TextGenerate / Connect Custom) · 태그가 박힌 파일<br><sub>song / instrumental · 3 engines · **Melody Editor (piano roll + MIDI keyboard)** · **album cover copy / paste / upload / gallery** · **generation queue** · caption+lyric LLM (local / OpenRouter / TextGenerate / Connect Custom) · tags embedded in the file</sub>|
@@ -430,7 +438,6 @@ chmod +x install_requirements.sh
 | [ComfyUI-MiniMaxH3-FirstBlockCache](https://github.com/duckyshell/ComfyUI-MiniMaxH3-FirstBlockCache) 🧪 | 스텝 재사용 캐시<br><sub>step-reuse cache</sub>| MiniMax H3 (선택)<br><sub>optional</sub>|
 | [ComfyUI-PlagueKind-Nodes](https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes) 🧪 | H3 SLA Attention (블록-스파스)<br><sub>H3 SLA Attention (block-sparse)</sub>| MiniMax H3 (선택)<br><sub>optional</sub>|
 | [ComfyUI-sol-attn](https://github.com/designloves2/ComfyUI-sol-attn) 🧪 | H3 전용 Sol 어텐션 · Fused Modulation<br><sub>H3-specific Sol attention + AdaLN fusion</sub>| MiniMax H3 (선택)<br><sub>optional</sub>|
-| [ComfyUI-MiniMax-H3-Turbo](https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo) 🧪 | Turbo LoRA · Turbo 샘플러<br><sub>turbo LoRA + sampler</sub>| MiniMax H3 Accel=Turbo |
 | [ComfyUI-SolAttn_triton](https://github.com/kijai/ComfyUI-SolAttn_triton) 🧪 | SolAttn 가속<br><sub>SolAttn acceleration</sub>| MiniMax H3 Accel=SolAttn (기본값)<br><sub>default</sub>|
 | [ComfyUI-Spectrum-MiniMax-H3](https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3) 🧪 | Spectrum 가속<br><sub>Spectrum acceleration</sub>| MiniMax H3 Accel=Spectrum |
 | [ComfyUI-VideoHelperSuite](https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite) 🧪 | 레퍼런스 **비디오** 입력<br><sub>reference video inputs</sub>| MiniMax H3 Reference 모드<br><sub>Reference mode</sub>|
@@ -464,12 +471,16 @@ One node with a tab per image model. Tab order: **Image Generation** Krea 2 · M
 
 | 기능<br><sub>Feature</sub>| 설명<br><sub>Description</sub>|
 |---|---|
-| **⚙ Settings** | 누르면 지금 보고 있는 모델의 설정 창이 바로 열립니다. 위쪽에 `[모델 8개] LLM · Translation · OUTPUT · NODE SKIN` 탭 한 줄이 나오고, 모델·LLM·번역·Node Skin 탭은 그 모델의 설정을 그대로 보여 줍니다. **OUTPUT** 탭은 8개 모델의 저장 폴더를 한곳에서 고칩니다. Save All이나 ✕로 닫습니다.<br><sub>opens the settings of the model you are on, straight away. One tab strip `[8 models] LLM · Translation · OUTPUT · NODE SKIN`; the model / LLM / Translation / Node Skin tabs show that model's own settings; **OUTPUT** edits the save folder of all 8 models in one place. Close with Save All or ✕.</sub>|
-| **🖼 Gallery → All** | 맨 앞 **All** 탭은 8개 모델의 그림을 시간순으로 한 목록에 모읍니다(모델 배지 · 모델 필터 · Load more). 그림을 누르면 그 모델 탭으로 이동해 그 모델 갤러리 뷰어에서 열립니다(Reuse · Send to 사용). 나머지 탭은 모델별 갤러리입니다.<br><sub>the first **All** tab lists the pictures of all 8 models by time (model badge · model filter · Load more). Clicking one jumps to that model's tab and opens it in the model's gallery viewer (Reuse · Send to work). The other tabs are the per-model galleries.</sub>|
-| **➡ Send to** | 미리보기 아래의 **모델 드롭다운 + 기능 드롭다운 + Send**. 지금 화면의 그림을 8개 모델의 어느 모드로든 보냅니다(갤러리 뷰어 안에서도 같은 방식).<br><sub>**model dropdown + function dropdown + Send** under the preview. Sends the picture on screen to any mode of any of the 8 models (the gallery viewer has the same control).</sub>|
+| **⚙ Settings** | 누르면 지금 보고 있는 모델의 설정 창이 바로 열립니다. 위쪽 탭 줄은 `[모델 9개] LLM · Translation · Common · OUTPUT · NODE SKIN`입니다. **Common**은 언어·모델 오버라이드·RunningHub 같은 공통 설정, **OUTPUT**은 모든 모델의 저장 폴더를 한곳에서 고칩니다. **Save Current Setting**으로 저장하며, 저장하지 않은 변경이 있으면 닫거나 다른 탭으로 갈 때 물어봅니다.<br><sub>opens the settings of the model you are on, straight away. The tab strip is `[9 models] LLM · Translation · Common · OUTPUT · NODE SKIN`. **Common** holds shared settings (language, model override, RunningHub); **OUTPUT** edits every save folder in one place. Save with **Save Current Setting**; with unsaved changes it asks before closing or switching.</sub>|
+| **🖼 Gallery → All** | 맨 앞 **All** 탭은 모든 모델과 UPSCALE의 그림을 시간순으로 한 목록에 모읍니다(모델 배지 · 모델 필터 · Load more). 그림을 누르면 그 모델 탭으로 이동해 그 모델 갤러리 뷰어에서 열립니다(Reuse · Send to 사용). 나머지 탭은 모델별 갤러리입니다.<br><sub>the first **All** tab lists the pictures of every model and UPSCALE by time (model badge · model filter · Load more). Clicking one jumps to that model's tab and opens it in the model's gallery viewer (Reuse · Send to work). The other tabs are the per-model galleries.</sub>|
+| **➡ Send to** | 미리보기 아래의 **모델 드롭다운 + 기능 드롭다운 + Send**. 지금 화면의 그림을 9개 모델의 어느 모드나 UPSCALE로 보냅니다(갤러리 뷰어 안에서도 같은 방식).<br><sub>**model dropdown + function dropdown + Send** under the preview. Sends the picture on screen to any mode of any of the 9 models, or to UPSCALE (the gallery viewer has the same control).</sub>|
 | **미리보기 크기 핸들**<br><sub>Preview resize handle</sub>| 미리보기 아래 핸들을 끌어 높이를 줄이면 프롬프트 칸이 그만큼 커집니다(모든 모델 공통으로 기억).<br><sub>drag the handle under the preview to shorten it; the prompt box grows by the same amount (remembered for every model).</sub>|
 | **Node Skin** | 이 노드 전용 프레임·탭 줄 색(`image_studio`). 모델 안쪽은 각 모델의 Node Skin을 따릅니다.<br><sub>node-specific frame and tab-strip colours (`image_studio`); the inside of each model follows that model's own Node Skin.</sub>|
-| **Stop** | 8개 모델 모두 Generate 옆 Stop으로 중단됩니다.<br><sub>every model stops with the Stop button next to Generate.</sub>|
+| **Stop** | 내가 시작한 작업만 멈춥니다(다른 앱이나 탭의 작업은 그대로). 강화·번역 중에도 듣습니다.<br><sub>ends only the job you started (jobs of other apps or tabs keep running); works during Prompt Enhance and translation too.</sub>|
+| **UPSCALE 탭**<br><sub>UPSCALE tab</sub>| 모델과 별개인 업스케일 전용 탭: **Kandinsky**(x2 / x4) · **VOSR** · **SeedVR2**. 방식마다 결과를 따로 보관해 같은 자리에서 비교할 수 있고, 결과는 `output/one_upscale`과 전용 갤러리에 저장됩니다. SDXL의 ESRGAN · Refiner만 SDXL 모델 안에 남아 있습니다.<br><sub>one place for upscaling, separate from the models: **Kandinsky** (x2 / x4) · **VOSR** · **SeedVR2**. Each method keeps its own result so you can compare the same spot; results go to `output/one_upscale` with their own gallery. Only SDXL's ESRGAN and Refiner stay inside SDXL.</sub>|
+| **⏭ Next Gen** | 생성 중에 설정을 바꿔 다음 작업으로 쌓습니다. 모든 모델과 UPSCALE이 대기열 하나를 같이 쓰고, 결과는 시작한 탭에 남습니다. 대기열은 디스크에 저장되어 새로고침·재시작 뒤 이어집니다. **Stop**은 일시정지, **▶ 이어서 진행**은 계속, **Clear all**은 비우기. MiniMax H3와 LTX 2.5에도 같은 방식의 대기열이 있습니다.<br><sub>queue the next job while one is running. All models and UPSCALE share one queue and each result stays on the tab it came from. It is kept on disk and carries on after a reload or restart. **Stop** pauses, **▶ 이어서 진행** continues, **Clear all** empties it. MiniMax H3 and LTX 2.5 have their own queue that works the same way.</sub>|
+| **🗑 Free memory** | 모든 모델을 VRAM·RAM에서 내리고 ComfyUI 캐시를 비운 뒤, 전후 사용량을 보여 줍니다. 작업이 도는 중이면 끝난 뒤 비웁니다. H3 · LTX 2.5 · MusicMaker · ITDA에도 있습니다.<br><sub>unloads every model from VRAM and RAM, clears ComfyUI's cache and shows the memory in use before and after. During a job it runs when the job ends. Also in H3, LTX 2.5, MusicMaker and ITDA.</sub>|
+| **⛶** | 노드를 브라우저 창 전체로 엽니다(H3에도 있음).<br><sub>opens the node over the whole browser window (H3 has it too).</sub>|
 
 ---
 
@@ -485,7 +496,6 @@ One node with a tab per image model. Tab order: **Image Generation** Krea 2 · M
 | **I2I** | 소스 이미지 기반 변형 생성 (+ ControlNet depth/canny 🧪)<br><sub>source image-based transformation (+ ControlNet depth/canny 🧪)</sub>|
 | **EDIT** | 지시문으로 바뀌는 영역만 다시 그림, 나머지는 원본 유지 (로컬 전용)<br><sub>instruction edit that redraws only the changed region (local only)</sub>|
 | **IDENTITY** 🧪 | 지시문 기반 인물 정체성/외형 편집<br><sub>instruction-based identity / appearance editing</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>|
 
 #### 필수 모델
 #### Required Models
@@ -581,7 +591,6 @@ MOSS-Image (open ~5B text-to-image model, strong English / Chinese text renderin
 | **RE-BG** | RMBG로 서브젝트 분리 → 배경 완전 재생성 (경계선 없음)<br><sub>RMBGseparate the subject with RMBG and completely regenerate the background (without boundary artifacts)</sub>|
 | **CONTROLNET** | Depth / Canny / Pose / HED / MLSD 레퍼런스 가이드 생성<br><sub>Depth / Canny / Pose / HED / MLSD generate a reference guide</sub>|
 | **FACE REDRAW** | 얼굴 자동 감지 → 크롭 → LoRA 재생성 → 원본에 블렌드<br><sub>automatically detect the face, crop it, regenerate with LoRA, and blend it into the original</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일 — DiT 모델 기반 초고해상도 변환<br><sub>SeedVR2 AI — DiT ultra-high-resolution conversion using a DiT model</sub>|
 
 #### 필수 모델
 #### Required Models
@@ -611,7 +620,6 @@ Anima (ComfyUI-native 2B anime-style image model); realism is intentionally weak
 | **Inpainting** | 인라인 마스크 페인터 + LLLite 인페인트 패치<br><sub>inline mask painter + LLLite inpainting patch</sub>|
 | **Any Control to Image** | 참조 이미지를 가이드로 쓰는 LLLite 컨트롤<br><sub>LLLite control using a guide image</sub>|
 | **Depth Control to Image** | Depth-Anything 3로 깊이를 뽑아 LLLite depth 컨트롤<br><sub>Depth-Anything 3 depth map → LLLite depth control</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI upscale</sub>|
 
 **Turbo LoRA**: Base 1.0 위에 LoRA를 얹고 8스텝 / CFG 1로 바꿉니다(별도 체크포인트가 아님).
 **Turbo LoRA**: a LoRA on top of Base 1.0 that switches sampling to 8 steps / CFG 1 (not a separate checkpoint).
@@ -696,7 +704,7 @@ SDXL ONE STUDIO supports two model loading modes in Settings.
 ### Qwen 2.1 — 기능 상세
 ### Qwen 2.1 — Feature Details
 
-Qwen Image 2.1 모델 계열. 2511의 구성(T2I · I2I · Edit · Inpaint · Upscale)을 따르면서 마스크 없는 인라인 드로잉 도구(펜/선/원/사각형, 단축키, 오른쪽 클릭 지우개)를 씁니다.
+Qwen Image 2.1 모델 계열. 2511의 구성(T2I · I2I · Edit · Inpaint)을 따르면서 마스크 없는 인라인 드로잉 도구(펜/선/원/사각형, 단축키, 오른쪽 클릭 지우개)를 씁니다.
 The Qwen Image 2.1 model family. Follows the 2511 layout while using a mask-less inline drawing tool (pen / line / circle / rectangle, shortcuts, right-click eraser).
 
 #### 지원 모드
@@ -710,7 +718,6 @@ The Qwen Image 2.1 model family. Follows the 2511 layout while using a mask-less
 | **PAINT** | 인페인트 + Outpaint<br><sub>inpaint + outpaint</sub>|
 | **POSE** | VNCCS PoseStudio LoRA와 SAM3D Body로 한 이미지의 포즈를 다른 캐릭터에게 옮김(비율 프리셋이 있는 크롭 도구 포함)<br><sub>move the pose of one picture onto another character with the VNCCS PoseStudio LoRA and SAM3D Body (crop tool with ratio presets)</sub>|
 | **ANGLE** 🆕 | 한 이미지를 다른 카메라 위치(방향 · 높이 · 거리)에서 본 모습으로. Qwen 2511의 ANGLE과 같은 3D 화면<br><sub>one picture seen from another camera position (direction · height · distance), with the same 3D panel as Qwen 2511 ANGLE</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI upscale</sub>|
 
 #### 필수 모델
 #### Required Models
@@ -734,7 +741,6 @@ Pick the models in ⚙ Settings → Model: Diffusion Model → `models/diffusion
 | **PAINT** | 마스크 영역 인페인트. Outpaint(캔버스 확장) 포함<br><sub>inpaint masked areas. Outpaint(canvas expansion) included</sub>|
 | **FACESWAP** | BFS LoRA를 활용한 얼굴 교체. 자동 기본 프롬프트 제공<br><sub>BFS LoRAface replacement using BFS LoRA. provides an automatic default prompt</sub>|
 | **ANGLE** | 3D 씬에서 카메라 앵글(H/V/Z) 드래그 조절. Camera Angle LoRA는 ⚙ Settings에서 설정<br><sub>3D scene camera angle(H/V/Z) drag control. Camera Angle LoRAis configured in ⚙ Settings</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>|
 
 #### 필수 모델
 #### Required Models
@@ -780,7 +786,6 @@ Sits after Qwen 2.1. It runs on ComfyUI core Ideogram nodes, so a recent ComfyUI
 | **EDIT** | 레퍼런스 이미지 1~5장 기반 멀티 레퍼런스 편집<br><sub>multi-reference editing based on 1–5 reference images</sub>|
 | **PAINT** | 내장 마스크 에디터로 특정 영역 재생성 + Outpaint 지원<br><sub>built-in mask editor regenerate selected areas with Outpaint support</sub>|
 | **FACESWAP** | BFS 얼굴 LoRA를 사용한 얼굴 교체·재생성<br><sub>BFS face replacement and regeneration using a BFS face LoRA</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일 — DiT 모델 기반 초고해상도 변환<br><sub>SeedVR2 AI — DiT ultra-high-resolution conversion using a DiT model</sub>|
 
 #### 필수 모델
 #### Required Models
@@ -798,14 +803,14 @@ Sits after Qwen 2.1. It runs on ComfyUI core Ideogram nodes, so a recent ComfyUI
 
 ---
 
-### 공통 기능 (이미지 모델 8개)
-### Common Features (all 8 image models)
+### 공통 기능 (이미지 모델 9개)
+### Common Features (all 9 image models)
 
 #### 프롬프트 줄
 #### Prompt row
 
-- **✨ Prompt Enhance · Refine · ✏ Prompt Edit · ⌨ Save Prompt · 📋 Prompt Preset · 🕘 History** — 메인 프롬프트 칸에서 바로 LLM으로 향상·다듬기·작성, 프리셋 저장/불러오기. **History**는 내가 입력한 원본만 기억합니다(LLM 결과 제외, 설정에서 개수 조절).
-- **✨ Prompt Enhance · Refine · ✏ Prompt Edit · ⌨ Save Prompt · 📋 Prompt Preset · 🕘 History** — enhance, refine or write with the LLM right from the main prompt box, save/load presets. **History** remembers only what you typed (not LLM output; the count is set in Settings).
+- **✨ Prompt Enhance · Refine · ✏ Prompt Edit · ⌨ Save Prompt · 📋 Prompt Preset · 🕘 History** — 메인 프롬프트 칸에서 바로 LLM으로 향상·다듬기·작성, 프리셋 저장/불러오기. **History**는 내가 입력한 원본만 기억합니다(LLM 결과 제외, 설정에서 개수 조절). 창 위쪽 탭으로 다른 모델이나 전체(All)의 기록도 불러옵니다.
+- **✨ Prompt Enhance · Refine · ✏ Prompt Edit · ⌨ Save Prompt · 📋 Prompt Preset · 🕘 History** — enhance, refine or write with the LLM right from the main prompt box, save/load presets. **History** remembers only what you typed (not LLM output; the count is set in Settings); its tabs also show the other models or All.
 - **Auto Enhance** — Generate 직전에 자동 향상. **EN / 한** 버튼 — 영어(모델로 가는 원문)와 한국어 보기를 오가며, 한국어만 고친 칸은 Generate 직전에 영어로 번역됩니다(노드별 "한글 번역 사용"으로 자동 번역만 끌 수 있음).
 - **Auto Enhance** — enhance automatically right before Generate. **EN / 한** — switch between the English text (what the model gets) and the Korean view; a box edited only in Korean is translated to English right before Generate (the per-node "use Korean translation" switch turns off only the automatic translation).
 - **job.json Download** — 현재 설정을 헤드리스 작업 파일로 저장.
@@ -814,10 +819,14 @@ Sits after Qwen 2.1. It runs on ComfyUI core Ideogram nodes, so a recent ComfyUI
 #### 카메라 · 터보 · 에셋
 #### Camera, Turbo, Assets
 
-- **카메라 컨트롤** — SEED 위 스위치를 켜면 왼쪽 메뉴에 카메라 패널(앵글 호 · 높이 바 · 피사체 · 문장 수치 옵션)이 열리고, 카메라 문장이 프롬프트에 붙습니다. 업스케일·얼굴·ANGLE·POSE 같은 모드에서는 숨겨집니다. (ComfyUI-TJ_NODE v2.34.0 이상 권장)
-- **Camera Control** — the switch above SEED opens a camera panel in the left menu (angle arc · height bar · subject · numbers in the sentence) and the camera sentence is added to the prompt. Hidden in modes where it makes no sense (upscale, face, ANGLE, POSE). (ComfyUI-TJ_NODE v2.34.0+ recommended)
-- **Turbo Mode** — Settings → Model에서 Turbo LoRA와 강도를 정해 두면 SEED 위 스위치로 켜고 끕니다(켜진 동안 LoRA 목록 맨 앞에 들어감). Anima는 8스텝 / CFG 1 동작.
-- **Turbo Mode** — pick a Turbo LoRA and strength in Settings → Model, then toggle it with the switch above SEED (added in front of your LoRA list while on). Anima uses 8 steps / CFG 1.
+- **켜기/끄기 아이콘 줄** — SEED 위의 **Grain · Camera · Turbo** 아이콘(보라색 = 켜짐). 옵션은 아이콘 위로 펼쳐집니다. H3 영상 화면에는 **CodecOPSD**가 하나 더 있습니다.
+- **Switch icons** — **Grain · Camera · Turbo** above SEED (purple = on); their options open above the icons. H3 video screens have a fourth, **CodecOPSD**.
+- **Film Grain** — 생성 결과에 필름 그레인을 입힙니다(Amount · Size · Color · Lum bias · Noise). 이미 만든 그림은 갤러리의 **✨ Grain**으로 골라 한 번에 입히며, 원본은 그대로 두고 `_grain_` 파일을 새로 만듭니다. 로컬 전용. (ComfyUI-TJ_NODE v2.40.0 이상)
+- **Film Grain** — adds grain to the result (Amount · Size · Color · Lum bias · Noise). For finished pictures use **✨ Grain** in the gallery: it keeps the originals and writes new `_grain_` files. Local only. (ComfyUI-TJ_NODE v2.40.0+)
+- **Camera Prompt** — Camera 아이콘을 켜면 왼쪽 메뉴에 카메라 패널(앵글 호 · 높이 바 · 피사체 · 문장 수치 옵션)이 열리고, 카메라 문장이 프롬프트에 붙습니다. 업스케일·얼굴·ANGLE·POSE 같은 모드에서는 쓸 수 없습니다. (ComfyUI-TJ_NODE v2.36.0 이상 권장)
+- **Camera Prompt** — the Camera icon opens a camera panel in the left menu (angle arc · height bar · subject · numbers in the sentence) and the camera sentence is added to the prompt. Not available where it makes no sense (upscale, face, ANGLE, POSE). (ComfyUI-TJ_NODE v2.36.0+ recommended)
+- **Turbo Mode** — Settings → Model에서 Turbo LoRA · 강도 · **Steps with this LoRA**(기본 8)를 정해 두면 Turbo 아이콘으로 켜고 끕니다. 켜면 LoRA가 목록 맨 앞에 들어가고 스텝은 그 값, CFG는 1이 되며, 끄면 원래 값으로 돌아갑니다.
+- **Turbo Mode** — pick a Turbo LoRA, its strength and **Steps with this LoRA** (default 8) in Settings → Model, then use the Turbo icon. While on, the LoRA goes in front of your list, steps take that value and CFG becomes 1; off restores your own values.
 - **Asset 탭 · 📦 To Asset** — 입력 칸의 🖼 갤러리 창 왼쪽 위에 Asset Library(카테고리 · 검색, 이미지 에셋만). 결과는 📦 To Asset으로 에셋에 등록(이름 중복 경고, 태그·메모).
 - **Asset tab · 📦 To Asset** — the 🖼 gallery window of an input box has the Asset Library at its top-left (categories · search, image assets only). Register a result with 📦 To Asset (duplicate-name warning, tags and notes).
 - **Prompt/pipe Override · 출력** — `pipe`(PromptDBLoader) · `prompt_override` 입력, `image` · `prompt` · `settings` 출력은 [포함 노드](#포함-노드) 설명 참고.
@@ -830,15 +839,15 @@ Sits after Qwen 2.1. It runs on ComfyUI core Ideogram nodes, so a recent ComfyUI
 - **Model** — Diffusion Model / Text Encoder / VAE dropdowns + 🔎 search, **↻ Refresh Models** (new files are recognised without a restart; the lists refresh by themselves when you come back to the window), Turbo LoRA, Negative Prompt, Prompt Suffix, model override slots (connect a Primitive(String))
 - **LLM** — 프롬프트 작성·향상용 LLM: 로컬 GGUF · ComfyUI Native · OpenRouter · Connect Custom(Ollama/LM Studio). 모델을 고르지 않으면 "모델을 선택하세요" 안내만 나오고 요청은 보내지 않습니다(숨은 기본 모델 없음). 로컬 GGUF의 컨텍스트(n_ctx)는 설정값이 최소이고 필요하면 자동으로 늘어납니다. 로컬 LLM이 도는 동안 생성은 대기하고, 생성 중에는 로컬 LLM이 거절됩니다(GPU 상호 배제). 아래 가운데의 실시간 줄에 모델·토큰 수가 보입니다.
 - **LLM** — the LLM for writing/enhancing prompts: local GGUF · ComfyUI Native · OpenRouter · Connect Custom (Ollama / LM Studio). With no model chosen you only get a "pick a model" notice and nothing is sent (no hidden default model). The local GGUF context (n_ctx) is a minimum and grows automatically when needed. While a local LLM runs, generation waits, and a local LLM is refused during generation (GPU exclusion). The live line at the bottom centre shows model and token count.
-- **Translation** — 번역 모델은 서버에 하나만 저장되어 모든 노드가 공유합니다.
-- **Translation** — one translation model is stored on the server and shared by every node.
+- **Translation** — 번역 모델은 서버에 하나만 저장되어 모든 노드가 공유합니다. LLM · Translation 탭의 **Thinking** 스위치(기본 꺼짐)도 하나로 모든 LLM 호출에 적용됩니다.
+- **Translation** — one translation model is stored on the server and shared by every node. The **Thinking** switch in the LLM and Translation tabs (off by default) is also one setting for every LLM call.
 - **Node Skin** — 제목 · 노드 · 하이라이트 색과 세부 역할 색. 이름 붙인 스킨은 전체 노드가 공유.
 - **Node Skin** — title · node · highlight colours and detailed role colours; a named skin is shared by all nodes.
 - **언어 / Language** — 한국어 / English (새로고침 적용).
 - **언어 / Language** — Korean / English (applied after a page refresh).
 
-#### SeedVR2 Upscale 모델 (전체 노드 공용)
-#### SeedVR2 Upscale model (shared by all nodes)
+#### SeedVR2 Upscale 모델 (UPSCALE 탭)
+#### SeedVR2 Upscale model (UPSCALE tab)
 
 | 경로<br><sub>Path</sub>| 파일<br><sub>File</sub>| 다운로드<br><sub>Download</sub>|
 |---|---|---|
@@ -854,8 +863,8 @@ Sits after Qwen 2.1. It runs on ComfyUI core Ideogram nodes, so a recent ComfyUI
 #### 갤러리 (🖼 Gallery)
 #### Gallery (🖼 Gallery)
 
-- 모델별 갤러리(무한 스크롤 · Grid / Masonry) + 맨 앞 **All** 탭. ★ 즐겨찾기 / 삭제 / 폴더 열기 / **Reuse** / **Send to**
-- per-model galleries (infinite scroll · Grid / Masonry) plus the **All** tab. ★ favorite / delete / open folder / **Reuse** / **Send to**
+- 모델별 갤러리(무한 스크롤 · **Load All** · Grid / Masonry) + 맨 앞 **All** 탭. ★ 즐겨찾기 / 삭제 / 폴더 열기 / **Reuse** / **Send to**
+- per-model galleries (infinite scroll · **Load All** · Grid / Masonry) plus the **All** tab. ★ favorite / delete / open folder / **Reuse** / **Send to**
 - 왼쪽 폴더 트리: 서브 폴더 만들기 · 이름 변경 · 삭제(합치기 또는 휴지통) · 새로고침, 폭은 드래그. **Select → 📂 Move to…** 또는 타일을 폴더로 끌어 이동(메타·썸네일·즐겨찾기가 따라감)
 - left folder tree: create / rename / delete (merge or Trash) / refresh sub-folders, drag its edge to resize. **Select → 📂 Move to…** or drag tiles onto a folder (metadata, thumbnails and favourites follow)
 - **🧹 Tools** — 고아 메타·썸네일 정리 · 폴더 병합 · 휴지통(복원/비우기)
@@ -909,7 +918,7 @@ MiniMax H3 only accepts frame counts on a **17k+5 grid** and a single pass is VR
 | **Text only** (T2VA) | 프롬프트만으로 생성<br><sub>prompt only</sub>|
 | **First/Last Frame** (FL2VA) | 시작(+선택적 끝) 키프레임 지정<br><sub>start (+optional end) keyframe</sub>|
 | **Reference** (REF2VA) | 레퍼런스 이미지 최대 9장, 프롬프트에서 `<Picture 1>` 등으로 지칭<br><sub>up to 9 reference images, addressed as `<Picture 1>` …</sub>|
-| **Postprocess** 🆕 | 이미 만든 클립을 후처리: Deblur → Denoise → Upscale(FlashVSR / ReCaVSR / RelayVSR / RTX VSR / 모델) → Skin Retouch → Add Grain(GLSL 필름 그레인) → Interpolate → Resize를 **항상 이 순서**로 체인(각 단계 선택). Preview 범위·버튼, 전용 Generate/Stop, Compare 뷰어<br><sub>post-process an existing clip: Deblur → Denoise → Upscale (FlashVSR / ReCaVSR / RelayVSR / RTX VSR / model) → Skin Retouch → Add Grain (GLSL film grain) → Interpolate → Resize, **always in that order** (each step optional). Preview range + button, its own Generate / Stop, Compare viewer</sub>|
+| **Postprocess** 🆕 | 이미 만든 클립을 후처리: A Deblur · B Denoise · C Upscale(FlashVSR / ReCaVSR / RelayVSR / TaoMate-RefVSR / RTX VSR / 모델 / Latent Upscale) · D Skin Retouch · E Add Grain · F Interpolate · G Motion Smooth · H Resize(각 단계 선택). 실행 순서는 Skin Retouch → Motion Smooth → Grain → Interpolate → Resize로 고정입니다. Preview 범위·버튼, 전용 Generate/Stop, Compare 뷰어. 메모리에 다 못 올리는 큰 영상은 자동으로 나눠 처리한 뒤 이어 붙입니다<br><sub>post-process an existing clip: A Deblur · B Denoise · C Upscale (FlashVSR / ReCaVSR / RelayVSR / TaoMate-RefVSR / RTX VSR / model / latent upscale) · D Skin Retouch · E Add Grain · F Interpolate · G Motion Smooth · H Resize (each optional). After Skin Retouch the run order is always Motion Smooth → Grain → Interpolate → Resize. Preview range + button, its own Generate / Stop, Compare viewer. A clip too big for RAM is split, processed and joined again by itself</sub>|
 | **RefMod (저장된 레퍼런스)** 🆕<br><sub>RefMod (saved references)</sub>| **Reference to Video** 모드의 왼쪽 메뉴 **RefMod** 섹션(Images 아래). 켜면(**Use RefMod**) 고른 mod(최대 8개, mod마다 Strength 0~1 · Copies 1~10, 전체 Retention)가 Reference 이미지·영상 위에 **추가 레퍼런스**로 얹힙니다(`Load H3 RefMods → Apply H3 RefMod`가 레퍼런스 conditioning과 가이더 사이에 들어감, 7+1이면 2단계에도 같은 mod). 끄면 그래프에 아무것도 안 들어갑니다. 추가되는 토큰 수가 표시되고 6000이 넘으면 경고합니다. **Asset 탭 → Mods**: 저장된 mod 목록(종류 필터·검색·상세, 등록할 때 저장한 이미지·영상 썸네일과 오디오 미리듣기 표시, mod는 여기서 등록해야 RefMod 목록에 나타남, **⇪ Import mod file**로 배포받은 `.safetensors` 가져오기), **＋ Register mod**(갤러리·플레이리스트, 로컬 파일, 라이브러리 에셋에서 바로 고름 — 앞의 둘은 에셋에 추가되지 않음;  이미지(최대 16)·영상(최대 8)·소리(1)를 골라 이름·Mode(Full/Compressed)·Type·Max tokens로 새 mod 저장 — 영상·소리는 에셋의 in/out 트림 적용, VAE는 ⚙ H3 Model의 것 사용), **Use in RefMod**, **Delete**(`user/tj_refmod_trash`로 이동, `models/refmods` 안의 파일만). 필요: `ComfyUI-MiniMaxH3Mod` 팩(설치 스크립트가 받음). 아이덴티티·음성이 그대로 옮겨진다는 보장은 없습니다(팩 설명 참고). 레퍼런스 모드 전용이며 Image Generator에는 적용 안 됨<br><sub>**RefMod** section in the left menu of **Reference to Video** (below Images). With **Use RefMod** on, the chosen mods (up to 8; Strength 0-1 and Copies 1-10 per mod, one overall Retention) are added as **extra references** on top of the reference images / videos (`Load H3 RefMods → Apply H3 RefMod` sits between the reference conditioning and the guider; with 7+1 stage 2 gets the same mods). Off = nothing is added to the graph. The added token count is shown, with a warning above 6000. **Asset tab → Mods**: the saved mods (type filter, search, details, with the image / video thumbnails and an audio player saved at registration; a mod must be registered here to show up in the RefMod list; **⇪ Import mod file** adds a downloaded `.safetensors`), **＋ Register mod** (take sources straight from a gallery / playlist, from disk or from the library - the first two are not added to the library; pick files - up to 16 images, 8 videos, 1 audio - and save a new mod with a name, Mode (Full / Compressed), Type and Max tokens; videos and audio use the asset's in / out trim, the VAE is the one from ⚙ H3 Model), **Use in RefMod**, and **Delete** (moves the file to `user/tj_refmod_trash`; only files inside `models/refmods`). Needs the `ComfyUI-MiniMaxH3Mod` pack (the installer fetches it). Identity / voice transfer is not guaranteed (see that pack's notes). Reference mode only; not used by the Image Generator</sub>|
 | **Image Generator** 🆕 | 정지 이미지 생성: T2I · Reference to Image는 **ComfyUI 공식 MiniMax H3 Image 노드**(레퍼런스 최대 9장·이미지별 MP, 단일 MP + 계산된 해상도 표시, Sampler · Scheduler · Steps 6 · CFG · 선택 Shift, T2I "H3 prompt weight"(검정 레퍼런스), R2I 참조 없음 경고, ➡ Send to R2I, 결과 이미지 휠 확대/드래그 이동, Auto Enhance · Refine, 모드별 Model Format 자동 선택, ⚙ H3 Model에서 이미지 전용 MODEL/CLIP/VAE). Character Sheet은 기존 방식. 전용 **H3 이미지 갤러리**(카드 레이아웃 · 멀티 선택 · Reuse Setting · Prompt View · 전체 화면 팬/줌)<br><sub>still images: T2I · Reference to Image use **ComfyUI's official MiniMax H3 Image nodes** (up to 9 references with an MP each, one MP + the calculated resolution shown, Sampler · Scheduler · Steps 6 · CFG · optional Shift, T2I "H3 prompt weight" black reference, R2I no-reference warning, ➡ Send to R2I, wheel zoom / drag pan on results, Auto Enhance · Refine, Model Format picked per mode, image-only MODEL / CLIP / VAE in ⚙ H3 Model). Character Sheet keeps its old route. Dedicated **H3 image gallery** (card layout · multi-select · Reuse Setting · Prompt View · full-screen pan / zoom)</sub>|
 | **Character Sheet** 🆕 | 레퍼런스에서 캐릭터 시트 생성(전용 프롬프트 박스)<br><sub>character sheets from references (own prompt box)</sub>|
@@ -934,7 +943,7 @@ MiniMax H3 only accepts frame counts on a **17k+5 grid** and a single pass is VR
 | **레퍼런스 비디오/오디오 슬롯** 🆕<br><sub>Reference video / audio slots</sub>| 이미지 칸과 같은 썸네일 타일. 비디오는 **마우스 오버 시 무음 재생**되고 🖼 버튼으로 갤러리에서 바로 고를 수 있습니다. 타일 아래 재생/정지·처음부터·재생시간·(오디오)스크럽 바·in·out·소스 정보. **in/out은 그 타일이 재생하는 구간**이라 값을 고치면 즉시 반영되고, 파일을 처음 넣으면 in 0 / out 전체 길이로 채워집니다<br><sub>thumbnail tiles like the image slots — video previews muted on hover and can be picked straight from the gallery. Transport, play time, scrub bar (audio), in/out and source facts sit under each tile. **in/out is the window the tile plays**, applied live; a newly added file starts at in 0 / out = full length</sub>|
 | **프롬프트 자동 분할**<br><sub>Prompt auto-split</sub>| `[Shot N]` 타임코드 · `---` · 빈 줄 기준으로 긴 브리프를 클립별 프롬프트로 분할. 스타일 머리말과 사운드 꼬리말은 **공통 영역으로 올려서 모든 클립이 함께 받습니다** — 길이를 늘려도 룩이 유지되는 이유입니다<br><sub>splits a long brief on `[Shot N]`, `---`, or blank lines, and lifts the style preamble and sound tail into the common header/footer so every clip carries them</sub>|
 | **이미지 → 브리프**<br><sub>Image → Brief</sub>| 이미지 1~8장(First/Last=최대 2, Reference=최대 8)을 브리프로 변환. **ComfyUI 자체 CLIP**을 씁니다(`TextGenerate`로 이미지 전체를 한 번에 배치 분석 — 진짜 멀티이미지). 브리프 작성 모델과 비전 분석 모델은 각각 따로 지정<br><sub>turns 1-8 images (First/Last: max 2, Reference: max 8) into a brief, using **ComfyUI's own CLIP** via `TextGenerate` — every image batched in one call, genuine multi-image. Brief-writing and vision-analysis models are set separately. (v1.20.0: the external Ollama backend was removed)</sub>|
-| **가속 / 업스케일**<br><sub>Accel / Upscale</sub>| Turbo LoRA(FL2VA 전용) · SolAttn · Spectrum · None / Upscale Model · RTX VSR · **FlashVSR VSR** 🆕 · None. **Turbo를 켜면 H3 Cache는 자동으로 꺼집니다**(4스텝 스케줄은 캐시 재사용 임계값에 도달하지 않아 같이 켜면 속도/품질 비교가 왜곡됨). FlashVSR는 타일 기반이라 실시간 프리뷰가 없고(진행 중 배너로 대체), 좌측 패널과 갤러리 양쪽에서 모델/모드/배율/컬러픽스/타일 사이즈/타일 오버랩/시드/시드 컨트롤 8개 값을 설정합니다 — 기본값은 16GB 카드 기준 2배·384px 타일(약 7분 30초/클립), 타일을 256px로 줄이면 3배도 가능합니다(약 18분/클립)<br><sub>selectable acceleration and upscaling. **Turbo forces H3 Cache off** — its 4-step schedule never reaches the threshold H3 Cache reuses steps at, so leaving both on skews any speed/quality comparison. FlashVSR is tile-based with no live preview of its own (a waiting banner shows instead); both the left panel and the gallery expose the same 8 fields — model/mode/scale/color fix/tile size/tile overlap/seed/seed control. Shipped default is 2x/384px tiles on a 16GB card (~7m30s/clip); dropping the tile to 256px enables 3x (~18min/clip)</sub>|
+| **가속 / 업스케일**<br><sub>Accel / Upscale</sub>| Turbo · SolAttn · Spectrum · None / Upscale Model · RTX VSR · **FlashVSR VSR** 🆕 · None. **Turbo를 켜면 H3 Cache는 자동으로 꺼집니다**(4스텝 스케줄은 캐시 재사용 임계값에 도달하지 않아 같이 켜면 속도/품질 비교가 왜곡됨). FlashVSR는 타일 기반이라 실시간 프리뷰가 없고(진행 중 배너로 대체), 좌측 패널과 갤러리 양쪽에서 모델/모드/배율/컬러픽스/타일 사이즈/타일 오버랩/시드/시드 컨트롤 8개 값을 설정합니다 — 기본값은 16GB 카드 기준 2배·384px 타일(약 7분 30초/클립), 타일을 256px로 줄이면 3배도 가능합니다(약 18분/클립)<br><sub>selectable acceleration and upscaling. **Turbo forces H3 Cache off** — its 4-step schedule never reaches the threshold H3 Cache reuses steps at, so leaving both on skews any speed/quality comparison. FlashVSR is tile-based with no live preview of its own (a waiting banner shows instead); both the left panel and the gallery expose the same 8 fields — model/mode/scale/color fix/tile size/tile overlap/seed/seed control. Shipped default is 2x/384px tiles on a 16GB card (~7m30s/clip); dropping the tile to 256px enables 3x (~18min/clip)</sub>|
 | **ReCaVSR · RelayVSR 업스케일** 🆕<br><sub>ReCaVSR · RelayVSR upscale</sub>| 좌측 패널 **Upscale**과 **Postprocess → C. Upscale** 양쪽의 새 방식 두 가지. 모델 파일은 ⚙ Settings → **UpScale Model** 탭에서 고릅니다(RelayVSR: UNET + VAE, ReCaVSR: transformer, 디코더 `vae`용 Wan 2.2 VAE는 선택). **RelayVSR**(ComfyUI 코어 노드, 별도 팩 없음)는 모델 자체가 배율을 정합니다: x2 파일 = 2배, x4 파일 = 4배. **16GB VRAM에서는 x2 모델만 실용적**이고 x4는 어렵습니다. **Seed**만 있습니다(기본 42 고정, 직접 바꿀 수 있음 — 같은 영상·같은 시드면 결과가 똑같습니다). **ReCaVSR**(`ComfyUI-ReCaVSR` 팩 필요)은 **Scale · Color fix(none/adain/wavelet) · Decoder(flashdecoder/vae) · Kernels(fast/exact) · KV offload · Encoder(auto/hevc nvenc/h264 nvenc/h264) · Seed** 를 모두 표시합니다. 다운로드: RelayVSR [Comfy-Org/RelayVSR](https://huggingface.co/Comfy-Org/RelayVSR) (`diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors` → `models/diffusion_models/`, `vae/relayvsr_flash_vae_x2_fp32.safetensors` → `models/vae/`), ReCaVSR `models/recavsr/`에 `transformer_int8_convrot.safetensors`([PedroMarinhoDev/ReCaVSR-ComfyUI](https://huggingface.co/PedroMarinhoDev/ReCaVSR-ComfyUI), 6.27GB) 또는 bf16 `transformer.safetensors`와 `prompt.safetensors` · `flashdecoder.safetensors`([kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR))<br><sub>two new methods in both the left-panel **Upscale** and **Postprocess → C. Upscale**. Pick the model files in ⚙ Settings → **UpScale Model** (RelayVSR: UNET + VAE; ReCaVSR: transformer, plus the Wan 2.2 VAE for decoder `vae`, optional). **RelayVSR** (ComfyUI core nodes, no extra pack) lets the model decide the scale: the x2 file doubles, the x4 file quadruples. **On a 16GB VRAM card only the x2 model is practical**; x4 is hard. Only a **Seed** (fixed at 42 by default and editable — the same clip with the same seed gives the same result). **ReCaVSR** (needs the `ComfyUI-ReCaVSR` pack) shows every option: **Scale · Color fix (none/adain/wavelet) · Decoder (flashdecoder/vae) · Kernels (fast/exact) · KV offload · Encoder (auto/hevc nvenc/h264 nvenc/h264) · Seed**. Download: RelayVSR [Comfy-Org/RelayVSR](https://huggingface.co/Comfy-Org/RelayVSR) (`diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors` → `models/diffusion_models/`, `vae/relayvsr_flash_vae_x2_fp32.safetensors` → `models/vae/`); ReCaVSR: `transformer_int8_convrot.safetensors` ([PedroMarinhoDev/ReCaVSR-ComfyUI](https://huggingface.co/PedroMarinhoDev/ReCaVSR-ComfyUI), 6.27GB) or the bf16 `transformer.safetensors`, plus `prompt.safetensors` and `flashdecoder.safetensors` ([kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR)), all in `models/recavsr/`</sub>|
 | **TaoMate-RefVSR 업스케일** 🆕<br><sub>TaoMate-RefVSR upscale</sub>| **Upscale**과 **Postprocess → C. Upscale**의 새 방식. 영상을 H3로 다시 그려 디테일을 올립니다(2배, 클립의 레퍼런스 이미지 최대 3장 사용). 10초 영상을 2.0MP로 올리는 데 16GB 카드에서 7~14분, 원본은 약 0.5MP까지 권장. 한계를 넘으면 시작 전에 멈춥니다(**Max load**). 색과 대비가 진해지고 흰 배경이 누렇게 되거나 작은 로고·화장이 바뀔 수 있습니다. 로컬 전용.<br><sub>redraws the clip with H3 to add detail (2×, up to 3 of the clip's reference images). 7–14 min for 10 s to 2.0 MP on a 16GB card; use a source of about 0.5 MP. A run above **Max load** is refused before it starts. Colors get deeper, a white background can turn yellowish, and small logos or makeup can change. Local only.</sub>|
 | **CodecOPSD** 🆕 | Reference 모드의 켜기/끄기 아이콘(SEED 위). 레퍼런스의 중복 데이터를 줄여 생성이 10~15% 빨라집니다(레퍼런스 3장, 1.0→2.0MP 10초 기준 1분 30초~2분 50초 단축). 손동작과 작은 디테일이 달라질 수 있습니다. AnyFlow2에서는 Tiled 업스케일러일 때만 켤 수 있습니다. **비상업 라이선스라 자동으로 설치되지 않습니다** → [설치 방법](#codecopsd-install). 로컬 전용.<br><sub>on/off icon of Reference mode (above SEED). Skips repeated reference data: 10–15% faster with 3 reference images. Hand motion and small details can change. **Non-commercial license, so it is not installed automatically** → [how to install](#codecopsd-install). Local only.</sub>|
@@ -945,8 +954,10 @@ MiniMax H3 only accepts frame counts on a **17k+5 grid** and a single pass is VR
 | **Prompt Refine — Include Images** 🆕<br><sub>Prompt Refine — Include Images</sub>| 🔧 Refine 입력창의 **Include Images**를 켜면 지금 첨부된 이미지(First/Last의 첫·끝 프레임, Reference의 참조 이미지)를 비전 LLM이 다시 분석해, 이미지를 바꾼 뒤에도 프롬프트를 새 이미지에 맞게 고쳐 줍니다. 끄면 텍스트만 보냅니다<br><sub>tick **Include Images** in the Refine dialog and the images attached right now are re-analysed by the vision LLM, so the prompt is rewritten to match pictures you swapped after writing it; off = text only</sub>|
 | **LLM 백엔드 — Connect Custom** 🆕<br><sub>LLM backend — Connect Custom</sub>| Brief · Vision · LTX Upscale가 각각 OpenAI 호환 서버(LM Studio · Ollama · llama.cpp · 게이트웨이)를 따로 지정할 수 있습니다. 공개 주소는 HTTPS 필요, 로컬/사설망은 HTTP 가능. API 키는 *Connect & test* 때 한 번만 보내져 서버 메모리에만 머뭅니다(저장 안 함)<br><sub>Brief, Vision and LTX Upscale can each point at their own OpenAI-compatible server; public hosts need HTTPS, loopback / private LAN may use HTTP; the API key is sent once on Connect &amp; test and kept only in server memory</sub>|
 | **참조 영상 MP / 영상 에셋 설정** 🆕<br><sub>Reference video MP / video asset settings</sub>| 영상 타일의 **mp** 칸은 큐에 들어갈 때 영상을 그 MP까지 줄입니다(0 = 그대로, 원본보다 크게 키우지 않음, 파일은 변경 안 됨). Asset 탭의 영상 에셋은 **in/out 구간**(숫자칸 + Whole / ▶ Range), **mp (downscale)**, **Video sound**를 가지며 구간을 자른 카드에는 ✂ 표시가 붙습니다. 라이브러리 영상은 TJ_NODE의 레퍼런스 노드가 큐에 넣을 때 같은 설정을 적용합니다<br><sub>a video tile's **mp** downsizes it when queued (0 = as is, never upscaled, the file is not changed). A video asset in the Asset tab has an **in/out range** (number fields + Whole / ▶ Range), **mp (downscale)** and **Video sound**; trimmed cards show ✂. Library videos get the same settings applied by TJ_NODE's reference node when queued</sub>|
-| **Face Refine Turbo** 🆕<br><sub>Face Refine Turbo</sub>| 메인 Turbo 섹션과 같은 선택(None / Turbo LoRA (Basic) / larryvrh / SLA)과 모드별 LoRA·강도·steps. 메인 렌더의 Turbo와는 따로 저장됩니다<br><sub>the main Turbo section's choices (None / Turbo LoRA (Basic) / larryvrh / SLA) with a LoRA, strength and steps per mode, stored apart from the main render's Turbo</sub>|
-| **7+1 하이레스 마무리** 🆕<br><sub>7+1 hi-res finish</sub>| Turbo LoRA (Basic) 전용 체크박스. 8스텝 중 7스텝은 **Start MP**, 비디오 latent 업스케일(`MinimaxH3LatentUpscaler3D`) 후 마지막 1스텝은 **Final MP**에서 실행(UNET·LoRA·Turbo LoRA·SigmaShift + H3 Memory Optimization + Sol-Attn block-sparse 고정 구성). 켜면 steps는 8로 고정, Canvas MP는 잠김. First/Last·Reference는 2단계용 conditioning을 최종 크기로 한 번 더 만듭니다. 프리셋 저장·Reuse에 포함, 2단계 **Activation chunk rows**(기본 2048) 설정, 렌더 중 마지막 스텝에는 프리뷰에 안내 문구, 갤러리 카드는 연핑크 테두리<br><sub>Turbo LoRA (Basic) only. 7 of 8 steps at **Start MP**, a latent upscale, then the last step at **Final MP** (same UNET / LoRAs / turbo LoRA / SigmaShift plus fixed H3 Memory Optimization and Sol-Attn block-sparse attention). Steps lock to 8 and Canvas MP is locked while on; First/Last and Reference build a second conditioning at the final size. Saved in presets and Reuse; a stage-2 **Activation chunk rows** field (default 2048); the preview shows a note during the last step; gallery cards get a light-pink border</sub>|
+| **Face Refine** 🆕 | 이미 만든 클립에서 작게 나온 얼굴을 추적해 H3로 다시 그린 뒤 원본에 붙입니다(색·떨림·선명도는 [FaceRefine-Plus](https://github.com/AnniCodex/ComfyUI-H3-FaceRefine-Plus)가 자동 처리, **Denoise strength** 기본 0.30). Start / Length로 구간만 고칠 수 있습니다. **Turbo**(None / Turbo LoRA (Basic))는 메인 렌더와 따로 저장됩니다<br><sub>tracks small faces in a finished clip, redraws them with H3 and pastes them back (color, wobble and sharpness are handled by FaceRefine-Plus; **Denoise strength** defaults to 0.30). Start / Length limits it to a range. Its **Turbo** (None / Turbo LoRA (Basic)) is stored apart from the main render's</sub>|
+| **Motion Smooth** 🆕 | Postprocess G. 타이밍이 어긋난 프레임을 RIFE로 다시 맞추고(**Fix timing**), 움직이는 곳에만 모션 블러를 넣습니다(**Blur strength** 0~3, 기본 1.0). 크기·프레임 수·fps는 그대로입니다. `rife49.pth`와 ComfyUI-TJ_NODE v2.39.0 이상 필요, 로컬 전용<br><sub>Postprocess G. Re-times frames that are off with RIFE (**Fix timing**) and adds motion blur only where things move (**Blur strength** 0–3, default 1.0). Size, frame count and fps stay the same. Needs `rife49.pth` and ComfyUI-TJ_NODE v2.39.0+; local only</sub>|
+| **Turbo** 🆕 | **None** · **Turbo LoRA (Basic)**(아무 터보 LoRA나, 스텝은 LoRA에 맞게) · **AnyFlow2**(NVIDIA 4스텝, `.pt` LoRA를 Text/First-Last용과 Reference용으로 지정, 로컬 전용)<br><sub>**None** · **Turbo LoRA (Basic)** (any turbo LoRA, set the steps it was made for) · **AnyFlow2** (NVIDIA 4-step; pick the `.pt` LoRAs for Text / First-Last and for Reference; local only)</sub>|
+| **Split Sigma (하이레스 마무리)** 🆕<br><sub>Split Sigma (hi-res finish)</sub>| 터보 스텝을 LOW + HIGH로 나눕니다(예: 8 = 7+1, AnyFlow2 4 = 3+1). LOW는 **Start MP**에서, 비디오 latent를 업스케일한 뒤 HIGH는 **Final MP**에서 실행합니다. 업스케일러는 **H3 Latent Upscaler**(3D / 2D 선택) 또는 **H3 Latent Upscale Tiled (TJ)**(`tile n/N` 진행 표시). 시드(Fixed)와 Start MP가 같으면 앞 단계를 다시 계산하지 않습니다(클립 하나일 때). 켜져 있는 동안 Canvas MP는 잠기고, 갤러리 카드는 연핑크 테두리입니다<br><sub>splits the turbo steps into LOW + HIGH (8 = 7+1, AnyFlow2 4 = 3+1). LOW runs at **Start MP**, the video latent is upscaled, HIGH runs at **Final MP**. Upscaler: **H3 Latent Upscaler** (3D / 2D) or **H3 Latent Upscale Tiled (TJ)** (shows `tile n/N`). With a fixed seed and the same Start MP the first part is not computed again (single clip). Canvas MP is locked while on; gallery cards get a light-pink border</sub>|
 | **Asset Library** 🆕<br><sub>Asset Library</sub>| Asset 탭의 **+ Add ▾** 메뉴(Single Image · Images as a set 2-10 · Video · Audio · From Gallery)로 이미지·영상·오디오·세트를 등록·정리하고 프로젝트로 묶어, 참조 이미지를 파일 대신 에셋/프로젝트로 지정합니다. 프롬프트의 `@토큰`은 자동완성되고 LLM 작성·리파인도 같은 토큰을 씁니다<br><sub>register and organise images / videos / audio / sets in the Asset tab (**+ Add ▾**: Single Image · Images as a set 2-10 · Video · Audio · From Gallery), group them into projects, and use assets or a project as references instead of files; @tokens autocomplete in the prompt and the LLM writes with them</sub>|
 | **갤러리 Load more** 🆕<br><sub>Gallery Load more</sub>| 갤러리·레퍼런스 비디오 피커가 Settings → Output의 **Gallery — items per load**(기본 50, 10–300)만큼 먼저 불러오고 *Load more*로 이어 불러옵니다. 새로고침·삭제 후에도 불러온 개수를 유지합니다<br><sub>galleries and the reference-video picker load the first page (Settings → Output → Gallery — items per load, default 50, 10–300) and more on demand; refresh / delete keep what was loaded</sub>|
 | **설정 저장**<br><sub>Settings persistence</sub>| 노드 설정이 **워크플로우에 함께 저장**됩니다. 다른 PC에서 열거나 남에게 파일을 넘겨도 그대로 재현되고, 한 그래프에 노드를 여러 개 둬도 각자 값을 유지합니다<br><sub>settings are saved inside the workflow, so the file reproduces on another machine and multiple nodes keep separate values</sub>|
@@ -1027,7 +1038,7 @@ only `BasicGuider` (positive-only), like MiniMax H3, don't have this problem.
 | Diffusion Model (REF2VA) | `models/diffusion_models/` | Reference 모드용<br><sub>for reference mode</sub>|
 | Text Encoder | `models/text_encoders/` | Qwen3-VL 계열, `CLIPLoader type=minimax`<br><sub>Qwen3-VL, loaded with `type=minimax`</sub>|
 | Video VAE / Audio VAE | `models/vae/` | 두 개 모두 필요<br><sub>both are required</sub>|
-| Turbo LoRA (선택) | `models/loras/` | Accel = Turbo LoRA 일 때<br><sub>when Accel = Turbo LoRA</sub>|
+| Turbo LoRA / AnyFlow2 LoRA (선택) | `models/loras/` | Turbo = Turbo LoRA (Basic) 또는 AnyFlow2일 때. AnyFlow2의 `.pt` 파일은 [여기](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections)서 직접 받습니다<br><sub>when Turbo = Turbo LoRA (Basic) or AnyFlow2. Download the AnyFlow2 `.pt` files [here](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections)</sub>|
 | RelayVSR UNET + VAE (선택) 🆕 | `models/diffusion_models/` · `models/vae/` | Upscale / Postprocess = RelayVSR. x2 쌍 권장(16GB), x4는 어려움<br><sub>when Upscale / Postprocess = RelayVSR; the x2 pair is the one for 16GB, x4 is hard</sub>|
 | ReCaVSR transformer (선택) 🆕 | `models/recavsr/` | Upscale / Postprocess = ReCaVSR (`prompt.safetensors`, `flashdecoder.safetensors`도 같은 폴더)<br><sub>when Upscale / Postprocess = ReCaVSR (with `prompt.safetensors` and `flashdecoder.safetensors` in the same folder)</sub>|
 | TaoMate-RefVSR (선택) 🆕 | `models/loras/` · `models/latent_upscale_models/` | `TaoMate-RefVSR-1550-raw-PCA-r16.safetensors` · `TaoMate-RefVSR-upsampler.safetensors` ([다운로드](https://huggingface.co/Denoche/ComfyUI-TaoMate-RefVSR)), H3 모델은 `minimax_h3_ref2va_pruned_int8_convrot`<br><sub>when Upscale / Postprocess = TaoMate-RefVSR</sub>|
@@ -1044,7 +1055,6 @@ only `BasicGuider` (positive-only), like MiniMax H3, don't have this problem.
 | [ComfyUI-MiniMaxH3-FirstBlockCache](https://github.com/duckyshell/ComfyUI-MiniMaxH3-FirstBlockCache) | 스텝 캐시 가속<br><sub>step-reuse cache</sub>| 해당 옵션만 비활성<br><sub>that option disabled</sub>|
 | [ComfyUI-PlagueKind-Nodes](https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes) | H3 SLA Attention<br><sub>block-sparse attention</sub>| 해당 옵션만 비활성<br><sub>that option disabled</sub>|
 | [ComfyUI-sol-attn](https://github.com/designloves2/ComfyUI-sol-attn) | H3 Sol 어텐션 · Fused Modulation<br><sub>H3 Sol attention + AdaLN fusion</sub>| 해당 옵션만 비활성<br><sub>that option disabled</sub>|
-| [ComfyUI-MiniMax-H3-Turbo](https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo) | Turbo LoRA / Turbo 샘플러<br><sub>turbo LoRA + sampler</sub>| Accel=Turbo 비활성<br><sub>turbo accel disabled</sub>|
 | [ComfyUI-SolAttn_triton](https://github.com/kijai/ComfyUI-SolAttn_triton) | SolAttn 가속<br><sub>SolAttn acceleration</sub>| Accel=SolAttn 비활성<br><sub>SolAttn disabled</sub>|
 | [ComfyUI-ReCaVSR](https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR) 🆕 | ReCaVSR 업스케일 (`ReCaVSRLoader` · `ReCaVSRUpscale`)<br><sub>ReCaVSR upscale</sub>| Upscale=ReCaVSR 비활성<br><sub>ReCaVSR upscale disabled</sub>|
 | [ComfyUI-TaoMate-RefVSR](https://github.com/1Kynx/ComfyUI-TaoMate-RefVSR) 🆕 | TaoMate-RefVSR 업스케일<br><sub>TaoMate-RefVSR upscale</sub>| Upscale=TaoMate-RefVSR 비활성<br><sub>TaoMate-RefVSR disabled</sub>|
@@ -1266,8 +1276,11 @@ Download the Ace-Step 1.5 / MiniMax Music 3 model files from their own distribut
 ## 버그 수정 이력
 ## Bug Fix History
 
-### v1.20.0 (현재) — MiniMax H3: 클립별 레퍼런스 오버라이드
-### v1.20.0 (Current) — MiniMax H3: per-clip reference override
+> 최신 변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있습니다. 아래는 초기 버전 기록입니다.
+> The current history is in [CHANGELOG.md](CHANGELOG.md); below are early versions.
+
+### v1.20.0 — MiniMax H3: 클립별 레퍼런스 오버라이드
+### v1.20.0 — MiniMax H3: per-clip reference override
 
 - **추가** 클립별 레퍼런스 오버라이드 — 헤더·사운드 꼬리말까지 함께 따라갑니다
 - **추가** 레퍼런스 비디오/오디오 입력을 미리보기·재생 가능한 썸네일 타일로 교체
@@ -1374,7 +1387,6 @@ Download the Ace-Step 1.5 / MiniMax Music 3 model files from their own distribut
 - **[Krea2] I2I ControlNet 추가** — comfyui-krea2-controlnet 통합. I2I 탭 하단에 ControlNet 패널 추가. Control LoRA 선택 + 강도 + Channel Mode(RGB/Grayscale) + Normalize + Invert + 컨트롤 이미지 업로드. ON/OFF 토글로 기존 I2I와 동일하게 사용 가능. Depth Control LoRA: [Patil/Krea-2-depth-controlnet](https://huggingface.co/Patil/Krea-2-depth-controlnet)
 
 ### v1.4.1
-### v1.4.1 (Current)
 
 - **[전체] LoRA 트리거 워드 초기화 버그 수정**: `loraSelect` 검색 필터 입력 시 표시값(`s.value`)이 아닌 내부 `currentValue` 기준으로 복원하도록 수정 — `availableLoras` 로드 전 UI가 "none"으로 표시된 상태에서 검색 타이핑 시 currentValue가 오염되던 문제 해결
 - **[All] LoRA fixed the LoRA trigger-word reset bug**: `loraSelect` when typing in the search filter display value(`s.value`)instead of the internal `currentValue` restored based on — `availableLoras` before availableLoras was loaded, the UI "none"fixed an issue where typing in search while displayed as "none" corrupted currentValue
@@ -1861,8 +1873,8 @@ Video + audio node. It needs **two UNETs, a text encoder and both VAEs**.
 ### 3-7. SeedVR2 Upscale 모델 (전체 노드 공용)
 ### 3-7. SeedVR2 Upscale model (shared by all nodes)
 
-모든 노드의 **UPSCALE 모드**에서 동일한 폴더를 사용합니다.
-Node **UPSCALE Mode**to use.
+Image Studio ONE의 **UPSCALE 탭**(SeedVR2)이 사용하는 폴더입니다.
+Used by the **UPSCALE tab** (SeedVR2) of Image Studio ONE.
 
 #### → `models/SEEDVR2/`
 
@@ -1875,8 +1887,8 @@ Node **UPSCALE Mode**to use.
 
 > DiT 모델과 VAE 모델 **둘 다** 필요합니다.  
 > DiT model VAE model **both** are required.
-> Upscale 모드 → **↻ Refresh** 버튼으로 모델 목록을 새로 고칩니다.
-> Upscale Mode → **↻ Refresh** button refreshes the model list.
+> UPSCALE 탭 → **↻ Refresh** 버튼으로 모델 목록을 새로 고칩니다.
+> UPSCALE tab → **↻ Refresh** button refreshes the model list.
 
 ---
 
@@ -1945,7 +1957,6 @@ Settings → **Model Override** enable the checkbox to expose input slots on the
 | **RE-BG**       | 배경 완전 재생성<br><sub>completely regenerate the background</sub>| BiRefNet으로 피사체 분리 → 새 배경 생성 후 합성<br><sub>BiRefNet separate the subject → generate a new background and composite it</sub>|
 | **CONTROLNET**  | 레퍼런스 기반 생성<br><sub>reference-based generation</sub>| 레퍼런스 이미지 → Preprocessor 선택 → Strength 조절<br><sub>reference image → Preprocessor selection → Strength adjustment</sub>|
 | **FACE REDRAW** | 얼굴 자동 감지 후 재생성<br><sub>automatically detect and regenerate the face</sub>| YOLOv8/v9 감지 → LoRA 적용 재생성 → 원본에 자연 블렌드<br><sub>YOLOv8/v9 detection → LoRA regenerate with LoRA → blend naturally into the original</sub>|
-| **UPSCALE**     | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>| DiT 모델 + VAE 선택 → Resolution / Attention Mode 설정<br><sub>DiT model + VAE selection → Resolution / Attention Mode settings</sub>|
 
 ### Flux.2 Klein ONE STUDIO (TJ)
 
@@ -1956,7 +1967,6 @@ Settings → **Model Override** enable the checkbox to expose input slots on the
 | **EDIT**     | 멀티 레퍼런스 편집<br><sub>multi-reference editing</sub>| 참조 이미지 1~5장, Size Source (이미지1 기준 출력 크기)<br><sub>reference images 1~5, Size Source (output size based on Image 1)</sub>|
 | **PAINT**    | 특정 영역 재생성 + Outpaint<br><sub>regenerate selected area + Outpaint</sub>| 캔버스 마스크 드로잉, 아웃페인트 방향/크기 설정<br><sub>draw a canvas mask, set Outpaint direction and size</sub>|
 | **FACESWAP** | 얼굴 교체 재생성<br><sub>face replacement and regeneration</sub>| Source(얼굴 공여자) + Target(원본) 업로드, BFS LoRA 강도 조절<br><sub>Source(face donor) + Target(original) upload, BFS LoRA adjust strength</sub>|
-| **UPSCALE**  | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>| DiT 모델 + VAE 선택<br><sub>DiT model + VAE selection</sub>|
 
 ### Qwen Image Edit 2511 ONE STUDIO (TJ)
 
@@ -1968,7 +1978,6 @@ Settings → **Model Override** enable the checkbox to expose input slots on the
 | **PAINT**    | 특정 영역 재생성<br><sub>regenerate selected area</sub>| ComfyUI 내장 마스크 에디터, Denoise 0.7~0.9 권장<br><sub>ComfyUI built-in mask editor, Denoise 0.7~0.9 recommended</sub>|
 | **FACESWAP** | 얼굴 교체<br><sub>face replacement</sub>| Target + Source 이미지, BFS LoRA 필수<br><sub>Target + Source image, BFS LoRA required</sub>|
 | **ANGLE**    | 카메라 앵글 3D 조절<br><sub>3D camera-angle control</sub>| H(방위각) · V(고도각) · Z(줌) 드래그 조절, Camera Angle LoRA (⚙ Settings)<br><sub>H(azimuth) · V(elevation) · Z(zoom) drag control, Camera Angle LoRA (⚙ Settings)</sub>|
-| **UPSCALE**  | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>| DiT 모델 + VAE 선택<br><sub>DiT model + VAE selection</sub>|
 
 ### Krea 2 ONE STUDIO (TJ)
 
@@ -1976,7 +1985,6 @@ Settings → **Model Override** enable the checkbox to expose input slots on the
 | ----------- | -------------------- | ------------------------------------------------------------ |
 | **T2I**     | 텍스트 → 이미지<br><sub>→ image</sub>| 해상도, Steps, CFG, Sampler, LoRA (최대 3개), Lightning LoRA (⚙ Settings)<br><sub>resolution, Steps, CFG, Sampler, LoRA ( 3), Lightning LoRA (⚙ Settings)</sub>|
 | **I2I**     | 이미지 → 이미지 변형<br><sub>image → image</sub>| 소스 이미지, Denoise 조절<br><sub>source image, Denoise adjustment</sub>|
-| **UPSCALE** | SeedVR2 AI 업스케일<br><sub>SeedVR2 AI</sub>| DiT 모델 + VAE 선택<br><sub>DiT model + VAE selection</sub>|
 
 ### SDXL ONE STUDIO (TJ) 🧪
 
@@ -2098,7 +2106,7 @@ LLM The feature **GGUF ** model supports. Some models may be incompatible; try a
 | 증상<br><sub>Symptom</sub>| 해결 방법<br><sub>Solution</sub>|
 | -------------------------------------- | ------------------------------------------------------------ |
 | 모델이 드롭다운에 안 보임<br><sub>model not shown in the dropdown</sub>| Settings → ↻ **Refresh Models** 클릭<br><sub>Settings → ↻ **Refresh Models** click</sub>|
-| SEEDVR2 모델 목록 안 나옴<br><sub>SEEDVR2 model list is empty</sub>| Upscale 모드 → **↻ Refresh** 클릭 · `models/SEEDVR2/` 폴더 확인<br><sub>Upscale Mode → **↻ Refresh** click · `models/SEEDVR2/` check the folder</sub>|
+| SEEDVR2 모델 목록 안 나옴<br><sub>SEEDVR2 model list is empty</sub>| UPSCALE 탭 → SeedVR2 → **↻ Refresh** 클릭 · `models/SEEDVR2/` 폴더 확인<br><sub>UPSCALE tab → SeedVR2 → **↻ Refresh** · `models/SEEDVR2/` check the folder</sub>|
 | Outpaint 생성 시 완전히 새 이미지 생성<br><sub>Outpaint generates a completely new image during Outpaint</sub>| ComfyUI-KJNodes 최신 버전 설치 확인 (`ImagePadKJ` 노드 필요)<br><sub>ComfyUI-KJNodes make sure the latest version is installed (`ImagePadKJ` node required)</sub>|
 | Face Redraw 오류<br><sub>Face Redraw error</sub>| ComfyUI-Impact-Pack + ComfyUI-Impact-Subpack 설치 확인<br><sub>ComfyUI-Impact-Pack + ComfyUI-Impact-Subpack verify installation</sub>|
 | KV Cache 오류 (Klein)<br><sub>KV Cache error (Klein)</sub>| 파일명에 `kv` 미포함 시 자동 비활성화 — KV 모델 파일명 확인<br><sub>Models whose filenames contain `kv` automatically disabled when the filename does not contain kv — KV check the KV model filename</sub>|
@@ -2109,11 +2117,11 @@ LLM The feature **GGUF ** model supports. Some models may be incompatible; try a
 | 언어 전환 후 반영 안 됨<br><sub>language change is not applied</sub>| Settings에서 언어 선택 후 자동 새로고침 대기<br><sub>Settingsto automatically refreshes after selection</sub>|
 | **[MiniMax H3]** 모드 버튼이 눌리지 않음<br><sub>a mode pill is greyed out</sub>| 그 모드의 UNET이 지정되지 않은 상태입니다. 상단 ⚠ 경고를 클릭 → Settings에서 First/Last · Reference UNET 지정<br><sub>its UNET is unset — click the ⚠ in the top bar and set it in Settings</sub>|
 | **[MiniMax H3]** 오디오 디코딩 크기 불일치 오류<br><sub>audio decode tensor-size mismatch</sub>| 오디오 VAE 슬롯에 `minimax_h3_audio_vae_*` 가 맞게 지정됐는지 확인. 다른 오디오 VAE(LTX 등)를 넣으면 발생합니다<br><sub>the audio VAE slot must hold a MiniMax audio VAE</sub>|
-| **[MiniMax H3]** Reference 모드에서 Turbo가 안 보임<br><sub>Turbo missing in Reference mode</sub>| 정상입니다. Turbo LoRA는 FL2VA 전용이라 Reference에서는 제공되지 않습니다 (걸면 adaln 오류) — SolAttn·Spectrum·None 사용<br><sub>expected: turbo LoRAs are FL2VA-only</sub>|
+| **[MiniMax H3]** Turbo를 켰는데 결과가 뭉개짐<br><sub>Turbo gives a mushy result</sub>| 모드에 맞는 LoRA인지 확인하세요. First/Last · Text용(FL2VA)과 Reference용(REF2VA) LoRA가 다르고, 스텝도 그 LoRA가 만들어진 값이어야 합니다<br><sub>use the LoRA made for the mode (FL2VA for Text / First-Last, REF2VA for Reference) and the step count it was made for</sub>|
 | **[MiniMax H3]** 레퍼런스 **비디오** 항목이 없음<br><sub>reference video inputs missing</sub>| ComfyUI-VideoHelperSuite 설치 확인 (`VHS_LoadVideo`)<br><sub>install ComfyUI-VideoHelperSuite</sub>|
 | **[MiniMax H3]** 합본(스티치) 실패<br><sub>stitching fails</sub>| ffmpeg가 필요합니다. `pip install imageio-ffmpeg` 또는 시스템 PATH에 ffmpeg 설치<br><sub>needs ffmpeg — `pip install imageio-ffmpeg` or put one on PATH</sub>|
 | **[MiniMax H3]** 클립이 이어지지 않고 따로 노는 느낌<br><sub>clips feel unrelated</sub>| Continuity를 **Last Frame Chain**으로. 그리고 공통 스타일·사운드 문구는 **COMMON Prompt**에 넣으세요(모든 클립에 전달됩니다)<br><sub>use Last Frame Chain, and put shared style/sound text in COMMON Prompt</sub>|
-| **[MiniMax H3]** 생성 후 VRAM이 안 내려감<br><sub>VRAM stays high after a run</sub>| 실행이 끝나면 자동 해제됩니다. 즉시 비우려면 상단 🗑 버튼<br><sub>freed automatically when a run ends; 🗑 in the top bar frees it now</sub>|
+| **[MiniMax H3]** 생성 후 VRAM이 안 내려감<br><sub>VRAM stays high after a run</sub>| 실행이 끝나면 자동 해제됩니다. 즉시 비우려면 상단 🗑 버튼(모든 모델 + 캐시)<br><sub>freed automatically when a run ends; 🗑 in the top bar frees every model and the cache now</sub>|
 | **[전체]** 워크플로우를 열었는데 설정이 기본값<br><sub>settings are default after opening a workflow</sub>| v1.10.0 이전에 저장한 워크플로우입니다. 그때는 설정이 파일에 담기지 않았습니다 — 다시 설정하고 저장하면 이후로는 유지됩니다<br><sub>saved before v1.10.0, when settings were not stored in the file</sub>|
 
 ---
@@ -2136,7 +2144,7 @@ ComfyUI/
     │   └── bbox/                 ← face_yolov8m.pt 등 (Z-Image Face Redraw)
     ├── background_removal/       ← BiRefNet 모델 (Z-Image RE-BG)
     ├── upscale_models/           ← ESRGAN 계열 (SDXL Upscale · MiniMax H3 Upscale)
-    └── SEEDVR2/                  ← SeedVR2 DiT + VAE (전체 노드 Upscale)
+    └── SEEDVR2/                  ← SeedVR2 DiT + VAE (UPSCALE 탭)
 ```
 
 MiniMax H3는 위 폴더들을 그대로 씁니다 — UNET 2종은 `diffusion_models/`, 텍스트 인코더는 `text_encoders/`,
@@ -2166,8 +2174,8 @@ The core idea and basic structure of this package were inspired by **[yanokusnir
 > — 단일 노드에서 Flux.2 Klein을 올인원으로 다루는 핵심 아이디어의 원작
 > — the original project behind the core idea of handling Flux.2 Klein as an all-in-one solution within a single node
 
-TJ NODE STUDIO ONE 패밀리(Image Studio ONE의 8개 모델 · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image)는 이 아이디어를 기반으로 다중 모델·다중 모드로 확장한 파생 작업입니다.  
-The TJ NODE STUDIO ONE family (the 8 models of Image Studio ONE · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image) is a derivative work that expands this idea to multiple models and multiple modes.
+TJ NODE STUDIO ONE 패밀리(Image Studio ONE의 9개 모델 · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image)는 이 아이디어를 기반으로 다중 모델·다중 모드로 확장한 파생 작업입니다.  
+The TJ NODE STUDIO ONE family (the 9 models of Image Studio ONE · MiniMax H3 · LTX 2.5 · MusicMaker · ITDA · Vertex Image) is a derivative work that expands this idea to multiple models and multiple modes.
 원작자의 기여와 오픈소스 정신에 진심으로 감사드립니다. 🙏
 We sincerely thank the original author for their contribution and open-source spirit.. 🙏
 
@@ -2198,7 +2206,8 @@ Several nodes were heavily reworked and integrated into the TJ wireless workflow
 - [duckyshell/ComfyUI-MiniMaxH3-FirstBlockCache](https://github.com/duckyshell/ComfyUI-MiniMaxH3-FirstBlockCache) — 스텝 재사용 캐시 / step-reuse cache
 - [PlagueKind/ComfyUI-PlagueKind-Nodes](https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes) — H3 SLA Attention (블록-스파스) / H3 SLA Attention (block-sparse)
 - [designloves2/ComfyUI-sol-attn](https://github.com/designloves2/ComfyUI-sol-attn) — H3 Sol 어텐션 · Fused Modulation / H3 Sol attention + AdaLN fusion (원 저장소 삭제되어 미러 / original repo deleted, this is a mirror)
-- [Larryvrh/ComfyUI-MiniMax-H3-Turbo](https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo) — Turbo LoRA · 샘플러 / turbo LoRA + sampler
+- [NVlabs/AnyFlow](https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui) (NVIDIA, Apache-2.0) — AnyFlow2 4스텝 Turbo LoRA와 노드 / 4-step turbo LoRA and nodes
+- [Larryvrh/ComfyUI-MiniMax-H3-Turbo](https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo) — Turbo LoRA · 샘플러 / turbo LoRA + sampler (이전 버전에서 사용 / used in earlier versions)
 - [kijai/ComfyUI-SolAttn_triton](https://github.com/kijai/ComfyUI-SolAttn_triton) — SolAttn 가속 / acceleration
 - [xmarre/ComfyUI-Spectrum-MiniMax-H3](https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3) — Spectrum 가속 / acceleration
 - [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) — 라이브 프리뷰 / live preview

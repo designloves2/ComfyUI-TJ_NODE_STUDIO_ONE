@@ -1,5 +1,7 @@
 # Civitai 등록 문구 — MiniMax H3 ONE STUDIO
 
+> v1.10.0 때 쓴 원고입니다. 지금과 다른 내용(노드 목록, Turbo, UPSCALE 등)이 있으니 다시 올릴 때는 README 기준으로 고쳐 쓰세요.
+
 붙여넣기용 원고입니다. 섹션 제목 = Civitai 입력란.
 
 ---

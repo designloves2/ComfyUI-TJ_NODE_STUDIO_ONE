@@ -44,6 +44,9 @@ LTX 2.5 Director 코드가 들어간 릴리즈부터 이 패키지 전체는 **G
 - https://github.com/ideogram-oss/ideogram4.6 — weights and magic prompt LoRA under the **Ideogram 4.6 Non-Commercial** license.
 - The caption format (bbox order, key order, palettes) follows its `docs/prompting.md`. The nodes used are ComfyUI core; no code is copied here.
 
+## AnyFlow2 (separate pack, not bundled)
+- https://github.com/NVlabs/AnyFlow (branch `anyflow2-comfyui`, NVIDIA, Apache-2.0). Cloned unmodified by the installer; no code is copied here. Its LoRA files are downloaded by the user.
+
 ## TaoMate-RefVSR (separate pack, not bundled)
 - Node pack: https://github.com/1Kynx/ComfyUI-TaoMate-RefVSR (Apache-2.0), an adaptation of https://github.com/TaoLiveAIGC/TaoMate-RefVSR. Cloned unmodified by the installer; no code is copied here.
 - Models: https://huggingface.co/Denoche/ComfyUI-TaoMate-RefVSR (MiniMax H3 Community license), downloaded by the user.

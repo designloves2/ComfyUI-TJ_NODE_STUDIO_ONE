@@ -15,8 +15,48 @@ MANUAL.add({
     "en": "Settings window (⚙)"
    },
    "body": {
-    "ko": "노드 오른쪽 위의 ⚙를 누르면 그 노드의 설정 창이 열립니다. 노드마다 탭 구성은 조금 다르지만 공통으로 **Model**(또는 노드 전용 모델 탭), **LLM**, **Translation**, **Node Skin** 탭이 있습니다. 위쪽 **Save All**로 저장하고 ✕로 닫습니다(Esc도 됩니다).\n• **모델 칸** — 각 칸 위의 검색창으로 파일을 찾고, **↻ Refresh Models**로 ComfyUI를 다시 켜지 않고 모델 폴더를 다시 읽습니다.\n• **언어** — 한국어 / English. 바꾸면 페이지를 새로고침합니다.\n• **Negative Prompt** — 모든 모드에 적용됩니다. **Prompt Suffix** — 프롬프트 뒤에 자동으로 붙습니다.\n• **Save Folder** — `ComfyUI/output/` 안의 저장 폴더 이름.\n• **모델 오버라이드 슬롯** — 켜면 Primitive(String) 노드로 모델 파일명을 연결해 설정 칸보다 우선 적용합니다(.gguf는 자동으로 GGUF 로더 사용).\n• **SeedVR2 업스케일 모델** — 이미지 노드의 UPSCALE 모드가 공통으로 씁니다(`models/SEEDVR2/`의 DiT + VAE 모델).",
-    "en": "Press ⚙ at the top right of a node to open its settings window. The tabs differ a little per node, but all have **Model** (or a node-specific model tab), **LLM**, **Translation** and **Node Skin**. Use **Save All** at the top to save and ✕ to close (Esc works too).\n• **Model fields** — a search box above each field finds files; **↻ Refresh Models** rescans the model folders without restarting ComfyUI.\n• **Language** — 한국어 / English. Changing it reloads the page.\n• **Negative Prompt** — applies to every mode. **Prompt Suffix** — appended to the prompt automatically.\n• **Save Folder** — the folder name inside `ComfyUI/output/`.\n• **Model override slots** — when on, a Primitive(String) node can supply the model file name, which wins over the settings field (.gguf files use the GGUF loader automatically).\n• **SeedVR2 upscale model** — shared by the UPSCALE mode of the image nodes (a DiT + VAE model pair in `models/SEEDVR2/`)."
+    "ko": "노드 오른쪽 위의 ⚙를 누르면 그 노드의 설정 창이 열립니다. 노드마다 탭 구성은 조금 다르지만 공통으로 **Model**(또는 노드 전용 모델 탭), **LLM**, **Translation**, **Node Skin** 탭이 있습니다. 위쪽 **Save All**(Image Studio ONE에서는 **Save Current Setting**)로 저장하고 ✕로 닫습니다(Esc도 됩니다).\n• **모델 칸** — 각 칸 위의 검색창으로 파일을 찾고, **↻ Refresh Models**로 ComfyUI를 다시 켜지 않고 모델 폴더를 다시 읽습니다.\n• **언어** — 한국어 / English. 바꾸면 페이지를 새로고침합니다.\n• **Negative Prompt** — 모든 모드에 적용됩니다. **Prompt Suffix** — 프롬프트 뒤에 자동으로 붙습니다.\n• **Save Folder** — `ComfyUI/output/` 안의 저장 폴더 이름.\n• **모델 오버라이드 슬롯** — 켜면 Primitive(String) 노드로 모델 파일명을 연결해 설정 칸보다 우선 적용합니다(.gguf는 자동으로 GGUF 로더 사용).\n• **SeedVR2 업스케일 모델** — Image Studio ONE의 UPSCALE 탭이 씁니다(`models/SEEDVR2/`의 DiT + VAE 모델).",
+    "en": "Press ⚙ at the top right of a node to open its settings window. The tabs differ a little per node, but all have **Model** (or a node-specific model tab), **LLM**, **Translation** and **Node Skin**. Use **Save All** at the top (**Save Current Setting** in Image Studio ONE) to save and ✕ to close (Esc works too).\n• **Model fields** — a search box above each field finds files; **↻ Refresh Models** rescans the model folders without restarting ComfyUI.\n• **Language** — 한국어 / English. Changing it reloads the page.\n• **Negative Prompt** — applies to every mode. **Prompt Suffix** — appended to the prompt automatically.\n• **Save Folder** — the folder name inside `ComfyUI/output/`.\n• **Model override slots** — when on, a Primitive(String) node can supply the model file name, which wins over the settings field (.gguf files use the GGUF loader automatically).\n• **SeedVR2 upscale model** — used by the UPSCALE tab of Image Studio ONE (a DiT + VAE model pair in `models/SEEDVR2/`)."
+   }
+  },
+  {
+   "h": {
+    "ko": "켜기/끄기 아이콘 (Grain · Camera · Turbo · CodecOPSD)",
+    "en": "Switch icons (Grain · Camera · Turbo · CodecOPSD)"
+   },
+   "body": {
+    "ko": "SEED 위에 한 줄로 있고, 보라색이면 켜진 상태입니다. 그 화면에서 쓸 수 없는 것은 흐리게 보입니다. 켜면 옵션이 아이콘 위로 펼쳐집니다.\n• **Grain** — 결과 이미지에 필름 그레인을 입힙니다(로컬 전용, ComfyUI-TJ_NODE v2.40.0 이상). 영상은 Postprocess의 Add Grain을 쓰세요.\n• **Camera** — 카메라 앵글·높이·피사체를 정하면 카메라 문장이 프롬프트에 붙습니다(Camera Prompt).\n• **Turbo** — ⚙ Settings → Model에서 정한 Turbo LoRA를 켭니다. 스텝은 정해 둔 값(기본 8), CFG는 1이 되고 끄면 원래 값으로 돌아갑니다.\n• **CodecOPSD** — MiniMax H3 영상 화면에만 있고 Reference to Video에서 씁니다.",
+    "en": "One row above SEED; purple means on, and one that cannot be used on the current screen is greyed out. Options open above the icons.\n• **Grain** — film grain on the result (local only, ComfyUI-TJ_NODE v2.40.0+). For videos use Add Grain in Postprocess.\n• **Camera** — set angle, height and subject; the camera sentence is added to the prompt (Camera Prompt).\n• **Turbo** — turns on the Turbo LoRA chosen in ⚙ Settings → Model. Steps take the value set there (default 8) and CFG becomes 1; off restores your own values.\n• **CodecOPSD** — only on MiniMax H3 video screens, used in Reference to Video."
+   }
+  },
+  {
+   "h": {
+    "ko": "Next Gen 대기열 · Stop",
+    "en": "Next Gen queue and Stop"
+   },
+   "body": {
+    "ko": "• **⏭ Next Gen** — 생성 중에 설정을 바꿔 다음 작업으로 쌓습니다. Image Studio ONE은 모든 모델이 대기열 하나를 같이 쓰고, MiniMax H3와 LTX 2.5는 각자의 대기열이 있습니다. 대기열은 디스크에 저장되어 새로고침이나 재시작 뒤 이어집니다.\n• **Stop** — 내가 시작한 작업만 멈춥니다(다른 앱이나 탭의 작업은 그대로). 강화·번역 중에도 듣습니다. 대기열은 일시정지되며 **▶ 이어서 진행**으로 계속하고 **Clear all**로 비웁니다.",
+    "en": "• **⏭ Next Gen** — change the settings while a job runs and queue the next one. Image Studio ONE has one queue for all models; MiniMax H3 and LTX 2.5 have their own. Queues are kept on disk and carry on after a reload or restart.\n• **Stop** — ends only the job you started (jobs of other apps or tabs keep running), also during Prompt Enhance and translation. The queue is paused: **▶ 이어서 진행** continues it, **Clear all** empties it."
+   }
+  },
+  {
+   "h": {
+    "ko": "메모리 비우기 (🗑)",
+    "en": "Free memory (🗑)"
+   },
+   "body": {
+    "ko": "모든 모델을 VRAM과 RAM에서 내리고 ComfyUI 캐시를 비운 뒤, 전후 사용량을 화면 아래에 보여 줍니다. 작업이 도는 중이면 그 작업이 끝난 뒤 비웁니다. 다음 생성은 모델을 다시 읽느라 조금 늦게 시작합니다. Vertex Image에는 없습니다.",
+    "en": "Unloads every model from VRAM and RAM, clears ComfyUI's cache and shows the memory in use before and after at the bottom of the screen. During a job it runs when the job ends. The next generation starts a little later because models are read again. Vertex Image does not have it."
+   }
+  },
+  {
+   "h": {
+    "ko": "RunningHub로 생성하기",
+    "en": "Generating on RunningHub"
+   },
+   "body": {
+    "ko": "Generate 위의 **로컬 ⇄ RunningHub** 스위치로 생성만 클라우드에서 돌립니다(실행마다 포인트 차감). API Key와 Workflow ID는 MiniMax H3의 ⚙ Settings → Output에서 한 번만 넣으면 모든 노드가 같이 씁니다. RunningHub 모드에서는 모델 칸의 **🔎 RunningHub** 버튼으로 모델을 고릅니다. LTX 2.5 · ITDA · Vertex Image는 대상이 아닙니다. [설정 방법](https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE/blob/main/workflows/runninghub/README.md)",
+    "en": "The **Local ⇄ RunningHub** switch above Generate moves only the generation to the cloud (points are charged per run). Enter the API key and Workflow ID once in MiniMax H3 ⚙ Settings → Output; every node shares them. In RunningHub mode pick models with the **🔎 RunningHub** button next to a model box. LTX 2.5, ITDA and Vertex Image are not covered. [Setup guide](https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE/blob/main/workflows/runninghub/README.md)"
    }
   },
   {
@@ -35,8 +75,8 @@ MANUAL.add({
     "en": "Prompts and translation"
    },
    "body": {
-    "ko": "• 프롬프트 칸의 **EN / 한** 버튼으로 영어(모델에 가는 원문)와 한국어 보기를 오갑니다. 한국어만 고친 칸은 **Generate 직전에 자동으로 영어로 번역**됩니다.\n• 번역에 쓸 모델은 ⚙ Settings의 **Translation** 탭에서 한 번만 정하며 모든 노드가 같이 씁니다.\n• 노드별로 \"한글 번역 사용\"을 끄면 *자동* 번역만 꺼지고 EN/한 버튼은 남습니다.\n• OpenRouter 모델이 비어 있으면 임의의 모델을 쓰지 않고 \"모델을 선택하세요\" 안내를 띄우며 요청을 보내지 않습니다.\n• **Refine**, **Auto Enhance**, **Prompt Edit**, **Prompt Preset**은 프롬프트 줄의 버튼입니다. LLM은 ⚙ Settings의 LLM 탭에서 고릅니다.",
-    "en": "• The **EN / 한** button of a prompt box switches between the English text (what goes to the model) and the Korean view. A box where you edited only the Korean is **translated to English automatically right before Generate**.\n• The translation model is chosen once in the **Translation** tab of ⚙ Settings and shared by every node.\n• Turning off \"Korean translation\" for a node switches off only the *automatic* translation; the EN / 한 button stays.\n• If the OpenRouter model is empty, no model is picked for you: a \"choose a model\" notice appears and no request is sent.\n• **Refine**, **Auto Enhance**, **Prompt Edit** and **Prompt Preset** are buttons in the prompt row. The LLM is chosen in the LLM tab of ⚙ Settings."
+    "ko": "• 프롬프트 칸의 **EN / 한** 버튼으로 영어(모델에 가는 원문)와 한국어 보기를 오갑니다. 한국어만 고친 칸은 **Generate 직전에 자동으로 영어로 번역**됩니다.\n• 번역에 쓸 모델은 ⚙ Settings의 **Translation** 탭에서 한 번만 정하며 모든 노드가 같이 씁니다.\n• 노드별로 \"한글 번역 사용\"을 끄면 *자동* 번역만 꺼지고 EN/한 버튼은 남습니다.\n• OpenRouter 모델이 비어 있으면 임의의 모델을 쓰지 않고 \"모델을 선택하세요\" 안내를 띄우며 요청을 보내지 않습니다.\n• **Refine**, **Auto Enhance**, **Prompt Edit**, **Prompt Preset**은 프롬프트 줄의 버튼입니다. LLM은 ⚙ Settings의 LLM 탭에서 고릅니다.\n• **🕘 History**는 내가 입력한 원본 프롬프트를 기억합니다(LLM 결과 제외). 위쪽 탭으로 다른 모델이나 전체 기록도 불러옵니다.\n• **Thinking** 스위치(LLM · Translation 탭, 기본 꺼짐)는 모델이 답하기 전에 생각하게 할지 정하며, 모든 노드의 모든 LLM 호출에 적용됩니다. 켜면 느려집니다.\n• 로컬 LLM이 도는 동안 Generate는 거절되고, 생성 중에는 로컬 LLM이 거절됩니다(번역은 기다렸다 실행). OpenRouter는 제한이 없습니다.",
+    "en": "• The **EN / 한** button of a prompt box switches between the English text (what goes to the model) and the Korean view. A box where you edited only the Korean is **translated to English automatically right before Generate**.\n• The translation model is chosen once in the **Translation** tab of ⚙ Settings and shared by every node.\n• Turning off \"Korean translation\" for a node switches off only the *automatic* translation; the EN / 한 button stays.\n• If the OpenRouter model is empty, no model is picked for you: a \"choose a model\" notice appears and no request is sent.\n• **Refine**, **Auto Enhance**, **Prompt Edit** and **Prompt Preset** are buttons in the prompt row. The LLM is chosen in the LLM tab of ⚙ Settings.\n• **🕘 History** remembers the prompts you typed (not LLM output); its tabs also show the other models or all of them.\n• The **Thinking** switch (LLM and Translation tabs, off by default) decides whether a model reasons before it answers. It covers every LLM call of every node; on is slower.\n• While a local LLM runs, Generate is refused, and a local LLM is refused during a generation (translation waits its turn). OpenRouter is not limited."
    }
   },
   {
@@ -45,8 +85,8 @@ MANUAL.add({
     "en": "Gallery (🖼)"
    },
    "body": {
-    "ko": "• 저장된 결과를 타일로 보여 줍니다(무한 스크롤, 정사각형 격자).\n• 카드마다 ★ 즐겨찾기, 삭제, 폴더 열기, **Send to**(이미지를 다른 모드로 보내기)를 쓸 수 있습니다.\n• 왼쪽 폴더 트리로 서브 폴더를 만들고(＋ Folder) 이름 변경·삭제·새로고침을 하며, Select → 📂 Move to… 또는 타일 드래그로 사진을 옮깁니다.\n• 갤러리는 브라우저 창 전체를 채웁니다. 노드 위에서 P 키로 열고 Esc로 닫습니다.\n• 🔍 슬라이더로 썸네일 크기를 조절합니다(모든 갤러리 공통, 저장됨).\n• 영상 노드(H3, LTX)의 갤러리에는 합치기(🔗 Stitch), 업스케일, 보간, 디블러 같은 후처리와 전체 화면 플레이어가 더 있습니다.",
-    "en": "• Shows saved results as tiles (infinite scroll, square grid).\n• Each card has ★ favourite, delete, open folder and **Send to** (hand the image to another mode).\n• A left folder tree creates sub-folders (＋ Folder), renames, deletes and refreshes; move pictures with Select → 📂 Move to… or by dragging tiles.\n• The gallery fills the whole browser window: press P over a node to open it, Esc to close.\n• The 🔍 slider sets the thumbnail size (shared by all galleries, remembered).\n• The galleries of the video nodes (H3, LTX) add post-processing such as 🔗 Stitch, upscale, interpolate and deblur, plus a full-screen player."
+    "ko": "• 저장된 결과를 타일로 보여 줍니다(무한 스크롤, 정사각형 격자).\n• 카드마다 ★ 즐겨찾기, 삭제, 폴더 열기, **Send to**(이미지를 다른 모드로 보내기)를 쓸 수 있습니다.\n• 왼쪽 폴더 트리로 서브 폴더를 만들고(＋ Folder) 이름 변경·삭제·새로고침을 하며, Select → 📂 Move to… 또는 타일 드래그로 사진을 옮깁니다.\n• 갤러리는 브라우저 창 전체를 채웁니다. 노드 위에서 P 키로 열고 Esc로 닫습니다.\n• 🔍 슬라이더로 썸네일 크기를 조절합니다(모든 갤러리 공통, 저장됨).\n• 영상 노드(H3, LTX)의 갤러리에는 합치기(🔗 Stitch), 업스케일, 보간, 디블러 같은 후처리와 전체 화면 플레이어가 더 있습니다.\n• **Load All**은 남은 항목을 한 번에 모두 불러옵니다. **🧹 Tools**는 남은 메타·썸네일 정리와 폴더 병합, 휴지통입니다. **🔒 Privacy**를 켜면 가려 둔 항목이 목록에서 사라집니다.\n• 이미지 갤러리의 **✨ Grain**은 고른 그림에 필름 그레인을 입혀 새 파일로 저장합니다(원본 유지).",
+    "en": "• Shows saved results as tiles (infinite scroll, square grid).\n• Each card has ★ favourite, delete, open folder and **Send to** (hand the image to another mode).\n• A left folder tree creates sub-folders (＋ Folder), renames, deletes and refreshes; move pictures with Select → 📂 Move to… or by dragging tiles.\n• The gallery fills the whole browser window: press P over a node to open it, Esc to close.\n• The 🔍 slider sets the thumbnail size (shared by all galleries, remembered).\n• The galleries of the video nodes (H3, LTX) add post-processing such as 🔗 Stitch, upscale, interpolate and deblur, plus a full-screen player.\n• **Load All** loads everything that is left at once. **🧹 Tools** cleans leftover metadata and thumbnails, merges folders and holds the Trash. With **🔒 Privacy** on, hidden items leave the list.\n• **✨ Grain** in image galleries adds film grain to the pictures you pick and saves new files (originals kept)."
    }
   },
   {

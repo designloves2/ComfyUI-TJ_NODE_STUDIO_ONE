@@ -2,6 +2,10 @@
 
 ---
 
+## Unreleased
+
+- **Documentation.** README and the manual now match v1.101.3: UPSCALE tab, Next Gen, Free memory, Film Grain, Motion Smooth, AnyFlow2 and Split Sigma are described, removed options are gone, and the manual has new pages for Image Studio ONE, Ideogram 4.6 and Vertex Image. No code change.
+
 ## v1.101.3
 
 Refresh the page.
@@ -84,8 +88,6 @@ Restart ComfyUI (server list changed). Run `install_requirements` again for TaoM
 ## v1.98.3
 
 - **Krea2 EDIT has its own input layout.** It reused the Identity Edit panel, labels included. The source image is now one large card, the second image is a smaller "Reference image (optional)" below it, and the compositing note and Swap button are gone. Refresh only.
-
-## Unreleased
 
 ## v1.98.2
 
