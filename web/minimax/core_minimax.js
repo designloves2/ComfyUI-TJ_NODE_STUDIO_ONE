@@ -1963,6 +1963,12 @@ export function el(tag, props, children) {
 export function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
 export function randomSeed() { return Math.floor(Math.random() * 1e15); }
 
+/** The seed for the next run under a Seed Mode dropdown (randomize | fixed | increment | decrement). */
+export function rollSeed(seed, mode) {
+  const n = Number(seed) || 0;
+  return mode === "randomize" ? randomSeed() : mode === "increment" ? n + 1 : mode === "decrement" ? Math.max(0, n - 1) : n;
+}
+
 // A MiniMax brief is three parts, not just a list of shots: a preamble that sets the
 // visual style and opening composition, the [Shot N] blocks, and trailing
 // "Ambient sound:" / "Music:" paragraphs. The preamble and tail apply to every clip, so

@@ -3,7 +3,7 @@
 // The node's results are videos, so the shared PNG gallery doesn't apply: this lists the
 // mp4s written into the output subfolder and plays them full screen with the keyboard
 // shortcuts you'd expect from a review pass.
-import { composeStitchedPrompt, C, BRAND, el, clear, SUBFOLDER, framesToSeconds, UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, FPS, computeRtxTarget } from "./core_ltx25.js";
+import { composeStitchedPrompt, C, BRAND, el, clear, SUBFOLDER, framesToSeconds, UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, FPS, computeRtxTarget, rollSeed } from "./core_ltx25.js";
 import { button, select, numberField } from "../klein/ui_common.js";
 import { galleryPageSize, fetchFirst, mergeUnique, loadMoreButton } from "../shared/gallery_more.js";
 import { wireGalleryTools } from "../shared/gallery_tools.js";
@@ -1085,7 +1085,7 @@ export function createGalleryOverlay(state, ctx) {
       colorFix: fvsrColorFixCb.checked,
       tileSize: Math.min(1024, Math.max(32, parseInt(fvsrTileIn.value, 10) || 384)),
       tileOverlap: Math.min(512, Math.max(8, parseInt(fvsrOverlapIn.value, 10) || 32)),
-      seed: (n => Number.isFinite(n) ? n : 42)(parseInt(fvsrSeedIn.value, 10)),   // 0 is kept: it means random
+      seed: fvsrSeedIn.value = rollSeed(Number.isFinite(parseInt(fvsrSeedIn.value, 10)) ? parseInt(fvsrSeedIn.value, 10) : 42, fvsrSeedModeSel.value),   // 0 means random
     } : null;
     const rtxSizeMode = rtxSizeModeSel.value;
     // This file's own probed resolution — Short/Long/W×H each compute against it, not a

@@ -5,7 +5,7 @@
 // shortcuts you'd expect from a review pass.
 import { rhConfig, rhRun, rhLocalReason, rhGpu } from "./runninghub.js";
 import { composeStitchedPrompt, C, BRAND, el, clear, SUBFOLDER, framesToSeconds, ONE_TAKE_OVERLAP_FRAMES,
-         UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, FPS, computeRtxTarget } from "./core_minimax.js";
+         UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, FPS, computeRtxTarget, rollSeed } from "./core_minimax.js";
 import { button, select, numberField } from "../klein/ui_common.js";
 import { galleryPageSize, fetchFirst, mergeUnique, loadMoreButton } from "../shared/gallery_more.js";
 import { wireGalleryTools } from "../shared/gallery_tools.js";
@@ -1145,7 +1145,7 @@ export function createGalleryOverlay(state, ctx) {
       colorFix: fvsrColorFixCb.checked,
       tileSize: Math.min(1024, Math.max(32, parseInt(fvsrTileIn.value, 10) || 384)),
       tileOverlap: Math.min(512, Math.max(8, parseInt(fvsrOverlapIn.value, 10) || 32)),
-      seed: (n => Number.isFinite(n) ? n : 42)(parseInt(fvsrSeedIn.value, 10)),   // 0 is kept: it means random
+      seed: fvsrSeedIn.value = rollSeed(Number.isFinite(parseInt(fvsrSeedIn.value, 10)) ? parseInt(fvsrSeedIn.value, 10) : 42, fvsrSeedModeSel.value),   // 0 means random
     } : null;
     const rtxSizeMode = rtxSizeModeSel.value;
     // This file's own probed resolution — Short/Long/W×H each compute against it, not a

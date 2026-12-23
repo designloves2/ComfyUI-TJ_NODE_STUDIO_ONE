@@ -23,7 +23,7 @@ import { api } from "../../scripts/api.js";
 import "./shared/llm_live.js";
 import {
   C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, SUBFOLDER, TEMP_PREVIEW_SUBFOLDER,
-  TAOMATE_MAX_MP, el, clear, loadState, saveState, lastUsedAt, defaultState, randomSeed,
+  TAOMATE_MAX_MP, el, clear, loadState, saveState, lastUsedAt, defaultState, randomSeed, rollSeed,
   CLIP_LENGTHS, ASPECTS, UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, RECAVSR_COLOR_FIX, RECAVSR_DECODERS, RECAVSR_KERNELS, RECAVSR_ENCODERS, SAMPLERS, SCHEDULERS,
   TURBO_MODES, ATTN_BACKENDS, ATTN_FORWARDS, BLOCK_CACHES, H3_OPTIMIZERS, FBC_MODES,
   attnBlockedReason, attnForwardBlockedReason, attnForwardOverlapNote, blockCacheBlockedReason,
@@ -5053,7 +5053,7 @@ app.registerExtension({
           await ensureEnglishPrompts("image");
           const previewRes = resolveResolution(state.imgAspect || "2:3 Portrait", state.imgPreviewMp ?? 0.2);
           const finalRes = resolveResolution(state.imgAspect || "2:3 Portrait", (state.imgOfficialMp ?? 16) * 1.048576);
-          const seed = state.seedMode === "fixed" ? (state.seed ?? 0) : randomSeed();
+          const seed = rollSeed(state.seed, state.seedMode);
           if (state.seedMode !== "fixed") { state.seed = seed; persist(); seedInput.value = String(seed); }
           const turboKey = subMode === "ref2i" ? "imgTurboLoraRef2i" : "imgTurboLoraT2i";
           // R2I with Asset Library references: @tokens → <Picture N>, asset files copied into input/
@@ -5160,7 +5160,7 @@ app.registerExtension({
           const finalRes = resolveResolution(state.imgAspect || "2:3 Portrait", state.imgFinalMp ?? 1.0);
           const firstPassRes = state.charSheetUseLatentUpscale
             ? resolveResolution(state.imgAspect || "2:3 Portrait", state.charSheetFirstPassRatio ?? 0.36) : null;
-          const seed = state.seedMode === "fixed" ? (state.seed ?? 0) : randomSeed();
+          const seed = rollSeed(state.seed, state.seedMode);
           if (state.seedMode !== "fixed") { state.seed = seed; persist(); seedInput.value = String(seed); }
           const subjectStem = (state.charSheetSubjectName || "Character").replace(/[^\w-]+/g, "_");
           const built = buildCharacterSheetVideoGraph(state, ctx.availability || {}, {
@@ -6137,8 +6137,8 @@ app.registerExtension({
                 col([label("Tile overlap"), numberField(state.flashvsrTileOverlap ?? 32,
                   // FlashVSRNodeAdv's own range: 8-512, step 8.
                   v => { state.flashvsrTileOverlap = Math.min(512, Math.max(8, Math.round(v))); persist(); }, 8)]),
-                col([label("Seed"), numberField(state.flashvsrSeed ?? 42,
-                  v => { state.flashvsrSeed = v; persist(); }, 1)]),
+                col([label("Seed"), (ctx.fvsrSeedInput = numberField(state.flashvsrSeed ?? 42,
+                  v => { state.flashvsrSeed = v; persist(); }, 1))]),
               ]),
               row([
                 col([label("Seed control"), select(
@@ -7557,6 +7557,10 @@ app.registerExtension({
             if (state.seedMode === "randomize")      { state.seed = randomSeed(); seedInput.value = state.seed; }
             else if (state.seedMode === "increment") { state.seed = (state.seed || 0) + 1; seedInput.value = state.seed; }
             else if (state.seedMode === "decrement") { state.seed = Math.max(0, (state.seed || 0) - 1); seedInput.value = state.seed; }
+            if (state.upscaleMode === "flashvsr") {
+              state.flashvsrSeed = rollSeed(state.flashvsrSeed ?? 42, state.flashvsrSeedMode);
+              if (ctx.fvsrSeedInput) ctx.fvsrSeedInput.value = state.flashvsrSeed;
+            }
             persist();
           }
 

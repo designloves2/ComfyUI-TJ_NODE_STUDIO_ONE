@@ -18,7 +18,7 @@ import { api } from "../../scripts/api.js";
 import "./shared/llm_live.js";
 import {
   C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, SUBFOLDER, TEMP_PREVIEW_SUBFOLDER, el, clear, loadState, saveState, lastUsedAt, defaultState,
-  randomSeed, CLIP_LENGTHS, ASPECTS, UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, attnBlockedReason, attnForwardBlockedReason,
+  randomSeed, rollSeed, CLIP_LENGTHS, ASPECTS, UPSCALE_MODES, FLASHVSR_MODELS, FLASHVSR_MODES, attnBlockedReason, attnForwardBlockedReason,
   blockCacheBlockedReason, h3OptimizerBlockedReason, hiresActive, migrateLegacyAccel, continuityModesFor, generationModesFor, configIssues,
   clipPlan, formatDuration, formatClock, alignFrameCount, FPS, resolveResolution, composeClipPrompt, composeStitchedPrompt, clipAssets,
   flLibrarySource, clipFramesFor, clipSecondsFor, normalizeAssetRef, explainGenerationError, promptText, promptFirstFrame, promptEnabled,
@@ -2252,8 +2252,8 @@ app.registerExtension({
                 col([label("Tile overlap"), numberField(state.flashvsrTileOverlap ?? 32,
                   // FlashVSRNodeAdv's own range: 8-512, step 8.
                   v => { state.flashvsrTileOverlap = Math.min(512, Math.max(8, Math.round(v))); persist(); }, 8)]),
-                col([label("Seed"), numberField(state.flashvsrSeed ?? 42,
-                  v => { state.flashvsrSeed = v; persist(); }, 1)]),
+                col([label("Seed"), (ctx.fvsrSeedInput = numberField(state.flashvsrSeed ?? 42,
+                  v => { state.flashvsrSeed = v; persist(); }, 1))]),
               ]),
               row([
                 col([label("Seed control"), select(
@@ -2880,6 +2880,10 @@ app.registerExtension({
             if (state.seedMode === "randomize")      { state.seed = randomSeed(); seedInput.value = state.seed; }
             else if (state.seedMode === "increment") { state.seed = (state.seed || 0) + 1; seedInput.value = state.seed; }
             else if (state.seedMode === "decrement") { state.seed = Math.max(0, (state.seed || 0) - 1); seedInput.value = state.seed; }
+            if (state.upscaleMode === "flashvsr") {
+              state.flashvsrSeed = rollSeed(state.flashvsrSeed ?? 42, state.flashvsrSeedMode);
+              if (ctx.fvsrSeedInput) ctx.fvsrSeedInput.value = state.flashvsrSeed;
+            }
             persist();
           }
 

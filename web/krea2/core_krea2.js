@@ -77,6 +77,7 @@ export function defaultState(saved) {
     promptsByMode: saved.promptsByMode || {},
     promptSlots: saved.promptSlots || {},
     promptSuffix: saved.promptSuffix || "",
+    negativePrompt: saved.negativePrompt || "",
 
     width:  saved.width  || 1024,
     height: saved.height || 1024,

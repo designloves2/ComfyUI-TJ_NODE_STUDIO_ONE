@@ -77,6 +77,8 @@ export function defaultState(saved) {
         }))
       : [],
 
+    bfsLora: saved.bfsLora || null,   // Faceswap's own LoRA { name, strength, enabled }
+
     i2iImage:     saved.i2iImage     || null,
     i2iWidth:     saved.i2iWidth     || null,
     i2iHeight:    saved.i2iHeight    || null,

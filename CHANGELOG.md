@@ -5,6 +5,10 @@
 ## Unreleased
 
 - **Face Refine: the seed on screen is the seed that ran.** With Mode on randomize the graph drew a second number, so the shown seed could not repeat the result. Refresh the page.
+- **Seed Mode +1 / -1 works in the H3 Image Generator and Character Sheet.** Both drew a random seed for every mode except Fixed.
+- **FlashVSR Seed control works.** Random, +1 and -1 did nothing in the H3 and LTX 2.5 upscale panels and in the gallery's Upscale; the seed always stayed the same.
+- **Klein Faceswap keeps its LoRA.** The BFS LoRA was forgotten after a page refresh, when opening a workflow, and in Next Gen entries, so those faceswaps ran without it.
+- **Krea 2 keeps its negative prompt** in Next Gen entries, after Send to and when opening a workflow.
 
 ## v1.101.0
 
