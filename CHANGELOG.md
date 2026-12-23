@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Face Refine: the seed on screen is the seed that ran.** With Mode on randomize the graph drew a second number, so the shown seed could not repeat the result. Refresh the page.
+
 ## v1.101.0
 
 Restart ComfyUI.
