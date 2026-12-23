@@ -13,6 +13,7 @@
 // `kj_preview_override` socket event tagged with this node's id — they are painted into
 // the preview box below, so the user watches the video form instead of a spinner.
 import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
+import { releaseVideo, releaseWhenRemoved } from "./shared/media_release.js";
 import { rhLock } from "./shared/runninghub_image.js";
 import { applyGrain, createGrainControl } from "./shared/film_grain.js";
 import { iconSwitch, switchStrip } from "./shared/switch_strip.js";
@@ -446,7 +447,7 @@ app.registerExtension({
       }
       function hideBusyBanner() {
         busyBanner.style.display = "none";
-        busyBackdrop.style.display = "none"; busyBackdrop.removeAttribute("src");
+        busyBackdrop.style.display = "none"; releaseVideo(busyBackdrop);
       }
       // width/height 100% (not max-*) so a small latent preview is scaled UP to fill the
       // box on its long edge; object-fit keeps the aspect ratio.
@@ -1639,6 +1640,7 @@ app.registerExtension({
         const v = document.createElement("video");
         v.src = `/view?filename=${encodeURIComponent(srcFile)}&type=input`;
         v.muted = true; v.crossOrigin = "anonymous";
+        try {
         await new Promise((res, rej) => {
           v.addEventListener("loadeddata", res, { once: true });
           v.addEventListener("error", () => rej(new Error("Could not read the source video.")), { once: true });
@@ -1660,6 +1662,7 @@ app.registerExtension({
           files.push(await uploadMedia(new File([blob], `ltx_srcframe_${Date.now()}_${i}.png`, { type: "image/png" })));
         }
         return files;
+        } finally { releaseVideo(v); }
       }
       // The ✨ vision setup, its own — not shared with H3. Configured in Settings.
       function ltxVisionLabel() {
@@ -2001,7 +2004,7 @@ app.registerExtension({
           const pv = el("video", { src: `/view?filename=${encodeURIComponent(state.ltxSource)}&type=input`,
             controls: true, muted: true, loop: true, preload: "metadata",
             style: { width: "100%", maxHeight: "300px", objectFit: "contain", borderRadius: "6px", background: "#000" } });
-          body.append(pv);
+          releaseWhenRemoved(pv); body.append(pv);
           if (_ltxSrcInfo) body.append(el("div", {
             text: `${_ltxSrcInfo.width}×${_ltxSrcInfo.height} · ${(_ltxSrcInfo.duration || 0).toFixed(2)}s · ${(_ltxSrcInfo.fps || 0).toFixed(2)} fps · ${_ltxSrcInfo.has_audio ? "audio" : "no audio"}`,
             style: { fontSize: "10px", color: C.muted } }));
@@ -2162,7 +2165,7 @@ app.registerExtension({
           const pv = el("video", { src: `/view?filename=${encodeURIComponent(state.frSource)}&type=input`,
             controls: true, muted: true, loop: true, preload: "metadata",
             style: { width: "100%", maxHeight: "300px", objectFit: "contain", borderRadius: "6px", background: "#000" } });
-          body.append(pv);
+          releaseWhenRemoved(pv); body.append(pv);
         } else {
           body.append(el("div", { text: "No source clip — pick one in the left panel.", style: { fontSize: "11px", color: C.warn } }));
         }
@@ -2951,7 +2954,7 @@ app.registerExtension({
             muted: true, loop: true, playsInline: true, preload: "metadata",
             style: { width: "100%", height: "100%", objectFit: "contain", background: "#000", display: "block", cursor: "pointer" } });
           vid.addEventListener("click", () => { vid.paused ? vid.play() : vid.pause(); });
-          vid.addEventListener("loadedmetadata", () => applySourceCardAspect(card, vid));
+          releaseWhenRemoved(vid); vid.addEventListener("loadedmetadata", () => applySourceCardAspect(card, vid));
           card.appendChild(vid);
           card.appendChild(el("button", { type: "button", text: "✕", title: "Clear source", style: {
             position: "absolute", top: "6px", right: "6px", zIndex: "3", width: "24px", height: "24px",
@@ -3435,7 +3438,7 @@ app.registerExtension({
             controls: true, muted: true, preload: "metadata",
             style: { width: "100%", height: "100%", objectFit: "contain", background: "#000", display: "block" },
           });
-          vid.addEventListener("loadedmetadata", () => applySourceCardAspect(card, vid));
+          releaseWhenRemoved(vid); vid.addEventListener("loadedmetadata", () => applySourceCardAspect(card, vid));
           card.appendChild(vid);
           card.appendChild(el("button", { type: "button", text: "✕", title: "Clear source", style: {
             position: "absolute", top: "6px", right: "6px", zIndex: "3", width: "24px", height: "24px",
@@ -3682,7 +3685,7 @@ app.registerExtension({
             muted: true, loop: true, playsInline: true, preload: "metadata",
             style: { width: "100%", height: "100%", objectFit: "contain", background: "#000", display: "block", cursor: "pointer" } });
           vid.addEventListener("click", () => { vid.paused ? vid.play() : vid.pause(); });
-          vid.addEventListener("loadedmetadata", () => applySourceCardAspect(card, vid));
+          releaseWhenRemoved(vid); vid.addEventListener("loadedmetadata", () => applySourceCardAspect(card, vid));
           card.appendChild(vid);
           card.appendChild(el("button", { type: "button", text: "✕", title: "Clear source", style: {
             position: "absolute", top: "6px", right: "6px", zIndex: "3", width: "24px", height: "24px",
@@ -5259,6 +5262,7 @@ app.registerExtension({
           background: C.bg2, border: `1px solid ${BRAND}`, borderRadius: "6px", padding: "10px" } });
         const armedLabel = el("div", { style: { fontSize: "12px", color: BRAND, fontWeight: "700" } });
         const vid = el("video", { muted: true, preload: "metadata", style: { width: "100%", background: "#000", borderRadius: "4px", display: "block" } });
+        releaseWhenRemoved(vid);
         vid.src = `/view?filename=${encodeURIComponent(state.charSheetVideoOutput.filename)}&subfolder=${encodeURIComponent(state.charSheetVideoOutput.subfolder || "")}&type=output`;
         const frameSlider = el("input", { type: "range", min: "0", max: String(CHARSHEET_FRAMES - 1), value: "0",
           style: { width: "100%", accentColor: BRAND, cursor: "pointer" } });

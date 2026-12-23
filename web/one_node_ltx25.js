@@ -13,6 +13,7 @@
 // `kj_preview_override` socket event tagged with this node's id — they are painted into
 // the preview box below, so the user watches the video form instead of a spinner.
 import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
+import { releaseWhenRemoved } from "./shared/media_release.js";
 import { newId, queueStore, serverAlive, waitIdle, watchRestart, resumeChip, hoverLift } from "./shared/gen_queue.js";
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
@@ -1614,7 +1615,7 @@ app.registerExtension({
             muted: true, loop: true, playsInline: true, preload: "metadata",
             style: { width: "100%", height: "100%", objectFit: "contain", background: "#000", display: "block", cursor: "pointer" } });
           vid.addEventListener("click", () => { vid.paused ? vid.play() : vid.pause(); });
-          vid.addEventListener("loadedmetadata", () => applySourceCardAspect(card, vid));
+          releaseWhenRemoved(vid); vid.addEventListener("loadedmetadata", () => applySourceCardAspect(card, vid));
           card.appendChild(vid);
           card.appendChild(el("button", { type: "button", text: "✕", title: "Clear source", style: {
             position: "absolute", top: "6px", right: "6px", zIndex: "3", width: "24px", height: "24px",

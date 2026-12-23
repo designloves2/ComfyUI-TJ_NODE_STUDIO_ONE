@@ -2,6 +2,12 @@
 
 ---
 
+## Unreleased
+
+Refresh the page.
+
+- **Videos that left the screen no longer hold up file transfers.** The source clip in Postprocess, Face Refine and LTX Upscale, the reference clips and the Asset Library video were rebuilt on every redraw without closing the old request. A few half-read large videos stop ComfyUI on Windows from sending any file, so uploads and previews could hang.
+
 ## v1.101.2
 
 Refresh the page.

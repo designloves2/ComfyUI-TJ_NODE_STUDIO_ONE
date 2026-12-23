@@ -2,6 +2,7 @@
 // replace, save and delete. Modelled on ComfyUI-TJ_NODE's "Reference Asset Browser" node.
 // `mountAssetBrowser` returns { el, reload } and has no idea which node hosts it.
 import { C } from "../minimax/core_minimax.js";
+import { releaseWhenRemoved } from "./media_release.js";
 import { reflib, reflibError, CATEGORIES, loadCategories, onCategoriesChanged } from "./reflib_api.js";
 import { openCategoryManager } from "./reflib_categories.js";
 import { el, btn, fieldStyle } from "./reflib_dom.js";
@@ -319,7 +320,7 @@ export function mountAssetBrowser({ height, mods = null, imageOnly = false }) {
     let media;
     const mediaStyle = { width: "100%", maxHeight: "432px", objectFit: "contain", background: "#000", borderRadius: "6px" };
     if (a.kind === "image") media = el("img", { src, style: mediaStyle });
-    else if (a.kind === "video") media = el("video", { src, controls: true, loop: true, muted: true, style: mediaStyle });
+    else if (a.kind === "video") { media = el("video", { src, controls: true, loop: true, muted: true, style: mediaStyle }); releaseWhenRemoved(media); }
     else if (a.kind === "audio") media = null;     // waveform editor + compact player, built below
     else media = el("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" } },
       (a.members || []).map(m => el("img", { src: reflib.memberThumbUrl(m), style: { ...mediaStyle, aspectRatio: "1 / 1" } })));

@@ -8,6 +8,7 @@
 // So these are built like the image tiles instead: a small square you click to fill, with
 // the controls stacked underneath one per line at the smallest readable size.
 import { C, BRAND, el, clear } from "./core_minimax.js";
+import { releaseWhenRemoved } from "../shared/media_release.js";
 import { uploadMedia, getMediaInfo } from "./api_minimax.js";
 
 const TILE = 54;                    // tile height, matching the image slots
@@ -122,7 +123,7 @@ ${entry.file}`, style: {
     if (isVideo) {
       media = el("video", { src: viewUrl(entry.file), muted: "", playsInline: "", preload: "metadata",
         style: { width: "100%", height: "100%", objectFit: "cover" } });
-      media.muted = true;
+      media.muted = true; releaseWhenRemoved(media);
       // Hover-scrub, same affordance as the gallery: it costs nothing until pointed at.
       tile.addEventListener("mouseenter", () => {
         media.currentTime = Math.max(0, Number(entry.start) || 0);
