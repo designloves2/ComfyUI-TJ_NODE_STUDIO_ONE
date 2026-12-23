@@ -1,4 +1,5 @@
 // one_node_moss.js — Moss Image ONE STUDIO (TJ)
+import { freeAllMemory, FREE_TITLE } from "../shared/free_memory.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
@@ -160,11 +161,7 @@ app.registerExtension({
       const compareBtn = iconBtn("⇌", "Toggle compare view", ()=>{ compareEnabled=!compareEnabled; applyCompareBtnStyle(); if (!compareEnabled) restorePreview(); else tryShowCompare(); });
       compareBtn.style.cssText += "border-radius:6px;padding:4px 8px;font-weight:700;font-size:13px;";
 
-      const unloadBtn = iconBtn("🗑","Unload RAM/VRAM",async()=>{
-        unloadBtn.style.opacity="0.5";
-        try { await fetch("/free",{method:"POST"}); } catch {}
-        setTimeout(()=>unloadBtn.style.opacity="1",2000);
-      });
+      const unloadBtn = iconBtn("🗑", FREE_TITLE, freeAllMemory);
 
       let settingsOv, galleryOv, helpOv;
       topBar.appendChild(pillsWrap);

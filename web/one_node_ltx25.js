@@ -12,6 +12,7 @@
 // While a clip samples, ModelPreviewOverrideKJ streams decoded frames over the
 // `kj_preview_override` socket event tagged with this node's id — they are painted into
 // the preview box below, so the user watches the video form instead of a spinner.
+import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { newId, queueStore, serverAlive, waitIdle, watchRestart, resumeChip, hoverLift } from "./shared/gen_queue.js";
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
@@ -262,9 +263,7 @@ app.registerExtension({
       let settingsOv, helpOv, promptEditOv, galleryOv, commonOv;
       topBar.appendChild(pillsWrap);
       topBar.appendChild(warnTag);
-      topBar.appendChild(iconBtn("🗑", "Unload models / free VRAM", async () => {
-        await freeMemory(); showPopup("VRAM freed.", false);
-      }));
+      topBar.appendChild(iconBtn("🗑", FREE_TITLE, freeAllMemory));
       topBar.appendChild(iconBtn("⚙", "Settings", () => settingsOv?.show()));
       topBar.appendChild(iconBtn("🖼", "Gallery — clips and stitched videos", () => galleryOv?.show()));
       // Fills the monitor with this node alone, scaled but proportional. The button is the

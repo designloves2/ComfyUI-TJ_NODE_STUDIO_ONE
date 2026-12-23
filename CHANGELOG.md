@@ -2,6 +2,14 @@
 
 ---
 
+## Unreleased
+
+Refresh the page.
+
+- **Free memory works in every node.** The 🗑 button of Krea 2, Moss, Anima, Ideogram 4.6, Qwen 2.1 and Qwen 2511 sent an empty request that ComfyUI refuses, so it freed nothing and said nothing. One shared button now unloads all models from VRAM and RAM, clears ComfyUI's cached results and shows the memory in use before and after. While a job runs, the memory is freed when the job ends.
+- **New places for it.** Image Studio ONE has it left of Settings for every model and UPSCALE, and SDXL, MusicMaker and ITDA have it too.
+- **The Image Studio ONE tab row stays on one line.**
+
 ## v1.101.1
 
 Refresh the page.

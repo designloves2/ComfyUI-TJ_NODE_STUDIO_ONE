@@ -1,6 +1,7 @@
 // one_node_music.js — MusicMaker ONE STUDIO (TJ)
 // 3rd family axis: music. One node, two engines (MiniMax Music 3 / Ace-Step 1.5).
 // SUNO layout + STUDIO_ONE identity. See SPEC_MUSICMAKER.md
+import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { app } from "../../scripts/app.js";
 import { nativeGenNode, mountNativeLLMOptions } from "./shared/native_llm_opts.js";
 import { thinkingRow } from "./shared/thinking_setting.js";
@@ -454,6 +455,7 @@ app.registerExtension({
       engSel.style.flex = "0 0 auto";
       top.appendChild(engSel);
       top.appendChild(el("div", { style: { flex: "1" }}));
+      top.appendChild(el("button", { className: "mmm-tb", text: "🗑", title: FREE_TITLE, onclick: freeAllMemory }));
       top.appendChild(el("button", { className: "mmm-tb", text: "Settings", title: "Models / LLM", onclick: () => settingsOv.show() }));
       root.appendChild(top);
 

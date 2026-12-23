@@ -100,15 +100,6 @@ export async function setLastImage(nodeId, im, run) {
 
 export const { queuePrompt, interrupt } = createRunner();
 
-export async function freeMemory() {
-  try {
-    const r = await api.fetchApi(`${API}/free_memory`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
-    });
-    return r.json();
-  } catch { return { ok: false }; }
-}
-
 export async function saveMeta(filename, subfolder, stateObj) {
   const meta = Object.fromEntries(
     Object.entries(stateObj).filter(([k]) => !["inpaintMaskOverlay","inpaintMaskDataURL"].includes(k))

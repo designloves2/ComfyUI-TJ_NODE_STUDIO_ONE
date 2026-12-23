@@ -1,4 +1,5 @@
 // one_node_krea2.js — Krea 2 ONE STUDIO (TJ)
+import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
 import { C, BRAND, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
@@ -215,11 +216,7 @@ app.registerExtension({
       compareBtn.style.cssText += "border-radius:6px;padding:4px 8px;font-weight:700;font-size:13px;";
 
       // Unload 버튼
-      const unloadBtn = iconBtn("🗑","Unload RAM/VRAM",async()=>{
-        unloadBtn.style.opacity="0.5";
-        try { await fetch("/free",{method:"POST"}); } catch {}
-        setTimeout(()=>unloadBtn.style.opacity="1",2000);
-      });
+      const unloadBtn = iconBtn("🗑", FREE_TITLE, freeAllMemory);
 
       let settingsOv, galleryOv, helpOv;
       topBar.appendChild(pillsWrap);

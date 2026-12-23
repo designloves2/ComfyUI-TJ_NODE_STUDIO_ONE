@@ -12,6 +12,7 @@
 // While a clip samples, ModelPreviewOverrideKJ streams decoded frames over the
 // `kj_preview_override` socket event tagged with this node's id — they are painted into
 // the preview box below, so the user watches the video form instead of a spinner.
+import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { rhLock } from "./shared/runninghub_image.js";
 import { applyGrain, createGrainControl } from "./shared/film_grain.js";
 import { iconSwitch, switchStrip } from "./shared/switch_strip.js";
@@ -252,9 +253,7 @@ app.registerExtension({
       let settingsOv, helpOv, promptEditOv, galleryOv, imageGalleryOv, commonOv, presetDlgs;
       topBar.appendChild(pillsWrap);
       topBar.appendChild(warnTag);
-      topBar.appendChild(iconBtn("🗑", "Unload models / free VRAM", async () => {
-        await freeMemory(); showPopup("VRAM freed.", false);
-      }));
+      topBar.appendChild(iconBtn("🗑", FREE_TITLE, freeAllMemory));
       topBar.appendChild(iconBtn("⚙", "Settings", () => settingsOv?.show()));
       topBar.appendChild(iconBtn("🖼", "Gallery — clips and stitched videos", () => galleryOv?.show()));
       topBar.appendChild(iconBtn("🎨", "Image Gallery — Image Generator's own outputs", () => imageGalleryOv?.show()));

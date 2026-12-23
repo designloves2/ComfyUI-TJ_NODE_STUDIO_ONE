@@ -3,6 +3,7 @@
 // send-to strip, prompt box, seed/generate) for the Qwen-Image-2.1 model family. Faceswap
 // and Angle Change are intentionally dropped (see AGENTS-level task spec) — modes here are
 // T2I / I2I (plain + Ref-to-Image) / Edit / Inpaint / Outpaint / Upscale.
+import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
 import { resolvePipeOverrides, applyOverridesTemp, labelPipeInput } from "./shared/promptdb_pipe.js";
@@ -276,9 +277,7 @@ app.registerExtension({
       resetBtn.addEventListener("mouseenter",()=>resetBtn.style.background="#f0f9ff");
       resetBtn.addEventListener("mouseleave",()=>resetBtn.style.background="#ffffff");
 
-      const unloadBtn = iconBtn("🗑","Unload RAM/VRAM",async()=>{
-        unloadBtn.style.opacity="0.5"; try{await fetch("/free",{method:"POST"});}catch{} setTimeout(()=>unloadBtn.style.opacity="1",2000);
-      });
+      const unloadBtn = iconBtn("🗑", FREE_TITLE, freeAllMemory);
 
       topBar.appendChild(pillsWrap);
       topBar.appendChild(createOverrideToggle(state, persist));

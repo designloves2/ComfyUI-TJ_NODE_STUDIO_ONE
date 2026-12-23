@@ -15,6 +15,7 @@
 //   import path (H3 video gallery, MusicMaker playlist) alongside local upload.
 // - Clip Properties is a collapsible slide-out (propsToggle) instead of a fixed-width
 //   column — this node is far narrower than the full-page editor's original layout.
+import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { app } from "../../scripts/app.js";
 import { BRAND, NODE_W, NODE_H, loadState, saveState, defaultState } from "./itda_studio/core_itda_studio.js";
 import { buildItdaDom } from "./itda_studio/dom_build.js";
@@ -343,6 +344,8 @@ app.registerExtension({
         nodeFsBtn.title = open ? "Exit fullscreen" : "Fullscreen this node";
       });
       nodeFsBtn.addEventListener("click", () => fullscreen.toggle());
+      IDS.freeMemBtn.title = FREE_TITLE;
+      IDS.freeMemBtn.addEventListener("click", freeAllMemory);
 
       // Collapsible Clip Properties (our own addition — see injectScopedStyles).
       IDS.propsToggle.addEventListener("click", () => {

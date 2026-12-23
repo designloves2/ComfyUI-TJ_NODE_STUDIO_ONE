@@ -1,4 +1,5 @@
 // one_node_sdxl.js — SDXL ONE STUDIO (TJ)
+import { freeAllMemory, FREE_TITLE } from "../shared/free_memory.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, el, clear, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, BRAND,
@@ -244,6 +245,7 @@ app.registerExtension({
       topBar.appendChild(createOverrideToggle(state, persist));
       topBar.appendChild(resetBtn);
       topBar.appendChild(compareBtn);
+      topBar.appendChild(iconBtn("🗑", FREE_TITLE, freeAllMemory));
       topBar.appendChild(iconBtn("⚙", "Settings", () => settingsOv?.show()));
       topBar.appendChild(iconBtn("🖼", "Gallery",  () => galleryOv?.show()));
       topBar.appendChild(iconBtn("?", "Manual", () => helpOv?.show()));

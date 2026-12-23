@@ -67,6 +67,7 @@ export function buildItdaDom() {
       mk("option", null, { value: "audio_only", text: "Audio Only" }),
     ]),
     R("button", "renderTop", { className: "top-menu", title: "Render whole timeline into the Gallery", text: "⏺ Render" }),
+    R("button", "freeMemBtn", { className: "top-menu", title: "", text: "🗑" }),
     R("button", "nodeFsBtn", { className: "top-menu", title: "Fullscreen this node", text: "⛶" }),
   ]);
 

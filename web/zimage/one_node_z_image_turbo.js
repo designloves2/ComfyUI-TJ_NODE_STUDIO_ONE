@@ -1,4 +1,5 @@
 // one_node_z_image_turbo.js — Z-Image ONE STUDIO (TJ)
+import { freeAllMemory, FREE_TITLE } from "../shared/free_memory.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, NODE_W, PREVIEW_SIZE, LEFT_W, PAD,
@@ -7,7 +8,7 @@ import { downloadAgentJob, agentStamp } from "../shared/agent_job.js";
 import { panel, label, button, select, numberField, row, col,
          modeBar, iconBtn, openFullscreen } from "./ui_common.js";
 import { queuePrompt, interrupt, copyOutputToInput, setLastImage,
-         freeMemory, saveMeta, getModels } from "./api.js";
+         saveMeta, getModels } from "./api.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createGrainControl, applyGrain } from "../shared/film_grain.js";
 import { switchStrip } from "../shared/switch_strip.js";
@@ -272,12 +273,7 @@ app.registerExtension({
       compareBtn.style.cssText+=`border-radius:6px;padding:4px 8px;font-weight:700;font-size:13px;`;
       applyCompareBtnStyle();
 
-      const unloadBtn=iconBtn("🗑","Unload RAM/VRAM",async()=>{
-        unloadBtn.style.opacity="0.5";
-        try{await freeMemory();showPopup("Models unloaded.",false);}
-        catch(e){showPopup("Unload failed: "+(e.message||e));}
-        setTimeout(()=>{unloadBtn.style.opacity="1";},2000);
-      });
+      const unloadBtn = iconBtn("🗑", FREE_TITLE, freeAllMemory);
       let helpOv;
       const helpBtn=iconBtn("?",t("help_tooltip"),()=>helpOv?.show());
       helpBtn.style.cssText+=`font-weight:700;font-size:13px;`;

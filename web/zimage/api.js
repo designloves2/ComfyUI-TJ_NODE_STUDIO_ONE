@@ -123,14 +123,6 @@ export async function getKSamplerOptions() {
   } catch { return { samplers: ["euler"], schedulers: ["simple"] }; }
 }
 
-// Unload models from RAM/VRAM
-export async function freeMemory() {
-  try {
-    const r = await api.fetchApi("/z_image_turbo/free_memory", { method: "POST", headers: {"Content-Type":"application/json"}, body: "{}" });
-    return r.json();
-  } catch { return {ok: false}; }
-}
-
 // Save generation state as metadata alongside the image
 export async function saveMeta(filename, subfolder, stateObj) {
   // Strip large binary fields before saving

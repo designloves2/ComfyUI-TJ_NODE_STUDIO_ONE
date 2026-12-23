@@ -1,11 +1,12 @@
 // one_node_flux_2_klein.js — flux2 klein One (TJ)
+import { freeAllMemory, FREE_TITLE } from "../shared/free_memory.js";
 import { assetRegisterButton } from "../shared/asset_register.js";
 import { app } from "../../../scripts/app.js";
 import { C, el, clear, NODE_W, PREVIEW_SIZE, LEFT_W, PAD, LIME, LS_KEY,
          randomSeed, loadState, saveState, defaultState } from "./core_klein.js";
 import { panel, label, button, select, numberField, row, col,
          modeBar, iconBtn, outputModeToggle, openFullscreen } from "./ui_common.js";
-import { queuePrompt, interrupt, freeMemory, setLastImage, saveMeta,
+import { queuePrompt, interrupt, setLastImage, saveMeta,
          copyOutputToInput, getModels } from "./api_klein.js";
 import { resolvePipeOverrides, applyOverridesTemp, collectModelNames, labelPipeInput } from "../shared/promptdb_pipe.js";
 import { createGrainControl, applyGrain } from "../shared/film_grain.js";
@@ -337,11 +338,7 @@ app.registerExtension({
       }
 
       // Unload 버튼
-      const unloadBtn = iconBtn("🗑", "Unload RAM/VRAM", async () => {
-        unloadBtn.style.opacity = "0.5";
-        try { await freeMemory(); } catch(e) {}
-        setTimeout(() => { unloadBtn.style.opacity = "1"; }, 2000);
-      });
+      const unloadBtn = iconBtn("🗑", FREE_TITLE, freeAllMemory);
 
       // Settings/Gallery/Help 버튼 (나중에 추가)
       let settingsOv, galleryOv, helpOv;

@@ -3,6 +3,7 @@
 // first time its tab is opened. Each model keeps its own settings (its own localStorage key and config file), and its
 // state rides in its own hidden widget (tj_state_<model>), so nothing is shared between models except the node.
 // The single nodes stay as they are.
+import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { app } from "../../scripts/app.js";
 import { C, BRAND } from "./krea2/core_krea2.js";
 import { mountAssetBrowser } from "./shared/reflib_browser.js";
@@ -112,7 +113,7 @@ app.registerExtension({
       const node = this;
       node._isSubs = {};
       const root = mk("div", `width:${UI_W}px;height:${UI_H}px;box-sizing:border-box;position:relative;overflow:hidden;background:${C.bg0};border-radius:8px;color:${C.text};font-family:'Segoe UI',sans-serif;`);
-      const bar = mk("div", `height:${TAB_H}px;display:flex;align-items:center;gap:6px;padding:1px 8px;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};overflow:hidden;`);
+      const bar = mk("div", `height:${TAB_H}px;display:flex;align-items:center;gap:4px;padding:1px 8px;white-space:nowrap;box-sizing:border-box;background:${C.bg1};border-bottom:1px solid ${C.border};overflow:hidden;`);
       const stage = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;`);
       root.append(bar, stage);
       const panes = {}, buttons = {};
@@ -172,6 +173,8 @@ app.registerExtension({
       gear.type = "button";
       const gal = mk("button", `margin-left:auto;padding:5px 11px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, "🖼 Gallery");
       gal.type = "button";
+      const freeBtn = mk("button", gear.style.cssText + "flex-shrink:0;", "🗑");   // icon only: a label makes the model tabs wrap
+      freeBtn.type = "button"; freeBtn.title = FREE_TITLE; freeBtn.onclick = freeAllMemory;
       // 🖼 Gallery: a strip of model tabs on top; the chosen model's own gallery (folders, move, Reuse, Send to) fills the rest
       let galBar = null, galOv = null, galTimer = 0;
       const closeGal = () => {
@@ -419,7 +422,7 @@ app.registerExtension({
       new MutationObserver(() => { if (!fsTimer) fsTimer = setTimeout(() => { fsTimer = 0; syncFs(); }, 60); })
         .observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
       node._isExitFs = () => fullscreen.exit();
-      bar.append(gal, gear, fsBtn);
+      bar.append(gal, freeBtn, gear, fsBtn);
       const ov = mk("div", `position:absolute;left:0;right:0;top:${TAB_H}px;bottom:0;z-index:9999;display:none;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:rgba(11,11,11,0.97);overflow-y:auto;`);
       root.append(ov);
       const ovBtn = (text, fn) => { const b = mk("button", `padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;border:1px solid ${C.border};background:${C.bg2};color:${C.text};`, text); b.type = "button"; b.onclick = fn; return b; };
@@ -683,7 +686,7 @@ app.registerExtension({
       node._isSelect = (key) => {
         const m = MODELS.find((x) => x.key === key); if (!m) return;
         mount(m);
-        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); trimPane(key); [...panes[key].querySelectorAll("button")].filter((x) => x.title === "Settings" && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("div")].filter((d) => /^Output:/.test(d.textContent.trim()) && d.children.length <= 4 && d.parentElement?.style.height === "32px").forEach((d) => { d.style.marginLeft = "auto"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
+        for (const ms of [0, 600, 1500]) setTimeout(() => { addPreviewHandle(panes[key]); trimPane(key); [...panes[key].querySelectorAll("button")].filter((x) => (x.title === "Settings" || x.title === FREE_TITLE) && !x.closest("[data-tj-studio-settings]")).forEach((x) => { x.style.display = "none"; }); [...panes[key].querySelectorAll("div")].filter((d) => /^Output:/.test(d.textContent.trim()) && d.children.length <= 4 && d.parentElement?.style.height === "32px").forEach((d) => { d.style.marginLeft = "auto"; }); if (!panes[key]._sendDone && placeSend(panes[key])) panes[key]._sendDone = true; }, ms);
         for (const k of Object.keys(panes)) panes[k].style.display = k === key ? "block" : "none";
         hideAsset(); hideUp(); active = key; paintTabs(); ov.style.display = "none"; menu.style.display = "none";
         try { localStorage.setItem(TAB_KEY, key); } catch {}
