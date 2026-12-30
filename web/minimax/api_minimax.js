@@ -1,5 +1,6 @@
 // api_minimax.js — Backend communication for MiniMax H3 ONE STUDIO (TJ)
 import { api } from "../../../scripts/api.js";
+import { translationsFirst } from "../shared/bilingual.js";
 import { createTracker, promptGone, historyError, lostError } from "../shared/comfy_run.js";
 import { API, SUBFOLDER } from "./core_minimax.js";
 import { nativeGenNode, loadNativeLLMOpts } from "../shared/native_llm_opts.js";
@@ -446,7 +447,7 @@ export async function getSystemPrompt(name = "minimax") {
 export async function enhancePrompt(payload) {
   const r = await api.fetchApi(`${API}/llm/enhance`, { timeoutMs: null,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
     body: JSON.stringify(payload),
   });
   const d = await r.json();
@@ -595,9 +596,11 @@ export function queuePrompt(promptGraph, { onProgress, onNode, onQueued, sampler
     api.addEventListener("execution_interrupted", onCancelled);
 
     try {
+      await translationsFirst(() => run?.stopped);
+      if (run?.stopped) throw new Error("cancelled");
       const resp = await api.fetchApi("/prompt", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
         // VHS_VideoCombine reads these two flags from extra_pnginfo.workflow.extra (its
         // own node inputs have no such widgets) — without them it leaves a video-only
         // intermediate AND a first-frame PNG sitting next to the real "-audio" output,
@@ -778,7 +781,7 @@ export async function writeBriefOpenRouter(systemPrompt, userPrompt, orModel, ma
 // by customLLMControls' Connect & test (shared/custom_llm_controls.js).
 export async function analyzeImagesCustom(images, promptText, ep) {
   const r = await api.fetchApi("/minimax_h3_one/llm/custom_analyze", { timeoutMs: null,
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
     body: JSON.stringify({ images, prompt: promptText, base_url: ep.baseUrl, model: ep.model, context: ep.context || 0, role: ep.role }),
   });
   const d = await r.json();
@@ -788,7 +791,7 @@ export async function analyzeImagesCustom(images, promptText, ep) {
 
 export async function writeBriefCustom(systemPrompt, userPrompt, ep) {
   const r = await api.fetchApi("/minimax_h3_one/llm/custom_write_brief", { timeoutMs: null,
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
     body: JSON.stringify({ system: systemPrompt, user: userPrompt, base_url: ep.baseUrl, model: ep.model, context: ep.context || 0, role: ep.role }),
   });
   const d = await r.json();
@@ -806,7 +809,7 @@ export async function writeBriefCustom(systemPrompt, userPrompt, ep) {
  */
 export async function analyzeImageLlama(imageB64, ggufModel, mmprojFile, customInstruction, nCtx, maxTokens) {
   const r = await api.fetchApi("/tj_studio_one/llm/image_to_prompt", { timeoutMs: null,
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
     body: JSON.stringify({
       image_b64: imageB64, backend: "local",
       gguf_model: ggufModel || "", mmproj_file: mmprojFile || "none",
@@ -829,7 +832,7 @@ export async function analyzeImageLlama(imageB64, ggufModel, mmprojFile, customI
  */
 export async function analyzeImagesLlamaBatch(imagesB64, ggufModel, mmprojFile, customInstruction, nCtx, maxTokens) {
   const r = await api.fetchApi("/tj_studio_one/llm/image_to_prompt", { timeoutMs: null,
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
     body: JSON.stringify({
       images_b64: imagesB64, backend: "local",
       gguf_model: ggufModel || "", mmproj_file: mmprojFile || "none",
@@ -857,7 +860,7 @@ export async function analyzeImagesLlamaBatch(imagesB64, ggufModel, mmprojFile, 
  *  enough to avoid an error. */
 export async function writeBriefLlama(userPrompt, ggufModel, nCtx, maxTokens) {
   const r = await api.fetchApi("/tj_studio_one/llm/enhance", { timeoutMs: null,
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
     body: JSON.stringify({
       prompt: userPrompt, backend: "local",
       gguf_model: ggufModel || "",

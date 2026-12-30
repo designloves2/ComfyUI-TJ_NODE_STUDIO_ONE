@@ -2,7 +2,14 @@
 
 ---
 
-## Unreleased
+## v1.102.0
+
+Restart ComfyUI.
+
+- **A local Basalt LLM server leaves the GPU when these nodes need it.** New Basalt row in the LLM settings of every node (off by default, one shared setting): address and path of its API key file. Before a generation of one of these nodes, and before their local GGUF or native LLM calls (Enhance, picture analysis, translation, MusicMaker), Basalt finishes the answer it is writing, unloads its model and refuses new requests; one minute after the last job ComfyUI unloads its own models and Basalt takes requests again. With Auto Enhance on Basalt the order is: write the prompt, translate it (when the Translation LLM is Basalt too), unload, generate. Nothing else unloads it: other workflows and apps that do not mark their requests (header `X-TJ-Node` or `?tj_node=1`) leave it alone, and Open Router and RunningHub jobs do not need the GPU. If Basalt is still writing after 90 seconds the job does not start and says why. Connect Custom calls to the same address use the key file too, so no key has to be typed there. The row is shown only on a PC where Basalt answers at `http://127.0.0.1:8080` (or once it is switched on; for another port set `url` in `config_basalt.json`). Only the path of the key file is stored, never the key, and only an address on this PC is accepted.
+- **H3, LTX 2.5 and Translation settings no longer pick the first GGUF file.** With no Local GGUF model chosen, the first file of the list was shown, and in the H3 and LTX settings also saved. The box now says "choose a model", also when the chosen file is gone.
+- **Translation settings show the result of Connect & test.** The panel was drawn again at once and the result was gone.
+- **No "Unsaved changes" question after the Thinking or Basalt switch.** Both save by themselves.
 
 ## v1.101.4
 

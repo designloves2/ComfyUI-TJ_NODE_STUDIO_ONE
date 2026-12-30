@@ -134,7 +134,7 @@ export async function addGrainToImage(img, g) {
     const onErr = (ev) => { if (!pid || ev.detail?.prompt_id === pid) { cleanup(); reject(new Error(ev.detail?.exception_message || "failed")); } };
     api.addEventListener("executed", onEx); api.addEventListener("execution_error", onErr);
     try {
-      const resp = await api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt, client_id: api.clientId }) });
+      const resp = await api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify({ prompt, client_id: api.clientId }) });
       const d = await resp.json();
       if (d.error) { cleanup(); reject(new Error(d.error.message || "queue failed")); return; }
       pid = d.prompt_id; check();

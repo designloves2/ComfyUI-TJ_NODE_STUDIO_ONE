@@ -9,8 +9,9 @@ import { translationSettingsPanel } from "../shared/translation_settings.js";
 import { mountColorsPanel } from "../shared/ui_theme_dialog.js";
 import { mountNativeLLMOptions } from "../shared/native_llm_opts.js";
 import { thinkingRow } from "../shared/thinking_setting.js";
+import { basaltRow } from "../shared/basalt_setting.js";
 import { registerModelRefresh } from "../shared/model_refresh.js";
-import { llmModels, nativeModels } from "../shared/llm_models.js";
+import { llmModels, nativeModels, modelChoices, chosen } from "../shared/llm_models.js";
 import { historySettingsRow } from "../shared/prompt_history.js";
 
 function searchableSelect(options, value, onChange) {
@@ -342,9 +343,7 @@ export function createSettingsOverlay(state, ctx) {
           // arrays not to overlap.
           const isMmprojName = (n) => /mmproj/i.test(String(n || ""));
           const ggufList = (d.gguf || []).filter(n => !isMmprojName(n));
-          if (!ggufList.length) ggufList.push("(none found)");
-          if (!state[modelKey] && ggufList[0] && ggufList[0] !== "(none found)") { state[modelKey] = ggufList[0]; changed(); }
-          const ggufPick = searchableSelect(ggufList, state[modelKey] || ggufList[0],
+          const ggufPick = searchableSelect(modelChoices(ggufList, state[modelKey]), chosen(ggufList, state[modelKey]),
             v => { state[modelKey] = v; changed(); });
           holder.appendChild(col([label("GGUF model"), ggufPick.el]));
 
@@ -422,7 +421,7 @@ export function createSettingsOverlay(state, ctx) {
       roleRow("Vision — reads reference images", "h3VisionBackend", "nativeVisionClip", "h3OrModelVision", "native"),
     );
 
-    wrap2.append(thinkingRow());
+    wrap2.append(thinkingRow(), basaltRow());
 
     if (anyOR) {
       const keyIn = el("input", { type: "password", placeholder: "sk-or-… (stored in .env, shared)", style: {

@@ -11,8 +11,9 @@ import { useKoCheckbox } from "../shared/ko_setting.js";
 import { mountColorsPanel } from "../shared/ui_theme_dialog.js";
 import { mountNativeLLMOptions } from "../shared/native_llm_opts.js";
 import { thinkingRow } from "../shared/thinking_setting.js";
+import { basaltRow } from "../shared/basalt_setting.js";
 import { registerModelRefresh } from "../shared/model_refresh.js";
-import { llmModels, nativeModels } from "../shared/llm_models.js";
+import { llmModels, nativeModels, modelChoices, chosen } from "../shared/llm_models.js";
 import { historySettingsRow } from "../shared/prompt_history.js";
 import { rhSettingsRow } from "./runninghub.js";
 
@@ -510,9 +511,7 @@ export function createSettingsOverlay(state, ctx) {
           // arrays not to overlap.
           const isMmprojName = (n) => /mmproj/i.test(String(n || ""));
           const ggufList = (d.gguf || []).filter(n => !isMmprojName(n));
-          if (!ggufList.length) ggufList.push("(none found)");
-          if (!state[modelKey] && ggufList[0] && ggufList[0] !== "(none found)") { state[modelKey] = ggufList[0]; changed(); }
-          const ggufPick = searchableSelect(ggufList, state[modelKey] || ggufList[0],
+          const ggufPick = searchableSelect(modelChoices(ggufList, state[modelKey]), chosen(ggufList, state[modelKey]),
             v => { state[modelKey] = v; changed(); });
           holder.appendChild(col([label("GGUF model"), ggufPick.el]));
 
@@ -611,7 +610,7 @@ export function createSettingsOverlay(state, ctx) {
     ]));
     }
 
-    wrap2.append(thinkingRow());
+    wrap2.append(thinkingRow(), basaltRow());
 
     if (anyOR) {
       const keyIn = el("input", { type: "password", placeholder: "sk-or-… (stored in .env, shared)", style: {
@@ -871,7 +870,9 @@ export function createSettingsOverlay(state, ctx) {
     if (!availability.available?.TJStudioOneTextOutput)  nativeMissing.push("TJStudioOneTextOutput");
     const holder = el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });
     const save = (patch) => setTranslateConfig(patch);
+    let custom = null;
     function render() {
+      custom = null;
       clear(holder);
       const t = getTranslateConfig();
       const beSel = _selEl([
@@ -893,15 +894,14 @@ export function createSettingsOverlay(state, ctx) {
             return;
           }
           const list = (d.gguf || []).filter(n => !/mmproj/i.test(String(n || "")));
-          if (!list.length) list.push("(none found)");
-          control.appendChild(col([label("GGUF model"), searchableSelect(list, t.llama_model || list[0], v => save({ llama_model: v })).el]));
+          control.appendChild(col([label("GGUF model"), searchableSelect(modelChoices(list, t.llama_model), chosen(list, t.llama_model), v => save({ llama_model: v })).el]));
           control.appendChild(col([label("Context length (n_ctx)"),
             numberField(t.llama_n_ctx ?? 16000, v => save({ llama_n_ctx: Math.max(512, Math.round(v)) }), 512)]));
           control.appendChild(col([label("Max output tokens"),
             numberField(t.llama_max_tokens ?? 4096, v => save({ llama_max_tokens: Math.max(256, Math.round(v)) }), 256)]));
         });
       } else if (t.backend === "custom") {
-        control = customLLMControls({
+        control = custom = customLLMControls({
           role: "translate",
           values: { base: t.custom_base, model: t.custom_model, ctx: t.custom_ctx },
           onChange: (p) => save({
@@ -940,7 +940,12 @@ export function createSettingsOverlay(state, ctx) {
     }
     render();
     loadTranslateConfig();
-    const off = onTranslateConfig(() => { if (!holder.isConnected) { off(); return; } render(); });
+    const off = onTranslateConfig(() => {
+      if (!holder.isConnected) { off(); return; }
+      const t = getTranslateConfig();
+      if (custom && t.backend === "custom" && custom._shows({ base: t.custom_base, model: t.custom_model, ctx: t.custom_ctx })) return;   // keeps the test result
+      render();
+    });
     return el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } }, [panel([holder])]);
   }
 

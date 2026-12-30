@@ -5,6 +5,7 @@ import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { app } from "../../scripts/app.js";
 import { nativeGenNode, mountNativeLLMOptions } from "./shared/native_llm_opts.js";
 import { thinkingRow } from "./shared/thinking_setting.js";
+import { basaltRow } from "./shared/basalt_setting.js";
 import { api } from "../../scripts/api.js";
 import { stopPrompt, waitPrompt } from "./shared/comfy_run.js";
 import {
@@ -40,7 +41,7 @@ const UI_W = NODE_MW - 30;
 const UI_H = NODE_MH - 40 - 20;
 
 const jget  = (p)    => api.fetchApi(API + p).then(r => r.json());
-const jpost = (p, b) => api.fetchApi(API + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(r => r.json());
+const jpost = (p, b) => api.fetchApi(API + p, { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify(b) }).then(r => r.json());
 const viewURL = (t)  => `/view?filename=${encodeURIComponent(t.filename)}&subfolder=${encodeURIComponent(t.subfolder || "")}&type=output&t=${t.mtime || Date.now()}`;
 
 // YuE2 Cover Music's source recording — same ComfyUI upload endpoint every other tool's
@@ -1467,7 +1468,7 @@ app.registerExtension({
       async function submitPrompt(graph, label) {
         const body = { prompt: graph, client_id: api.clientId,
           extra_data: { extra_pnginfo: { workflow: { nodes: [], links: [], extra: { tj_music: label } } } } };
-        const res = await api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
+        const res = await api.fetchApi("/prompt", { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify(body) }).then(r => r.json());
         if (res.prompt_id) lastPid = res.prompt_id;
         return res;
       }
@@ -2105,6 +2106,7 @@ app.registerExtension({
           b.appendChild(setNote("LLM — writes the lyrics, style caption and cover-art prompts. Captions need strong instruction-following, so OpenRouter is recommended."));
           b.appendChild(fieldCol("Backend", sel(LLM_BACKENDS.map(x => ({ value: x.key, label: x.label })), pending.llm_backend ?? cfg.llm_backend, (v) => { pending.llm_backend = v; renderTab(cfg, m); })));
           b.appendChild(thinkingRow());
+          b.appendChild(basaltRow());
           const backend = pending.llm_backend ?? cfg.llm_backend;
           if (backend === "openrouter") {
             if (!orModels) { try { orModels = (await jget("/openrouter_models")).models || []; } catch { orModels = []; } }

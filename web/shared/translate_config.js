@@ -9,6 +9,8 @@ import { api } from "../../../scripts/api.js";
 import { writeBriefNative } from "../minimax/api_minimax.js";
 import { orModelMessage } from "./or_model_guard.js";
 import { isNativeModel, nativeModelMessage } from "./llm_models.js";
+import { setTranslationsFirst } from "./bilingual.js";
+import { onBasalt } from "./basalt_setting.js";
 
 const DEFAULTS = {
   backend: "native", native_clip: "", or_model: "", llama_model: "",
@@ -23,6 +25,9 @@ const notify = () => listeners.forEach(fn => { try { fn(cfg); } catch (e) { cons
 
 // the server pushes this whenever any node saves the setting
 api.addEventListener("tj_translate_config", (ev) => { cfg = { ...DEFAULTS, ...(ev.detail || {}) }; notify(); });
+
+// Translating on Basalt: a generation is sent after the translations, or they would wait until it is over and Basalt has loaded again.
+setTranslationsFirst(() => cfg.backend === "custom" && onBasalt(cfg.custom_base));
 
 /** The current setting (what the last load or push said). */
 export function getTranslateConfig() { return cfg; }
@@ -64,7 +69,7 @@ export function translateLlm() {
     }
     if (c.backend === "openrouter" && !c.or_model) throw new Error(orModelMessage("Translation LLM"));
     const r = await api.fetchApi("/tj_shared/translate_llm", { timeoutMs: null,
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ system, user }),
+      method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify({ system, user }),
     });
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || "Translate failed");

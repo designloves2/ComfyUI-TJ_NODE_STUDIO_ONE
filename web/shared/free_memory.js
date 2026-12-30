@@ -13,7 +13,7 @@ async function used() {
 }
 
 let note = null, noteTimer = 0;
-function say(text, ms = 0) {
+export function say(text, ms = 0) {
   if (!note) {
     note = document.createElement("div");
     note.style.cssText = "position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:100002;padding:10px 18px;border-radius:9px;background:#1b1b1f;color:#fff;border:1px solid #555;font:13px 'Segoe UI',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none;";

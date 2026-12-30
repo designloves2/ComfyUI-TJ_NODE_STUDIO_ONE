@@ -542,7 +542,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     try {
       const cam = (await camera()?.llmText()) || "";
       const ar = String(state.imgAspect || "").match(/\d+\s*:\s*\d+/)?.[0]?.replace(/\s/g, "");
-      const r = await fetch("/tj_studio_one/llm/h3_image_write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      const r = await fetch("/tj_studio_one/llm/h3_image_write", { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify({
         model_format: H3_IMAGE_FORMATS.ref2i, images: pics, instruction: [instruction, cam].filter(Boolean).join("\n\n"), aspect: ar || "adaptive", notes: llm.extra_instructions || "",
         backend, or_model: v.or_model, custom_base: v.custom_base, custom_model: v.custom_model, custom_ctx: v.custom_ctx,
         max_tokens: llm.max_tokens, temperature: llm.temperature,
@@ -574,7 +574,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
       const seen = [];
       for (let i = 0; i < pics.length; i++) {
         setBusy(true, `Reading picture ${i + 1} / ${pics.length}…`);
-        const r = await fetch("/tj_studio_one/llm/image_to_prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        const r = await fetch("/tj_studio_one/llm/image_to_prompt", { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify({
           image_b64: pics[i].b64, backend: v.backend, or_model: v.or_model, custom_base: v.custom_base, custom_model: v.custom_model, custom_ctx: v.custom_ctx,
           gguf_model: llm.gguf_model, mmproj_file: llm.mmproj_file, text_encoder_name: llm.text_encoder_name, clip_loader_type: llm.clip_loader_type,
           vision_task: "Custom Instruction",
@@ -594,7 +594,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
       const asked = [instruction, cam].filter(Boolean).join("\n\n");
       const prompt = r2i ? r2iUserText(asked, state, map, llm.extra_instructions, seen)
         : [asked, `What the attached picture shows: ${seen[0].text}`].filter(Boolean).join("\n\n");
-      const r = await fetch("/tj_studio_one/llm/enhance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      const r = await fetch("/tj_studio_one/llm/enhance", { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify({
         prompt, backend: textBackend, or_model: llm.or_model_text || llm.or_model,
         custom_base: llm.custom_base_text, custom_model: llm.custom_model_text, custom_ctx: llm.custom_ctx_text,
         gguf_model: llm.gguf_model, text_encoder_name: llm.text_encoder_name, clip_loader_type: llm.clip_loader_type,
@@ -629,7 +629,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     } catch (e) { say(e.message); return; }
     setBusy(true, t("llm_busy_write"));
     try {
-      const r = await fetch("/tj_studio_one/llm/image_to_prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      const r = await fetch("/tj_studio_one/llm/image_to_prompt", { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify({
         image_b64: imageB64, backend, or_model: v.or_model,
         custom_base: v.custom_base, custom_model: v.custom_model, custom_ctx: v.custom_ctx,
         gguf_model: llm.gguf_model, mmproj_file: llm.mmproj_file, text_encoder_name: llm.text_encoder_name, clip_loader_type: llm.clip_loader_type,
@@ -667,7 +667,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     } catch (e) { say(e.message); return; }
     setBusy(true, t("llm_busy_enhance"));
     try {
-      const r = await fetch("/tj_studio_one/llm/enhance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      const r = await fetch("/tj_studio_one/llm/enhance", { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify({
         prompt, backend, or_model: llm.or_model_text || llm.or_model,
         custom_base: llm.custom_base_text, custom_model: llm.custom_model_text, custom_ctx: llm.custom_ctx_text,
         gguf_model: llm.gguf_model, text_encoder_name: llm.text_encoder_name, clip_loader_type: llm.clip_loader_type,

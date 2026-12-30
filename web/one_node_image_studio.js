@@ -567,7 +567,7 @@ app.registerExtension({
           [...sa.parentElement.querySelectorAll("button")].filter((b) => b !== sa).forEach((b) => { b.style.display = "none"; });
           if (!sa._tjKeep) { sa._tjKeep = true; sa.addEventListener("click", () => { dirty[key] = false; }); }
           let r = sa.parentElement; while (r && r !== panes[key] && !/absolute|fixed/.test(getComputedStyle(r).position)) r = r.parentElement;
-          if (r && r !== panes[key] && !r._tjDirty) { r._tjDirty = true; const mark = (e) => { if (e.isTrusted && r.offsetParent !== null) dirty[key] = true; }; r.addEventListener("input", mark, true); r.addEventListener("change", mark, true); }
+          if (r && r !== panes[key] && !r._tjDirty) { r._tjDirty = true; const mark = (e) => { if (e.isTrusted && r.offsetParent !== null && !e.target.closest?.("[data-tj-basalt],[data-tj-thinking]")) dirty[key] = true; }; /* those two rows save by themselves */ r.addEventListener("input", mark, true); r.addEventListener("change", mark, true); }
         } else if (outOv.style.display === "none" && skinOv.style.display === "none" && commonOv.style.display === "none" && !root.querySelector("[data-tj-ask]") && (MODELS.some((m) => m.key === sTab) || sTab === "LLM" || sTab === "TRANSLATION")) {
           innerTab(key, MODELS.some((m) => m.key === sTab) ? "Model" : sTab === "LLM" ? "LLM" : "Translation");
         }

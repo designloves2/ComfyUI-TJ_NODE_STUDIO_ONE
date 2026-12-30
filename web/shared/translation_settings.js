@@ -6,7 +6,7 @@ import { customLLMControls } from "./custom_llm_controls.js";
 import { mountNativeLLMOptions } from "./native_llm_opts.js";
 import { thinkingRow } from "./thinking_setting.js";
 import { useKoCheckbox } from "./ko_setting.js";
-import { llmModels, nativeModels, watchLLMModels } from "./llm_models.js";
+import { llmModels, nativeModels, watchLLMModels, modelChoices, chosen } from "./llm_models.js";
 
 async function localModels() {
   const d = await llmModels();
@@ -63,7 +63,9 @@ export function translationSettingsPanel(theme = {}, nodeKey = "", extra = null)
   if (nodeKey) box.appendChild(useKoCheckbox(nodeKey, { text: T.text, muted: T.muted }));
   box.appendChild(holder);
 
+  let custom = null;
   function render() {
+    custom = null;
     holder.replaceChildren();
     const t = getTranslateConfig();
     const shown = extra?.isOn("translate") ? "__extra" : t.backend;
@@ -92,16 +94,15 @@ export function translationSettingsPanel(theme = {}, nodeKey = "", extra = null)
         control.replaceChildren();
         if (!d.available) { control.appendChild(div("⚠ Local GGUF LLM not available — TJ_NODE not installed, or its llm files failed to load.", { fontSize: "10px", color: T.warn, lineHeight: "1.5" })); return; }
         const list = d.gguf.filter(n => !/mmproj/i.test(String(n || "")));
-        if (!list.length) list.push("(none found)");
         control.append(
-          col([label("GGUF model"), select(list, t.llama_model || list[0], v => save({ llama_model: v }))]),
+          col([label("GGUF model"), select(modelChoices(list, t.llama_model), chosen(list, t.llama_model), v => save({ llama_model: v }))]),
           col([label("Context length (n_ctx)"), number(t.llama_n_ctx ?? 16000, v => save({ llama_n_ctx: Math.max(512, Math.round(v)) }), 512)]),
           col([label("Max output tokens"), number(t.llama_max_tokens ?? 4096, v => save({ llama_max_tokens: Math.max(256, Math.round(v)) }), 256)]),
         );
         control.style.display = "flex"; control.style.flexDirection = "column"; control.style.gap = "8px";
       });
     } else if (t.backend === "custom") {
-      control.appendChild(customLLMControls({
+      control.appendChild(custom = customLLMControls({
         role: "translate",
         values: { base: t.custom_base, model: t.custom_model, ctx: t.custom_ctx },
         onChange: (p) => save({
@@ -130,7 +131,8 @@ export function translationSettingsPanel(theme = {}, nodeKey = "", extra = null)
   render();
   watchLLMModels(box, () => { if (["native", "llamagguf"].includes(getTranslateConfig().backend)) render(); });   // new files appear by themselves
   loadTranslateConfig();
-  onTranslateConfig(() => { if (box.isConnected) render(); });
+  const upToDate = () => { const t = getTranslateConfig(); return !!custom && !extra?.isOn("translate") && t.backend === "custom" && custom._shows({ base: t.custom_base, model: t.custom_model, ctx: t.custom_ctx }); };
+  onTranslateConfig(() => { if (box.isConnected && !upToDate()) render(); });
   // a window that was detached or hidden while another model changed the setting is drawn again when it comes back
   let drawn = "", shown = false;
   new IntersectionObserver((entries) => {

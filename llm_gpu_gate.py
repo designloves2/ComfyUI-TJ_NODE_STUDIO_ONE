@@ -6,9 +6,13 @@ One aiohttp middleware on the ComfyUI server, so it covers this pack's nodes, th
   - POST /prompt while an LLM runs                                       -> refused (waits if only translations run)
   - generation on top of generation                                      -> queued as always
 Only Open Router and the Vertex proxy are not limited (user's rule); every other backend, any Connect Custom
-address included, counts as GPU."""
+address included, counts as GPU.
+A Basalt LLM server on this PC is told to leave the GPU before a generation or a local LLM starts from
+one of this pack's nodes or its web apps (basalt_gate.py, when switched on). Their pages mark those requests with the header
+X-TJ-Node, or with ?tj_node=1 where the page is on another address (ComfyUI's CORS answer does not allow a new header)."""
 import asyncio
 import logging
+import os
 import time
 
 from aiohttp import web
@@ -29,15 +33,27 @@ _MUSIC = "/music_one/llm/run"
 _TRANSLATE = "/tj_shared/translate_llm"
 
 
+def ours(request):
+    return bool(request.headers.get("X-TJ-Node") or request.query.get("tj_node"))
+
+
 class LlmGpuGate:
     def __init__(self, queue_busy, music_config=lambda: {}, default_backend=lambda: "custom",
                  translate_config=lambda: {}, remote_bases=lambda: (), idle_grace=IDLE_GRACE):
-        self.queue_busy = queue_busy
+        self.in_queue = queue_busy
+        self.starting = 0         # generations on their way into the queue (waiting for Basalt to leave the GPU)
+        self.basalt = None        # basalt_gate.BasaltHold
         self.music_config, self.default_backend = music_config, default_backend
         self.translate_config, self.remote_bases = translate_config, remote_bases
         self.idle_grace = idle_grace
         self.running = 0          # GPU LLM calls in progress
         self.translating = 0      # how many of them are translations
+
+    def queue_busy(self):
+        return bool(self.starting or self.in_queue())
+
+    def idle(self):
+        return not (self.running or self.queue_busy())
 
     def _uses_gpu(self, backend, custom_base):
         backend = (backend or "").lower()
@@ -58,6 +74,8 @@ class LlmGpuGate:
             backend = cfg.get("backend")
             if backend == "native":        # runs in the page through /prompt
                 return None
+            if backend == "custom":
+                request["tj_llm_base"] = cfg.get("custom_base")
             return "translate" if self._uses_gpu(backend, cfg.get("custom_base")) else None
         suffix = next((s for s in _BACKEND_ROUTES if path == s), None)
         custom = path.endswith(_CUSTOM_SUFFIXES)
@@ -68,11 +86,17 @@ class LlmGpuGate:
         except Exception:
             return None               # let the route report the bad request
         if custom:
+            request["tj_llm_base"] = body.get("base_url")
             return "llm" if self._uses_gpu("custom", body.get("base_url")) else None
         if path == _MUSIC:
             cfg = self.music_config()
             backend = body.get("backend") or cfg.get("llm_backend") or self.default_backend()
-            return "llm" if self._uses_gpu(backend, body.get("custom_base") or cfg.get("llm_custom_base")) else None
+            base = body.get("custom_base") or cfg.get("llm_custom_base")
+            if str(backend).lower() == "custom":
+                request["tj_llm_base"] = base
+            return "llm" if self._uses_gpu(backend, base) else None
+        if str(body.get("backend")).lower() == "custom":
+            request["tj_llm_base"] = body.get(_BACKEND_ROUTES[suffix])
         return "llm" if self._uses_gpu(body.get("backend"), body.get(_BACKEND_ROUTES[suffix])) else None
 
     async def _wait(self, blocked, seconds):
@@ -93,7 +117,15 @@ class LlmGpuGate:
             if self.running:
                 return web.json_response({"error": {"type": "llm_busy", "message": BUSY_LLM, "details": ""},
                                           "node_errors": {}}, status=400)
-            return await handler(request)
+            self.starting += 1
+            try:
+                refused = await self.basalt.acquire() if self.basalt and ours(request) else ""
+                if refused:
+                    return web.json_response({"error": {"type": "basalt_busy", "message": refused, "details": ""},
+                                              "node_errors": {}}, status=400)
+                return await handler(request)
+            finally:
+                self.starting -= 1
         kind = await self.classify(request, path)
         if kind is None:
             return await handler(request)
@@ -111,6 +143,10 @@ class LlmGpuGate:
         self.running += 1
         self.translating += translate
         try:
+            refused = (await self.basalt.before_llm(request.get("tj_llm_base"), ours(request))
+                       if self.basalt else "")
+            if refused:
+                return web.json_response({"ok": False, "error": refused})
             return await handler(request)
         finally:
             self.running -= 1
@@ -137,6 +173,14 @@ def install():
     gate = LlmGpuGate(queue_busy, music_config=lambda: nodes._load_config(nodes.MUSIC_CONFIG_PATH),
                       default_backend=nodes._default_llm_backend, translate_config=nodes._translate_config,
                       remote_bases=remote_bases)
+
+    try:
+        from .basalt_gate import install as install_basalt
+        path = os.path.join(nodes.NODE_DIR, "config_basalt.json")
+        gate.basalt = install_basalt(PromptServer.instance, lambda: nodes._load_config(path),
+                                     lambda cfg: nodes._save_config(path, cfg), gate.idle)
+    except Exception as e:
+        logging.warning("[TJ_STUDIO_ONE] basalt hold not installed: %s", e)
 
     @web.middleware
     async def llm_gpu_gate(request, handler):

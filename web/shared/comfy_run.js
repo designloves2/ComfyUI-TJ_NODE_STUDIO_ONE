@@ -2,9 +2,10 @@
 // The ComfyUI server is shared with other apps, so Stop only ever touches our own prompt: a bare /interrupt ends
 // whatever is running, whoever queued it.
 import { api } from "../../../scripts/api.js";
+import { translationsFirst } from "./bilingual.js";
 
 export const LOST_MESSAGE = "ComfyUI restarted or dropped this job, so it will not finish. Press Generate again.";
-const post = (url, body) => api.fetchApi(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const post = (url, body) => api.fetchApi(url, { method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" }, body: JSON.stringify(body) });
 const historyOf = async (id) => (await (await api.fetchApi(`/history/${id}`)).json())[id] || null;
 async function isQueued(id) {
   const r = await api.fetchApi("/queue");
@@ -98,6 +99,8 @@ export function createRunner({ outputNode: defaultNode = null } = {}) {
       ];
       for (const [name, fnc] of events) api.addEventListener(name, fnc);
       try {
+        await translationsFirst(() => run.stopped);
+        if (run.stopped) throw new Error("cancelled");
         const data = await (await post("/prompt", { prompt: promptGraph, client_id: api.clientId })).json();
         if (data.error) throw new Error(data.error.message || "queue failed");
         await run.queued(data.prompt_id);

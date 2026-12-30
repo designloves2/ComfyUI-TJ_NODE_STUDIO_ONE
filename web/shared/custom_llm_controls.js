@@ -79,7 +79,7 @@ export function customLLMControls({ role, values, onChange, theme, noteKeyWhere 
     } finally { connect.disabled = false; }
   });
 
-  return col([
+  const box = col([
     note("One shared Chat Completions backend."),
     col([lab("API base URL"), baseIn,
       note("Public endpoints require HTTPS; loopback and private LAN addresses may use HTTP.")]),
@@ -89,4 +89,7 @@ export function customLLMControls({ role, values, onChange, theme, noteKeyWhere 
     col([lab("Known context (optional)"), ctxIn]),
     connect, status,
   ]);
+  // true while the fields already show these values: the panel need not be drawn again (that would remove the test result)
+  box._shows = (v) => baseIn.value.trim() === (v.base || "") && modelIn.value.trim() === (v.model || "") && (Number(ctxIn.value) || 0) === (Number(v.ctx) || 0);
+  return box;
 }

@@ -22,6 +22,12 @@ export const isNativeModel = (name) => /\.safetensors$/i.test(String(name || "")
 export const nativeModels = (list) => (list || []).filter(isNativeModel);
 export const nativeModelMessage = (where = "LLM") => `ComfyUI Native 모델이 선택되지 않았습니다. 설정 > ${where} 에서 safetensors 모델을 선택하세요.`;
 
+// Select options for a model box: nothing chosen, or a chosen file that is gone, shows as such instead of as the first file.
+export function modelChoices(list, value) {
+  return list.includes(value) ? list : [{ value: "", label: list.length ? "— choose a model —" : "— no model file found —" }, ...list];
+}
+export const chosen = (list, value) => (list.includes(value) ? value : "");
+
 const signature = (d) => JSON.stringify([d.gguf, d.mmproj, d.text_encoders]);
 
 // Calls apply(lists) when the model folders changed: checked when `el` comes into view, when the window gets focus back

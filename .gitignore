@@ -235,4 +235,5 @@ history/
 
 config_runninghub.json
 config_runninghub.json.tmp
+config_basalt.json
 runninghub_models.json

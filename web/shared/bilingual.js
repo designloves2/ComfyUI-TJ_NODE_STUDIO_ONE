@@ -227,12 +227,21 @@ const translating = new Map();
 const translatingListeners = new Set();
 export function translatingTo(obj, key) { return translating.get(obj)?.get(key) || ""; }
 export function onTranslating(fn) { translatingListeners.add(fn); return () => translatingListeners.delete(fn); }
+let active = 0;
+let first = () => false;
+/** `fn()` says whether running translations have to finish before a generation is sent (translate_config.js: Basalt writes them, and it leaves the GPU for the generation). */
+export function setTranslationsFirst(fn) { first = fn; }
+export async function translationsFirst(cancelled = () => false) {
+  while (active && first() && !cancelled()) await new Promise(r => setTimeout(r, 100));
+}
 async function whileTranslating(obj, key, to, run) {
   if (!translating.has(obj)) translating.set(obj, new Map());
   translating.get(obj).set(key, to);
   translatingListeners.forEach(fn => fn());
+  active++;
   try { return await run(); }
   finally {
+    active--;
     translating.get(obj).delete(key);
     translatingListeners.forEach(fn => fn());
   }

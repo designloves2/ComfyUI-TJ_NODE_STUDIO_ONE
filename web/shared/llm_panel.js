@@ -23,6 +23,7 @@ import { attachBilingual } from "./bilingual_ui.js";
 import { fieldSetBoth, fieldSetView, fieldFill, fieldText, translateText, hasHangul, koKey, newestKey } from "./bilingual.js";
 import { translateLlm } from "./translate_config.js";
 import { thinkingRow } from "./thinking_setting.js";
+import { basaltRow } from "./basalt_setting.js";
 import { useKoFor, nodeKeyOf } from "./ko_setting.js";
 import { recordPrompt, markMachine, unmark, historyButton } from "./prompt_history.js";
 import { orModelMessage, orModelPopup } from "./or_model_guard.js";
@@ -494,6 +495,7 @@ function buildLLMSettingsSection(ctx) {
   body.appendChild(i2pBlock);
 
   body.appendChild(thinkingRow());
+  body.appendChild(basaltRow());
 
   const advRow = document.createElement("div");
   Object.assign(advRow.style, { display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "6px" });
@@ -670,7 +672,7 @@ async function _callRefine(prompt, instruction, route = null, modelFormat = null
   else if (mode === "decrement") l.seed = Math.max(0, (l.seed || 0) - 1);
   saveLLMSettings({ seed: l.seed });
   const r = await fetch("/tj_studio_one/llm/enhance", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
     body: JSON.stringify({
       prompt, refine_instruction: instruction,
       backend: l.backend_text || l.backend || DEFAULT_BACKEND,
@@ -1281,7 +1283,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
       const cam = (await camera?.llmText()) || "";
       if (cam) contextInstruction += (contextInstruction ? "\n\n" : "") + cam;
       const r = await fetch("/tj_studio_one/llm/image_to_prompt", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
         body: JSON.stringify({
           image_b64: _imageB64,
           backend: llm.backend_vision || llm.backend || DEFAULT_BACKEND,
@@ -1332,7 +1334,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     try {
       const cam = (await camera?.llmText()) || "";
       const r = await fetch("/tj_studio_one/llm/enhance", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", "X-TJ-Node": "1" },
         body: JSON.stringify({
           prompt: cam ? `${prompt}\n\n${cam}` : prompt,
           backend: llm.backend_text || llm.backend || DEFAULT_BACKEND,
