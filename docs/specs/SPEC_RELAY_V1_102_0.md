@@ -76,6 +76,6 @@ LLM을 부르는 곳 전부가 대상이다: Prompt Enhance, Refine, Write, 이�
 - ComfyUI가 막 켜져 멈춰 있을 때 나던 "basalt가 응답하지 않습니다"를 줄이려고 `/health`를 한 번 더 묻는다.
 
 ## 적용 결과 (2026-12-30)
-- 웹: 81fa560, 1ec3baa, aec9899(명령줄 생성 도구 9개), e0efff1. 실제 Basalt 시험 통과(생성, Auto Enhance, 클라우드 모드 강화와 번역, 스위치 끔). v0.66.0은 푸시까지, 릴리즈 전.
+- 웹: 81fa560, 1ec3baa, aec9899(명령줄 생성 도구 9개), e0efff1. 실제 Basalt 시험 통과(생성, Auto Enhance, 클라우드 모드 강화와 번역, 스위치 끔). v0.66.0으로 릴리즈.
 - Canvers: 733bc3b. 실제 Basalt 시험 통과(생성, Auto Enhance, OpenRouter, 스위치 끔; 팩 v1.102.2). 버전업과 릴리즈 전.
 - 실제 Basalt로 시험하지 않은 것: 두 앱의 영상과 음악, RunningHub 생성, Canvers 클라우드 모드의 LLM, 웹의 명령줄 도구.
