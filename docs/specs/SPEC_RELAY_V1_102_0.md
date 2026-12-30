@@ -54,3 +54,8 @@ Basalt는 이 PC의 로컬 LLM 서버다(`127.0.0.1:8080`, 모델 약 15GB). Com
 3. RunningHub나 OpenRouter 작업에서는 내려가지 않는다.
 4. 스위치를 끄면 예전과 똑같다.
 시험 생성은 패션 관련 내용으로, 웹과 Canvers가 동시에 하지 않는다. 바꾼 설정은 시험 뒤 되돌린다.
+
+## 추가 (2026-12-30, 사용자: "llm 관련 부분에 전부 적용되야해")
+LLM을 부르는 곳 전부가 대상이다: Prompt Enhance, Refine, Write, 이미지 분석(한 장, 여러 장), H3와 LTX의 Brief와 Vision, H3 Image Write, Music 가사와 스타일, 번역, ComfyUI Native로 `/prompt`를 통해 도는 LLM. 앱에만 있는 LLM 호출(예: Canvers 디렉터)도 포함한다.
+원노드는 모든 호출을 다시 훑어 빠진 곳이 없음을 확인했다. 표시가 필요 없는 것은 두 종류뿐이다: `…/llm/analyze`와 `…/llm/write_brief`(OpenRouter 전용), Vertex 프록시(클라우드).
+앱이 이 팩의 라우트를 거치지 않고 로컬 LLM 서버를 직접 부르면 서버가 알 수 없어 규칙이 적용되지 않는다. 그런 곳이 있으면 위의 라우트를 쓰도록 바꾸거나 이 저장소에 알려 준다.
