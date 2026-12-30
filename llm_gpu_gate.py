@@ -29,6 +29,7 @@ _BACKEND_ROUTES = {          # backend chosen by body["backend"]
     "/tj_studio_one/llm/h3_image_write": "custom_base",
 }
 _CUSTOM_SUFFIXES = ("/llm/custom_write_brief", "/llm/custom_analyze")   # always Connect Custom: body["base_url"]
+_CHAT = "/tj_shared/custom_llm/chat"                                    # the same for an app server; role "translate" waits its turn
 _MUSIC = "/music_one/llm/run"
 _TRANSLATE = "/tj_shared/translate_llm"
 
@@ -78,7 +79,7 @@ class LlmGpuGate:
                 request["tj_llm_base"] = cfg.get("custom_base")
             return "translate" if self._uses_gpu(backend, cfg.get("custom_base")) else None
         suffix = next((s for s in _BACKEND_ROUTES if path == s), None)
-        custom = path.endswith(_CUSTOM_SUFFIXES)
+        custom = path == _CHAT or path.endswith(_CUSTOM_SUFFIXES)
         if not (suffix or custom or path == _MUSIC):
             return None
         try:
@@ -87,7 +88,9 @@ class LlmGpuGate:
             return None               # let the route report the bad request
         if custom:
             request["tj_llm_base"] = body.get("base_url")
-            return "llm" if self._uses_gpu("custom", body.get("base_url")) else None
+            if not self._uses_gpu("custom", body.get("base_url")):
+                return None
+            return "translate" if path == _CHAT and body.get("role") == "translate" else "llm"
         if path == _MUSIC:
             cfg = self.music_config()
             backend = body.get("backend") or cfg.get("llm_backend") or self.default_backend()

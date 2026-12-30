@@ -2,6 +2,12 @@
 
 ---
 
+## v1.102.1
+
+Restart ComfyUI.
+
+- **Local LLM calls of the web apps in cloud mode follow the Basalt rule too.** New route `POST /tj_shared/custom_llm/chat`: an app server that keeps its own LLM settings sends its Connect Custom call (text or pictures, model, temperature, Thinking) through this pack, so it waits its turn on the GPU, Basalt leaves or comes back as needed, and Basalt's key file is used. The nodes themselves work as before.
+
 ## v1.102.0
 
 Restart ComfyUI.

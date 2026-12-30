@@ -59,3 +59,10 @@ Basalt는 이 PC의 로컬 LLM 서버다(`127.0.0.1:8080`, 모델 약 15GB). Com
 LLM을 부르는 곳 전부가 대상이다: Prompt Enhance, Refine, Write, 이미지 분석(한 장, 여러 장), H3와 LTX의 Brief와 Vision, H3 Image Write, Music 가사와 스타일, 번역, ComfyUI Native로 `/prompt`를 통해 도는 LLM. 앱에만 있는 LLM 호출(예: Canvers 디렉터)도 포함한다.
 원노드는 모든 호출을 다시 훑어 빠진 곳이 없음을 확인했다. 표시가 필요 없는 것은 두 종류뿐이다: `…/llm/analyze`와 `…/llm/write_brief`(OpenRouter 전용), Vertex 프록시(클라우드).
 앱이 이 팩의 라우트를 거치지 않고 로컬 LLM 서버를 직접 부르면 서버가 알 수 없어 규칙이 적용되지 않는다. 그런 곳이 있으면 위의 라우트를 쓰도록 바꾸거나 이 저장소에 알려 준다.
+
+## v1.102.1: 앱 서버가 로컬 LLM을 직접 부르는 곳 (클라우드 모드)
+`server-lib/cloud/llm.mjs`의 `custom()`은 `POST /tj_shared/custom_llm/chat`으로 보낸다. 조건: LLM 주소가 이 PC, 앱이 연결한 ComfyUI도 이 PC, `GET /tj_shared/basalt`의 `enabled`가 참. 하나라도 아니거나 404/405면 지금처럼 직접 부른다.
+- 요청: `{role, base_url, model, context, system, user, max_tokens, temperature, thinking}`. `user`는 글 또는 OpenAI 형식 content 배열. `thinking`이 없으면 팩의 저장값. 헤더 `X-TJ-Node: 1`.
+- 답: `{ok:true, text}` 또는 `{ok:false, error}`.
+- role `translate`는 거절되지 않고 차례를 기다린다. 다른 role은 LLM이나 생성이 도는 중이면 거절된다.
+- Connect & test는 같은 조건에서 `/tj_shared/custom_llm/connect`로 보낸다.

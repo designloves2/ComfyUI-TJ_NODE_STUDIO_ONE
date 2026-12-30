@@ -6738,7 +6738,7 @@ def _h3_custom_request(role, base, path, payload=None, timeout=60):
         raise RuntimeError(f"cannot reach {base}: {e.reason}")
 
 
-def _h3_custom_chat(role, base_url, model, system_prompt, user_content, context=0, max_tokens=2000, temperature=0.7):
+def _h3_custom_chat(role, base_url, model, system_prompt, user_content, context=0, max_tokens=2000, temperature=0.7, thinking=None):
     base = _h3_custom_base(role, base_url)
     if not (model or "").strip():
         raise RuntimeError("No model ID set — press Connect & test and pick one.")
@@ -6753,7 +6753,7 @@ def _h3_custom_chat(role, base_url, model, system_prompt, user_content, context=
     # Thinking off: servers know it under different names (Ollama / OpenAI: reasoning_effort, llama.cpp / vLLM: chat_template_kwargs).
     # One that rejects a name it does not know (400 / 422) gets the request again without it.
     effort, template = {"reasoning_effort": "none"}, {"chat_template_kwargs": {"enable_thinking": False}}
-    tries = [{}] if _thinking_on() else [{**effort, **template}, effort, {}]
+    tries = [{}] if (_thinking_on() if thinking is None else thinking) else [{**effort, **template}, effort, {}]
     for i, extra in enumerate(tries):
         try:
             d = _h3_custom_request(role, base, "/chat/completions", {**payload, **extra}, timeout=180)
@@ -6814,6 +6814,25 @@ async def mmh3_custom_connect(request):
         return web.json_response({"ok": False, "error": str(e), "keyStored": bool(_H3_CUSTOM_KEYS.get(role))})
     res["keyStored"] = bool(_H3_CUSTOM_KEYS.get(role))
     return web.json_response(res)
+
+
+@PromptServer.instance.routes.post("/tj_shared/custom_llm/chat")
+async def custom_llm_chat(request):
+    """One Connect Custom call with every value from the caller, for an app server that keeps its own LLM settings: going through here
+    puts the call under the GPU gate and Basalt's key file. Body: {role, base_url, model, context, system, user (text or a list of
+    OpenAI content parts), max_tokens, temperature, thinking?}. Without `thinking` the shared switch decides."""
+    try:
+        data = await request.json()
+        user, thinking = data.get("user"), data.get("thinking")
+        text = await asyncio.get_running_loop().run_in_executor(
+            None, lambda: _h3_custom_chat(
+                data.get("role"), data.get("base_url"), data.get("model"), str(data.get("system") or ""),
+                user if isinstance(user, list) else str(user or ""), data.get("context"), int(data.get("max_tokens") or 2000),
+                float(data["temperature"]) if data.get("temperature") is not None else 0.7,
+                None if thinking is None else bool(thinking)))
+        return web.json_response({"ok": True, "text": text})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)})
 
 
 @PromptServer.instance.routes.post("/minimax_h3_one/llm/custom_write_brief")
