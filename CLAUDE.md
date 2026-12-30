@@ -15,7 +15,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 
 ## 2. 먼저 읽을 문서 (순서)
 1. 이 파일 → 2. `CHANGELOG.md` 맨 위 (최신 변경) → 3. `MORNING_CHECKLIST_2026-10-27.md` (최근 작업 결과·남은 질문)
-4. `docs/specs/SPEC_RELAY_V1_49_2.md`, `docs/specs/SPEC_RELAY_V1_49_0.md` (웹/Canvers에 전달하는 최신 명세, 코드 위치가 정확히 적혀 있음)
+4. `docs/specs/SPEC_RELAY_V1_102_0.md`(Basalt 규칙, v1.102.0~1.102.3), `docs/specs/SPEC_RELAY_V1_101_4.md` (웹/Canvers에 전달하는 최신 명세, 코드 위치가 정확히 적혀 있음)
 5. 작업 대상 노드의 `docs/specs/SPEC_*.md` (예: H3 `docs/specs/SPEC_MINIMAX_H3_*.md`, LTX `docs/specs/SPEC_LTX25_ONE_STUDIO_WEB.md`, `docs/specs/SPEC_MUSICMAKER.md`, `docs/specs/SPEC_ANIMA_ONE_STUDIO.md`)
 6. `docs/handoff/HANDOFF_REGISTRY.md` (Comfy Registry 등록 인계, 내용 일부 낡음 — 10절), `README.md` (사용자용, 1800줄, 업데이트 히스토리 포함), `THIRD_PARTY_NOTICES.md`
 
@@ -36,7 +36,8 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
   - JS 문법: `node --check <파일.js>` (ES 모듈이라 임시로 `.mjs`로 복사해서 검사).
   - Python 문법: `python -c "import ast;ast.parse(open('nodes.py',encoding='utf-8').read())"`.
   - 동작: ComfyUI 프런트엔드(브라우저)에서 실제 노드를 만들어 확인. `web/` 변경은 새로고침, `nodes.py` 변경은 서버 재시작 필요.
-- ComfyUI 재시작(살아 있는 서버): `POST /api/manager/reboot` (`Content-Type: application/json`, 본문 `{}`; 브라우저 fetch는 "Failed to fetch"가 정상 신호). 호출 전 `GET /queue`가 비어 있는지 확인(렌더 중 금지), 호출 뒤 8188이 돌아오는지 확인하고 안 돌아오면 사용자에게 알린다.
+- **ComfyUI 재시작(먼저 쓸 방법)**: `GET /queue`가 비었는지 본 뒤 `"C:\AI\AI-One-Server\src-tauri\target\release\ai-one-studio-manager.exe" --restart comfy`. 결과는 `%APPDATA%\AI One Studio Manager\command-result.txt`. 서버가 꺼져 있어도 된다. 다시 응답하기까지 1~2분, 그 뒤에도 1분쯤은 몇 초씩 멈출 수 있으니 시간을 재는 시험은 그다음에 한다.
+- ComfyUI 재시작(위 방법이 안 될 때, 살아 있는 서버): `POST /api/manager/reboot` (`Content-Type: application/json`, 본문 `{}`; 브라우저 fetch는 "Failed to fetch"가 정상 신호). 호출 전 `GET /queue`가 비어 있는지 확인(렌더 중 금지), 호출 뒤 8188이 돌아오는지 확인하고 안 돌아오면 사용자에게 알린다.
 - 서버가 죽었다고 의심되면(8188 무응답): bat 실행·프로세스 종료 금지. Manager 앱의 ComfyUI 카드 **Restart**를 누른다(외부 API 없음). `[Claude 전용]` computer-use `request_access`에 위 exe 경로를 주고(세션마다 사용자 승인 1회) `app_screenshot`/`app_click`; 창이 트레이에 숨어 있으면 exe를 다시 실행하면 기존 창이 뜬다. 다시 뜨는 데 몇 분 걸릴 수 있다. 로그는 살아 있으면 `GET /internal/logs`, 아니면 앱의 서버 로그 탭. (옛 "로컬 LLM 5분 넘으면 멈춤" 규칙은 폐기 — 시간이 아니라 아래 가운데 LLM 실시간 줄의 토큰 수 증가로 판단.)
 
 ## 5. 코딩 규칙 (이 저장소에서 지켜 온 것)
@@ -45,6 +46,9 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - **노드별 "한글 번역 사용"**(`shared/ko_setting.js`, `localStorage tj_use_ko_<노드>`, 루트 `data-tj-node`): 끄면 *자동* 번역만 꺼지고 EN/한 버튼은 남는다.
 - 공용 UI는 `web/shared/` (`llm_panel.js`, `settings_tabs.js`, `translation_settings.js`, `or_model_guard.js`, `gallery_layout.js`). 이미지 노드 설정은 Model / LLM / Translation 탭.
 - **숨은 기본 모델 금지**: OpenRouter 모델이 비어 있으면 비워 둔 채 "모델을 선택하세요" 안내 팝업을 띄우고 요청을 보내지 않는다. 사용자가 고르지 않은 값을 코드가 임의로 넣지 않는다.
+- **LLM 모델 목록은 `web/shared/llm_models.js`로만 읽는다**(Native는 safetensors만, 3초 캐시). `/tj_studio_one/llm/models`의 `text_encoders`에는 GGUF도 들어 있어 그대로 쓰면 안 된다.
+- **`/prompt`나 LLM 라우트를 새로 부르면 헤더 `X-TJ-Node: 1`을 붙인다**(다른 주소의 앱은 `?tj_node=1`, RunningHub로 보내는 요청에는 붙이지 않음). 이 표시가 있어야 Basalt가 VRAM을 비켜 준다.
+- **LLM 라우트를 새로 만들면 `llm_gpu_gate.py`의 목록에 넣는다**(`_BACKEND_ROUTES`, `_CUSTOM_SUFFIXES`, `_CHAT` 등). 거기 있어야 생성과 겹치지 않고, 프로세스 안에서 도는 LLM(GGUF·Native) 중에 ComfyUI가 모델을 내려 서버가 꺼지는 일도 막힌다(`WorkerHold`). 다른 스레드에서 모델을 직접 내리지 말고 `prompt_queue.set_flag("unload_models", True)`를 쓴다.
 - 노드 상태는 노드별 `localStorage`(예: `minimax_h3_one_state_v1`, `ltx25_one_state_v1`)에 저장하고, 새 상태 키는 각 `core_*.js`의 `defaultState`에 허용 목록으로 추가해야 보존된다.
 - 파일 줄바꿈은 파일마다 다름(`one_node_ltx25.js` 등은 CRLF). 수정 전에 확인하고, 한국어 윈도우에서 PowerShell로 소스를 읽고 다시 쓰지 말 것(cp949로 글자가 깨짐). 배치 파일(`.bat`)은 ASCII 영어만.
 - 버전·변경 이력: `pyproject.toml`의 `version`과 `CHANGELOG.md`를 같이 올린다. 릴리즈 전 변경은 `## Unreleased`에 쓰고, 릴리즈 때 `## vX.Y.Z`로 바꾼다. 항목은 영어, `- **굵은 제목.** 설명` 형식, 서버 재시작이 필요하면 그렇게 적는다.
@@ -60,13 +64,14 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 
 ## 7. 다른 저장소와의 연동 지점
 - **웹 트윈과는 항상 한 세트**: 이 저장소의 UI/동작을 바꾸면 웹(`C:\AI\AI_One_Studio`)과 Canvers에 같은 변경이 필요한지 확인하고 전달한다. 서버 라우트(`nodes.py`)는 같은 ComfyUI 서버라 포팅이 필요 없고 재시작만 필요하다.
-- 전달 방식: `docs/specs/SPEC_RELAY_V<버전>.md`를 만들어 코드 위치와 문구를 그대로 적는다(`docs/specs/SPEC_RELAY_V1_49_2.md`가 최신 예). 웹 쪽 이식 현황은 `C:\AI\AI_One_Studio\PORT_LEDGER.md`(웹 세션이 행 추가).
+- 전달 방식: `docs/specs/SPEC_RELAY_V<버전>.md`를 만들어 코드 위치와 문구를 그대로 적는다(`docs/specs/SPEC_RELAY_V1_102_0.md`가 최신 예). 웹 쪽 이식 현황은 `C:\AI\AI_One_Studio\PORT_LEDGER.md`(웹 세션이 행 추가).
 - 검증 안 된 변경, 다른 세션이 "완료"라고만 한 변경은 웹에 넘기기 전에 사용자에게 확인한다. 코어(`ComfyUI-TJ_NODE`)에서 고쳐야 하는 문제는 그 저장소 담당에게 명세로 요청(예: One-Take 이음새 `TJ_H3_LatentContinuation` 미해결).
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE`, `AI One Studio Web`, `AI One Studio Canvers`(2026-12-30부터의 이름; 예전 이름은 `…-10월`). 먼저 `ListAgents`로 확인. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
 ## 8. 현재 진행 상황 (2026-12-30 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
 - **작업 계정 (2026-12-30)**: 이번 수정(v1.101.4~v1.102.3)은 `tj.choi.79` 계정이 아닌 다른 계정이 했다.
-- **v1.102.3 (2026-12-30 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: ① Native LLM이 글을 쓰는 중에 모델이 내려가면(Free memory, 같은 서버의 다른 앱의 `/free`) ComfyUI가 통째로 꺼지던 것 수정: `llm_gpu_gate.py` `WorkerHold`가 `prompt_queue.get_flags`에서 작업 스레드를 붙잡아 정리를 LLM 뒤로 미룸(프로세스 안에서 도는 GGUF·Native만, Connect Custom은 제외). 고치기 전 코드에서 재현, 고친 뒤 같은 시험 12번과 실제 그림 생성 직후 LLM 2번 정상. ② ComfyUI가 막 켜져 몇 초씩 멈출 때 "basalt가 응답하지 않습니다"가 나오던 것 수정(`/health` 한 번 더 물음; 고친 뒤 그 오류를 실제로 재현해 본 것은 아님). ③ Canvers 시험 중 한 번 난 TextGenerate CUDA capture 오류(그 뒤 재시작까지 계속 실패)는 재현 못 함 — ①과 같은 원인으로 추정. 다시 나면 ComfyUI 재시작, 그래도 반복되면 `--disable-cuda-graphs` 시험. Canvers 실제 Basalt 시험 통과(v1.102.2에서, 그림 4장 직접 봄), 사용자 승인으로 커밋·푸시함(733bc3b, 릴리즈·버전업은 지시 전). 웹 v0.66.0은 웹 창에서 사용자 허락 대기.
+- **문서 기록 (2026-12-30, 문서만 커밋·푸시, 릴리즈 없음)**: v1.101.4~v1.102.3 내용을 README(새 소식, Free memory·Basalt 행), `manual/content/common.js`, `SPEC_RELAY_V1_102_0.md`(v1.102.2~3, 두 앱 적용 결과), 이 파일 2·4·5·7절(최신 명세, 재시작 방법, LLM 목록·`X-TJ-Node`·LLM 라우트 규칙)에 적음.
+- **v1.102.3 (2026-12-30 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: ① Native LLM이 글을 쓰는 중에 모델이 내려가면(Free memory, 같은 서버의 다른 앱의 `/free`) ComfyUI가 통째로 꺼지던 것 수정: `llm_gpu_gate.py` `WorkerHold`가 `prompt_queue.get_flags`에서 작업 스레드를 붙잡아 정리를 LLM 뒤로 미룸(프로세스 안에서 도는 GGUF·Native만, Connect Custom은 제외). 고치기 전 코드에서 재현, 고친 뒤 같은 시험 12번과 실제 그림 생성 직후 LLM 2번 정상. ② ComfyUI가 막 켜져 몇 초씩 멈출 때 "basalt가 응답하지 않습니다"가 나오던 것 수정(`/health` 한 번 더 물음; 고친 뒤 그 오류를 실제로 재현해 본 것은 아님). ③ Canvers 시험 중 한 번 난 TextGenerate CUDA capture 오류(그 뒤 재시작까지 계속 실패)는 재현 못 함 — ①과 같은 원인으로 추정. 다시 나면 ComfyUI 재시작, 그래도 반복되면 `--disable-cuda-graphs` 시험. Canvers 실제 Basalt 시험 통과(v1.102.2에서, 그림 4장 직접 봄), 사용자 승인으로 커밋·푸시함(733bc3b, 릴리즈·버전업은 지시 전). 웹 v0.66.0은 커밋·푸시함(d71ee8d), 태그·GitHub 릴리즈는 사용자 지시 전(최신 릴리즈 v0.65.0, 설치 파일은 이 PC에 있음).
 - **v1.102.2 (2026-12-30 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: ① Basalt 스위치를 끄면 키 파일을 안 써서 Basalt 강화·번역이 401이던 것 수정(`basalt_gate.py` `key_for`, 스위치와 무관하게 사용). ② 페이지가 닫힌 뒤에도 차례를 기다리던 번역이 실행되던 것 수정(`llm_gpu_gate.py` `gone`, 웹 세션이 발견). 웹은 실제 Basalt 시험 통과(생성, Auto Enhance, 클라우드 모드 강화·번역, 스위치 끔; 결과 그림 직접 봄), Canvers 시험은 그다음. 웹 Basalt 커밋 81fa560·1ec3baa·aec9899·e0efff1은 코드 대조 통과.
 - **v1.102.1 (2026-12-30 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: 새 라우트 `POST /tj_shared/custom_llm/chat`(`nodes.py` `custom_llm_chat`, 요청 값 그대로 사용: role·base_url·model·context·system·user(글 또는 그림 배열)·max_tokens·temperature·thinking; `llm_gpu_gate.py` `_CHAT`, role `translate`는 차례를 기다림). 웹·Canvers가 클라우드 모드에서 이 PC의 LLM을 직접 부르던 빈틈용(사용자: "llm 관련 부분에 전부 적용되야해"), 원노드 화면은 안 씀. 웹 81fa560과 Canvers(커밋 전)의 v1.102.0 이식은 코드 대조 통과, 두 앱의 `server-lib/cloud/llm.mjs`(웹이 고치고 Canvers가 그대로 받음)·웹 `*-headless` 표시·실제 시험은 남음(순서: 웹 → Canvers, GPU 시험은 사용자 허락 뒤).
 - **v1.102.0 (2026-12-30 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: ① **Basalt(이 PC의 로컬 LLM 서버, `C:\AI\basalt`, `127.0.0.1:8080`, 우리 것 아님·고치지 말 것)를 우리 노드가 VRAM을 쓸 때만 잠시 내림**(사용자 지시: 우리 노드가 쓸 때만, 다른 워크플로는 해당 없음; 원노드에서 확인되면 웹·Canvers에도 같은 규칙 — 전달 `docs/specs/SPEC_RELAY_V1_102_0.md`). `basalt_gate.py`(`acquire`=`POST /pause {"unload":true}`, 답변 중이면 끝날 때까지 최대 90초 대기; `wake`=마지막 작업 1분 뒤 `/wake`, 그 전에 ComfyUI 모델을 먼저 내림 `leave`), `llm_gpu_gate.py`가 헤더 `X-TJ-Node: 1`(다른 주소의 앱은 `?tj_node=1`)이 있는 `/prompt`와 로컬 LLM 호출에서만 부름 — **우리 노드에서 `/prompt`나 LLM 라우트를 새로 부르면 이 표시를 붙일 것.** 설정은 LLM 탭 Basalt 항목(`web/shared/basalt_setting.js`, 기본 꺼짐, 공용 `config_basalt.json`은 git 제외, 키는 저장하지 않고 키 파일 경로만). 항목은 Basalt가 답하는 PC에서만 보임(`running`; 다른 포트면 `config_basalt.json`의 `url`). Connect Custom 주소가 Basalt면 같은 키 파일을 씀(`key_for`, `nodes.py` `_h3_custom_request`). Auto Enhance 순서: 강화 → 번역 → 내림 → 생성(번역도 Basalt일 때 `bilingual.js` `translationsFirst`가 생성 전송을 번역 뒤로 미룸). 확인(실제 Basalt, Krea 2 화면): 올라온 상태에서 생성 시 3초 안에 내려감, 1분 뒤 다시 올라옴, 내려간 상태의 Auto Enhance는 ComfyUI 모델이 내려간 뒤 Basalt가 올라와 강화하고 다시 내린 다음 생성, 강화+번역 한 번에. Basalt 자체 설정 `idle-unload` 300초 때문에 5분 쉬면 스스로도 내려감(우리 기능 아님). ② H3·LTX·번역 설정이 첫 번째 GGUF를 자동으로 고르던 것 수정(`llm_models.js` `modelChoices`/`chosen`, 웹 세션이 발견). ③ Thinking·Basalt 항목을 바꾸면 "Unsaved changes"가 뜨던 것, 번역 설정의 Connect & test 결과가 바로 사라지던 것 수정. 웹 v1.101.4 이식(56ed0c8, 65a2f79)은 코드 대조 통과, 실제 LLM·번역 1회 확인과 릴리즈가 남음. Canvers는 자기 창에서 사용자 승인 대기.

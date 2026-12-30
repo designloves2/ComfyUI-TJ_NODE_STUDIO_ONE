@@ -66,3 +66,16 @@ LLM을 부르는 곳 전부가 대상이다: Prompt Enhance, Refine, Write, 이�
 - 답: `{ok:true, text}` 또는 `{ok:false, error}`.
 - role `translate`는 거절되지 않고 차례를 기다린다. 다른 role은 LLM이나 생성이 도는 중이면 거절된다.
 - Connect & test는 같은 조건에서 `/tj_shared/custom_llm/connect`로 보낸다.
+- 화면이 답을 기다리는 시간은 앱 서버(290초)보다 길게 300초로 둔다. Basalt가 다시 올라오는 시간이 더해지기 때문이다.
+
+## v1.102.2, v1.102.3: 서버에서만 바뀐 것 (앱에서 바꿀 것 없음)
+필요한 팩 버전은 v1.102.3으로 적는다.
+- 스위치를 꺼도 Basalt의 키 파일을 쓴다. 전에는 끄면 Basalt로 하는 강화와 번역이 `HTTP 401`이었다(`basalt_gate.py` `key_for`).
+- 차례를 기다리던 번역은 연결이 끊기면 실행하지 않는다(`llm_gpu_gate.py` `gone`).
+- 로컬 LLM(GGUF, ComfyUI Native)이 도는 동안 들어온 `/free`는 LLM이 끝난 뒤에 처리된다. 전에는 Native LLM 중에 모델을 내리면 ComfyUI가 꺼졌다(`llm_gpu_gate.py` `WorkerHold`).
+- ComfyUI가 막 켜져 멈춰 있을 때 나던 "basalt가 응답하지 않습니다"를 줄이려고 `/health`를 한 번 더 묻는다.
+
+## 적용 결과 (2026-12-30)
+- 웹: 81fa560, 1ec3baa, aec9899(명령줄 생성 도구 9개), e0efff1. 실제 Basalt 시험 통과(생성, Auto Enhance, 클라우드 모드 강화와 번역, 스위치 끔). v0.66.0은 푸시까지, 릴리즈 전.
+- Canvers: 733bc3b. 실제 Basalt 시험 통과(생성, Auto Enhance, OpenRouter, 스위치 끔; 팩 v1.102.2). 버전업과 릴리즈 전.
+- 실제 Basalt로 시험하지 않은 것: 두 앱의 영상과 음악, RunningHub 생성, Canvers 클라우드 모드의 LLM, 웹의 명령줄 도구.
