@@ -2,6 +2,13 @@
 
 ---
 
+## v1.102.3
+
+Restart ComfyUI.
+
+- **Freeing memory while a local LLM writes no longer closes ComfyUI.** With a ComfyUI Native model, models being unloaded in the middle of Prompt Enhance, Image to Prompt or the MusicMaker LLM (the Free memory button, another app on the same server) ended the whole server. ComfyUI's clean-up now waits until the LLM is done, and an LLM waits for a clean-up that is under way. The same goes for GGUF models.
+- **"Basalt does not answer" just after a start of ComfyUI.** ComfyUI can stand still for several seconds then, which used up the 5 seconds Basalt was given. It is asked once more now.
+
 ## v1.102.2
 
 Restart ComfyUI.

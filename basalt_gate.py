@@ -122,7 +122,10 @@ class BasaltHold:
             return ""
         end, told = time.monotonic() + self.wait_free, False
         try:
-            status, health = await self._call(base, "/health", cfg, total=5.0)
+            try:
+                status, health = await self._call(base, "/health", cfg, total=5.0)
+            except asyncio.TimeoutError:       # ComfyUI itself can stand still that long just after its start: ask once more
+                status, health = await self._call(base, "/health", cfg, total=15.0)
             if not status or health.get("service") != "basalt":
                 return ""                  # not running, or another program has the port
             while True:

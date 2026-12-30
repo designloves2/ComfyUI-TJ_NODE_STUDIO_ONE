@@ -13,6 +13,7 @@ X-TJ-Node, or with ?tj_node=1 where the page is on another address (ComfyUI's CO
 import asyncio
 import logging
 import os
+import threading
 import time
 
 from aiohttp import web
@@ -38,12 +39,63 @@ def ours(request):
     return bool(request.headers.get("X-TJ-Node") or request.query.get("tj_node"))
 
 
+class WorkerHold:
+    """Keeps ComfyUI's prompt worker from cleaning the VRAM while an LLM runs inside this process (GGUF, ComfyUI native).
+
+    Between jobs that thread unloads models (/free) and empties the CUDA cache, up to 10 s after the last job. An LLM route
+    works in another thread; the clean-up falling into it broke CUDA graph capture until the next restart, or closed ComfyUI.
+    The worker asks the queue for its flags right before every clean-up, so it is held there and cleans up afterwards."""
+
+    def __init__(self):
+        self.cond = threading.Condition()
+        self.holders = 0
+        self.cleaning = False
+
+    def attach(self, queue):
+        get, get_flags = queue.get, queue.get_flags
+
+        def held_get_flags(reset=True):
+            if not reset:
+                return get_flags(reset)
+            with self.cond:
+                while self.holders:
+                    self.cond.wait(1.0)
+                self.cleaning = True
+            try:
+                asyncio.get_running_loop().call_soon(self._cleaned)      # runs when the worker waits again: the clean-up is over
+            except RuntimeError:
+                pass                                                     # an older ComfyUI without that loop: its next get()
+            return get_flags(reset)
+
+        def next_job(*args, **kwargs):
+            self._cleaned()
+            return get(*args, **kwargs)
+
+        queue.get, queue.get_flags = next_job, held_get_flags
+
+    def _cleaned(self):
+        self.cleaning = False
+
+    async def __aenter__(self):
+        with self.cond:
+            self.holders += 1
+        end = time.monotonic() + 30.0
+        while self.cleaning and time.monotonic() < end:
+            await asyncio.sleep(0.05)
+
+    async def __aexit__(self, *exc):
+        with self.cond:
+            self.holders -= 1
+            self.cond.notify_all()
+
+
 class LlmGpuGate:
     def __init__(self, queue_busy, music_config=lambda: {}, default_backend=lambda: "custom",
                  translate_config=lambda: {}, remote_bases=lambda: (), idle_grace=IDLE_GRACE):
         self.in_queue = queue_busy
         self.starting = 0         # generations on their way into the queue (waiting for Basalt to leave the GPU)
         self.basalt = None        # basalt_gate.BasaltHold
+        self.worker = WorkerHold()
         self.music_config, self.default_backend = music_config, default_backend
         self.translate_config, self.remote_bases = translate_config, remote_bases
         self.idle_grace = idle_grace
@@ -154,7 +206,10 @@ class LlmGpuGate:
                        if self.basalt else "")
             if refused:
                 return web.json_response({"ok": False, "error": refused})
-            return await handler(request)
+            if request.get("tj_llm_base") is not None:      # Connect Custom: the model is in another program
+                return await handler(request)
+            async with self.worker:
+                return await handler(request)
         finally:
             self.running -= 1
             self.translating -= translate
@@ -180,6 +235,10 @@ def install():
     gate = LlmGpuGate(queue_busy, music_config=lambda: nodes._load_config(nodes.MUSIC_CONFIG_PATH),
                       default_backend=nodes._default_llm_backend, translate_config=nodes._translate_config,
                       remote_bases=remote_bases)
+    try:
+        gate.worker.attach(PromptServer.instance.prompt_queue)
+    except Exception as e:
+        logging.warning("[TJ_STUDIO_ONE] prompt worker hold not installed: %s", e)
 
     try:
         from .basalt_gate import install as install_basalt
