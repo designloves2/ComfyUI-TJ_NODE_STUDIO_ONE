@@ -10,6 +10,7 @@ import { mountColorsPanel } from "../shared/ui_theme_dialog.js";
 import { mountNativeLLMOptions } from "../shared/native_llm_opts.js";
 import { thinkingRow } from "../shared/thinking_setting.js";
 import { registerModelRefresh } from "../shared/model_refresh.js";
+import { llmModels, nativeModels } from "../shared/llm_models.js";
 import { historySettingsRow } from "../shared/prompt_history.js";
 
 function searchableSelect(options, value, onChange) {
@@ -227,14 +228,9 @@ export function createSettingsOverlay(state, ctx) {
   // already uses (web/shared/llm_panel.js) — /tj_studio_one/llm/* is served by this
   // pack's own nodes.py (_try_import_tj_llm dynamically loads TJ_NODE's prompt_enhancer.py
   // / image_to_prompt.py), not a separate route namespace, so H3 reuses it as-is.
-  let _llamaModels = null;
   async function llamaModels() {
-    if (_llamaModels) return _llamaModels;
-    try {
-      const d = await (await fetch("/tj_studio_one/llm/models")).json();
-      _llamaModels = { gguf: d.gguf || [], mmproj: d.mmproj || [], available: !!d.local_available };
-    } catch { _llamaModels = { gguf: [], mmproj: [], available: false }; }
-    return _llamaModels;
+    const d = await llmModels();
+    return { gguf: d.gguf || [], mmproj: d.mmproj || [], available: !!d.local_available };
   }
 
   function _selEl(opts) {
@@ -288,7 +284,7 @@ export function createSettingsOverlay(state, ctx) {
     // independently — backend + model for each. e.g. brief on OpenRouter, vision on a
     // local CLIP, or vice versa. The OpenRouter key is the one shared with the image +
     // music nodes (server .env).
-    const clipList = ["none", ...(modelData.text_encoders || []).filter(x => x !== "none")];
+    const clipList = ["none", ...nativeModels(modelData.text_encoders)];
     const nativeMissing = [];
     if (!availability.available?.TJ_MultiImageLoader)   nativeMissing.push("TJ_MultiImageLoader");
     if (!availability.available?.TextGenerate)           nativeMissing.push("TextGenerate");

@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## v1.101.4
+
+Refresh the page.
+
+- **ComfyUI Native lists safetensors models only.** The LLM and Translation settings of every image model, the H3 Image LLM tab, LTX 2.5 and MusicMaker mixed GGUF files into the Native list. GGUF files stay under Local GGUF.
+- **Model lists are always current.** They were read once per page, so a file added later stayed invisible until a reload. An open settings window now picks up added and removed files by itself.
+- **No model is chosen for you.** The first file of the list used to be selected and saved. The box now says "choose a model", and Write / Enhance / Refine ask for one instead of starting.
+- **Saved LLM settings are no longer overwritten on a slow page load.** When the server needed more than 3 seconds to answer, opening the settings could replace the saved model with the first one of the list.
 - **Documentation.** README and the manual now match v1.101.3: UPSCALE tab, Next Gen, Free memory, Film Grain, Motion Smooth, AnyFlow2 and Split Sigma are described, removed options are gone, and the manual has new pages for Image Studio ONE, Ideogram 4.6 and Vertex Image. No code change.
 
 ## v1.101.3

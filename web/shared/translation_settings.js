@@ -6,15 +6,11 @@ import { customLLMControls } from "./custom_llm_controls.js";
 import { mountNativeLLMOptions } from "./native_llm_opts.js";
 import { thinkingRow } from "./thinking_setting.js";
 import { useKoCheckbox } from "./ko_setting.js";
+import { llmModels, nativeModels, watchLLMModels } from "./llm_models.js";
 
-let _models = null;
 async function localModels() {
-  if (_models) return _models;
-  try {
-    const d = await (await fetch("/tj_studio_one/llm/models")).json();
-    _models = { gguf: d.gguf || [], available: !!d.local_available, textEncoders: d.text_encoders || [] };
-  } catch { _models = { gguf: [], available: false, textEncoders: [] }; }
-  return _models;
+  const d = await llmModels();
+  return { gguf: d.gguf || [], available: !!d.local_available, textEncoders: nativeModels(d.text_encoders) };
 }
 let _orModels = null;
 async function orModels() {
@@ -127,11 +123,12 @@ export function translationSettingsPanel(theme = {}, nodeKey = "", extra = null)
     } else {
       control.appendChild(div("loading…", { fontSize: "11px", color: T.muted }));
       localModels().then(d => {
-        control.replaceChildren(col([label("CLIP checkpoint"), select(["none", ...d.textEncoders.filter(x => x !== "none")], t.native_clip || "none", v => save({ native_clip: v === "none" ? "" : v }))]), mountNativeLLMOptions(null, { padColor: false }));
+        control.replaceChildren(col([label("CLIP checkpoint"), select(["none", ...d.textEncoders], t.native_clip || "none", v => save({ native_clip: v === "none" ? "" : v }))]), mountNativeLLMOptions(null, { padColor: false }));
       });
     }
   }
   render();
+  watchLLMModels(box, () => { if (["native", "llamagguf"].includes(getTranslateConfig().backend)) render(); });   // new files appear by themselves
   loadTranslateConfig();
   onTranslateConfig(() => { if (box.isConnected) render(); });
   // a window that was detached or hidden while another model changed the setting is drawn again when it comes back

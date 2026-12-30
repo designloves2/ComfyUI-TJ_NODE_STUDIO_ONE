@@ -8,6 +8,7 @@
 import { api } from "../../../scripts/api.js";
 import { writeBriefNative } from "../minimax/api_minimax.js";
 import { orModelMessage } from "./or_model_guard.js";
+import { isNativeModel, nativeModelMessage } from "./llm_models.js";
 
 const DEFAULTS = {
   backend: "native", native_clip: "", or_model: "", llama_model: "",
@@ -58,7 +59,7 @@ export function translateLlm() {
     await loadTranslateConfig();
     const c = cfg;
     if (c.backend === "native") {
-      if (!c.native_clip) throw new Error("No translate CLIP set - pick one in Settings -> Translate.");
+      if (!isNativeModel(c.native_clip)) throw new Error(nativeModelMessage("Translation LLM"));
       return writeBriefNative(c.native_clip, system, user);
     }
     if (c.backend === "openrouter" && !c.or_model) throw new Error(orModelMessage("Translation LLM"));

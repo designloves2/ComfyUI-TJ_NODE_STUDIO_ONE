@@ -26,6 +26,7 @@ import { thinkingRow } from "./thinking_setting.js";
 import { useKoFor, nodeKeyOf } from "./ko_setting.js";
 import { recordPrompt, markMachine, unmark, historyButton } from "./prompt_history.js";
 import { orModelMessage, orModelPopup } from "./or_model_guard.js";
+import { llmModels, nativeModels, isNativeModel, nativeModelMessage, watchLLMModels } from "./llm_models.js";
 
 const LS_KEY = "tj_studio_one_llm_settings";
 
@@ -60,19 +61,28 @@ function saveLLMSettings(patch) {
   localStorage.setItem(LS_KEY, JSON.stringify(s));
   pushLLMSettings(patch);
 }
-async function syncLLMSettingsFromServer() {
+// True once the server's copy has arrived. Until then nothing may be filled in and saved by itself: an empty local copy
+// would put values nobody chose over the saved ones.
+let _synced = false;
+async function syncLLMSettingsFromServer(limit = 0) {
   try {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 3000);
-    const d = await (await fetch("/tj_shared/llm_settings", { signal: ctl.signal })).json();
+    const timer = limit ? setTimeout(() => ctl.abort(), limit) : null;
+    const d = await (await fetch("/tj_shared/llm_settings", { signal: ctl.signal, cache: "no-store" })).json();
     clearTimeout(timer);
     const server = d.settings || {};
     const local = loadLLMSettings();
-    if (Object.keys(server).length) localStorage.setItem(LS_KEY, JSON.stringify({ ...local, ...server }));
+    // a change made here that is still on its way to the server wins over the copy just read
+    if (Object.keys(server).length) localStorage.setItem(LS_KEY, JSON.stringify({ ...local, ...server, ..._pushPending }));
     else if (Object.keys(local).length) pushLLMSettings(local);   // first run: adopt what this browser had
+    _synced = true;
   } catch { /* server unreachable: keep the local copy */ }
+  return _synced;
 }
-await syncLLMSettingsFromServer();
+// The page waits 3 seconds at most. A server that is still busy (a slow page load) is asked again in the background.
+const _whenSynced = await syncLLMSettingsFromServer(3000) ? Promise.resolve() : (async () => {
+  while (!await syncLLMSettingsFromServer()) await new Promise(r => setTimeout(r, 2000));
+})();
 
 // Backend used when none was ever chosen (a saved choice always wins). Fixed - never switched automatically:
 // Connect Custom needs no local model file, which a fresh PC does not have.
@@ -80,17 +90,23 @@ const DEFAULT_BACKEND = "custom";
 
 const TJ_NODE_GITHUB = "https://github.com/designloves2/ComfyUI-TJ_NODE";
 
-// ── Fetch model lists from backend ──────────────────────────────────────────
-let _modelCache = null;
+// Why the chosen backend cannot run yet (no model picked), or "" when it can. role: "text" | "vision"
+function modelMissing(l, role) {
+  const b = l["backend_" + role] || l.backend || DEFAULT_BACKEND;
+  if (b === "openrouter") return l["or_model_" + role] || l.or_model ? "" : orModelMessage("LLM");
+  if (b === "comfy") return isNativeModel(l.text_encoder_name) ? "" : nativeModelMessage("LLM");
+  if (b === "custom") return "";
+  return l.gguf_model ? "" : "Local GGUF 모델이 선택되지 않았습니다. 설정 > LLM 에서 모델을 선택하거나 백엔드를 OpenRouter / Connect Custom 으로 바꾸세요.";
+}
 
+// ── Fetch model lists from backend ──────────────────────────────────────────
 async function fetchModels() {
-  if (_modelCache) return _modelCache;
   try {
-    const r = await fetch("/tj_studio_one/llm/models");
-    const d = await r.json();
-    if (d.ok) { _modelCache = d; return d; }
+    const d = await llmModels();
+    if (d.ok) return d;
+    if (!d.error) return { gguf: [], mmproj: [], vision_tasks: [] };   // no answer yet (server busy) - not the same as "not installed"
     // local backend unavailable — still hand back the OpenRouter fields so that path works
-    return { gguf: [], mmproj: [], vision_tasks: [], _notInstalled: true,
+    return { gguf: [], mmproj: [], vision_tasks: [], text_encoders: d.text_encoders || [], _notInstalled: true,
              openrouter_key_hint: d.openrouter_key_hint || "",
              or_model_text: d.or_model_text || d.or_model || "",
              or_model_vision: d.or_model_vision || d.or_model || "" };
@@ -233,6 +249,13 @@ export function mountLLMSettingsSection(ov, ctx) {
     shown = now;
   });
   seen.observe(el);
+  // built before the server's settings arrived: build it again with the real ones
+  if (!_synced) _whenSynced.then(() => {
+    if (settingsSig() === built) return;
+    const next = buildLLMSettingsSection(ctx);
+    el.replaceWith(next); seen.unobserve(el); seen.observe(next);
+    el = next; built = settingsSig(); shown = false;
+  });
   return { el };
 }
 
@@ -275,7 +298,7 @@ function buildLLMSettingsSection(ctx) {
     const patch = {};
     for (const k of dirty) patch[k] = llm[k];
     dirty.clear();
-    saveLLMSettings(patch);
+    if (Object.keys(patch).length) saveLLMSettings(patch);
   }
 
   const wrap = document.createElement("div");
@@ -334,7 +357,7 @@ function buildLLMSettingsSection(ctx) {
 
     const localGroup = document.createElement("div");
     Object.assign(localGroup.style, { display: "flex", flexDirection: "column", gap: "6px" });
-    const ggufSel = makeSelect([llm.gguf_model || "Loading…"], llm.gguf_model, v => { llm.gguf_model = v; saveLLM(); });
+    const ggufSel = makeSelect([llm.gguf_model || "Loading…"], llm.gguf_model, v => { llm.gguf_model = v; saveLLM(); syncBackendBlocks(); });
     localGroup.appendChild(labelRow(t("llm_lbl_gguf"), ggufSel));
     let mmprojSel = null;
     if (role === "vision") {
@@ -347,8 +370,8 @@ function buildLLMSettingsSection(ctx) {
     // already installed for image generation; no extra file to download.
     const comfyGroup = document.createElement("div");
     Object.assign(comfyGroup.style, { display: "flex", flexDirection: "column", gap: "6px" });
-    const teSel = makeSelect([llm.text_encoder_name || "Loading…"], llm.text_encoder_name, v => { llm.text_encoder_name = v; saveLLM(); });
-    const clipTypeSel = makeSelect([llm.clip_loader_type || "Auto"], llm.clip_loader_type, v => { llm.clip_loader_type = v; saveLLM(); });
+    const teSel = makeSelect([llm.text_encoder_name || "Loading…"], llm.text_encoder_name, v => { llm.text_encoder_name = v; saveLLM(); syncBackendBlocks(); });
+    const clipTypeSel = makeSelect([llm.clip_loader_type || "Auto"], llm.clip_loader_type, v => { llm.clip_loader_type = v; saveLLM(); syncBackendBlocks(); });
     comfyGroup.appendChild(labelRow("Text Encoder (CLIP)", teSel));
     comfyGroup.appendChild(labelRow("CLIP Loader Type", clipTypeSel));
     box.appendChild(comfyGroup);
@@ -409,7 +432,8 @@ function buildLLMSettingsSection(ctx) {
     box._syncFromState = () => {
       beSel.value = backendLabel();
       orSel.value = llm[mkey];
-      teSel.value = llm.text_encoder_name;
+      // Prompt Enhance and Image → Prompt Write use the same local model: a pick in one block shows in the other
+      for (const [sel, v] of [[ggufSel, llm.gguf_model], [teSel, llm.text_encoder_name]]) if ([...sel.options].some(o => o.value === v)) sel.value = v;
       clipTypeSel.value = llm.clip_loader_type;
       const b = xb?.isOn(role) ? "extra" : llm[bkey];
       xbGroup.style.display = b === "extra" ? "flex" : "none";
@@ -492,54 +516,46 @@ function buildLLMSettingsSection(ctx) {
 
   syncBackendBlocks();
 
+  // Fills the local model boxes. A choice that is not in the list (none yet, a removed file, or a GGUF under ComfyUI Native)
+  // shows "choose a model": no model is ever picked for the user.
+  function fillLocalModels(d) {
+    const fill = (sel, list, value, ask) => {
+      if (!sel) return;
+      const names = list || [];
+      sel.innerHTML = "";
+      if (ask && !names.includes(value)) {
+        const o = document.createElement("option");
+        o.value = ""; o.textContent = names.length ? "— choose a model —" : "— no model file found —";
+        sel.appendChild(o);
+      }
+      for (const m of names) {
+        const o = document.createElement("option");
+        o.value = m; o.textContent = m;
+        sel.appendChild(o);
+      }
+      sel.value = names.includes(value) ? value : (ask ? "" : names[0] ?? "");
+    };
+    for (const b of _backendBlocks) {
+      fill(b._ggufSel, (d.gguf || []).filter(m => /\.gguf$/i.test(m)), llm.gguf_model, true);
+      if (d.mmproj?.length) fill(b._mmprojSel, d.mmproj, llm.mmproj_file, false);
+      fill(b._teSel, nativeModels(d.text_encoders), llm.text_encoder_name, true);
+    }
+  }
+  watchLLMModels(wrap, (d) => { if (d.ok) fillLocalModels(d); });
+
   Promise.all([fetchModels(), fetchOrModels()]).then(([d, orModels]) => {
-    if (!llm.or_model_text && (d.or_model_text || d.or_model)) llm.or_model_text = d.or_model_text || d.or_model;
-    if (!llm.or_model_vision && (d.or_model_vision || d.or_model)) llm.or_model_vision = d.or_model_vision || d.or_model;
-    if (d.or_model_text || d.or_model_vision) saveLLM();
+    if (_synced) {
+      if (!llm.or_model_text && (d.or_model_text || d.or_model)) llm.or_model_text = d.or_model_text || d.or_model;
+      if (!llm.or_model_vision && (d.or_model_vision || d.or_model)) llm.or_model_vision = d.or_model_vision || d.or_model;
+      if (d.or_model_text || d.or_model_vision) saveLLM();
+    }
     if (d._notInstalled) {
-      llm.backend_text = "openrouter"; llm.backend_vision = "openrouter"; saveLLM();
+      fillLocalModels(d);   // the chosen backend stays as it is; the banner says what is missing
       for (const b of _backendBlocks) { b._fill(orModels, d.openrouter_key_hint); b._syncFromState(); }
       body.insertBefore(makeNotInstalledBanner(), body.firstChild);
       return;
     }
-    if (d.gguf?.length) {
-      for (const b of _backendBlocks) {
-        const sel = b._ggufSel;
-        sel.innerHTML = "";
-        for (const m of d.gguf) {
-          const o = document.createElement("option");
-          o.value = m; o.textContent = m;
-          if (m === llm.gguf_model) o.selected = true;
-          sel.appendChild(o);
-        }
-        if (!llm.gguf_model && d.gguf[0]) { llm.gguf_model = d.gguf[0]; saveLLM(); sel.value = llm.gguf_model; }
-      }
-    }
-    if (d.mmproj?.length) {
-      for (const b of _backendBlocks) {
-        if (!b._mmprojSel) continue;
-        b._mmprojSel.innerHTML = "";
-        for (const m of d.mmproj) {
-          const o = document.createElement("option");
-          o.value = m; o.textContent = m;
-          if (m === llm.mmproj_file) o.selected = true;
-          b._mmprojSel.appendChild(o);
-        }
-      }
-    }
-    if (d.text_encoders?.length) {
-      for (const b of _backendBlocks) {
-        const sel = b._teSel;
-        sel.innerHTML = "";
-        for (const m of d.text_encoders) {
-          const o = document.createElement("option");
-          o.value = m; o.textContent = m;
-          if (m === llm.text_encoder_name) o.selected = true;
-          sel.appendChild(o);
-        }
-        if (!llm.text_encoder_name && d.text_encoders[0]) { llm.text_encoder_name = d.text_encoders[0]; saveLLM(); sel.value = llm.text_encoder_name; }
-      }
-    }
+    fillLocalModels(d);
     if (d.clip_loader_types?.length) {
       for (const b of _backendBlocks) {
         const sel = b._clipTypeSel;
@@ -565,7 +581,7 @@ export function getLLMSummary() {
   const line = (backend, orModel, customModel) => backend === "openrouter"
     ? `OpenRouter · ${orModel || "(model not set)"}`
     : backend === "comfy"
-    ? `ComfyUI Native · ${basename(llm.text_encoder_name) || "(model not set)"}`
+    ? `ComfyUI Native · ${isNativeModel(llm.text_encoder_name) ? basename(llm.text_encoder_name) : "(model not set)"}`
     : backend === "custom"
     ? `Connect Custom · ${customModel || "(model not set)"}`
     : `Local GGUF · ${basename(llm.gguf_model) || "(model not set)"}`;
@@ -652,7 +668,7 @@ async function _callRefine(prompt, instruction, route = null, modelFormat = null
   if (mode === "randomize") l.seed = Math.floor(Math.random() * 1e15);
   else if (mode === "increment") l.seed = (l.seed || 0) + 1;
   else if (mode === "decrement") l.seed = Math.max(0, (l.seed || 0) - 1);
-  saveLLMSettings(l);
+  saveLLMSettings({ seed: l.seed });
   const r = await fetch("/tj_studio_one/llm/enhance", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -751,7 +767,8 @@ async function runRefine({ getText, onApply, setBusy, protect, withKo, route = n
   const current = (getText() || "").trim();
   if (!current) { alert("Nothing to refine yet — write a prompt first."); return; }
   const refineCfg = loadLLMSettings();
-  if (!route?.text?.() && (refineCfg.backend_text || refineCfg.backend || DEFAULT_BACKEND) === "openrouter" && !(refineCfg.or_model_text || refineCfg.or_model)) { orModelPopup(orModelMessage("LLM")); return; }
+  const missing = route?.text?.() ? "" : modelMissing(refineCfg, "text");
+  if (missing) { orModelPopup(missing); return; }
   let instruction = await _askRefineInstruction();
   while (instruction) {
     _lastRefineInstruction = instruction;
@@ -997,7 +1014,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     borderRadius: "6px", padding: "8px 10px", fontSize: "13px", width: "100%",
     boxSizing: "border-box", resize: "none", fontFamily: "inherit", flex: "1",
   });
-  extraInstrTA.addEventListener("input", () => { const l = loadLLMSettings(); l.extra_instructions = extraInstrTA.value; saveLLMSettings(l); });
+  extraInstrTA.addEventListener("input", () => saveLLMSettings({ extra_instructions: extraInstrTA.value }));
   const extraCol = document.createElement("div");
   Object.assign(extraCol.style, { display: "flex", flexDirection: "column", flex: "1", minHeight: "0" });
   extraCol.appendChild(fieldLabel(t("llm_lbl_extra_instructions")));
@@ -1012,14 +1029,14 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     borderRadius: "6px", padding: "8px 10px", fontSize: "13px", width: "100%", boxSizing: "border-box",
   });
   seedInput.addEventListener("input", () => {
-    const l = loadLLMSettings(); l.seed = parseInt(seedInput.value, 10) || 0; saveLLMSettings(l);
+    saveLLMSettings({ seed: parseInt(seedInput.value, 10) || 0 });
   });
   const seedModeSel = selectStyle(makeSelect(
     ["Random", "Fixed", "+1", "-1"],
     { randomize: "Random", fixed: "Fixed", increment: "+1", decrement: "-1" }[llmForOptions.seed_mode || "randomize"],
     (label) => {
       const mode = { Random: "randomize", Fixed: "fixed", "+1": "increment", "-1": "decrement" }[label];
-      const l = loadLLMSettings(); l.seed_mode = mode; saveLLMSettings(l);
+      saveLLMSettings({ seed_mode: mode });
     }
   ));
   function applySeedControl() {
@@ -1028,7 +1045,7 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     if (mode === "randomize") l.seed = Math.floor(Math.random() * 1e15);
     else if (mode === "increment") l.seed = (l.seed || 0) + 1;
     else if (mode === "decrement") l.seed = Math.max(0, (l.seed || 0) - 1);
-    saveLLMSettings(l);
+    saveLLMSettings({ seed: l.seed });
     seedInput.value = l.seed;
     return l.seed;
   }
@@ -1252,7 +1269,8 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     applySeedControl();
     const llm = loadLLMSettings();
     const routed = route?.vision?.() || null;
-    if (!routed && (llm.backend_vision || llm.backend || DEFAULT_BACKEND) === "openrouter" && !(llm.or_model_vision || llm.or_model)) { orModelPopup(orModelMessage("LLM")); return; }
+    const missing = routed ? "" : modelMissing(llm, "vision");
+    if (missing) { orModelPopup(missing); return; }
     const existingText = useExistingChk.checked ? existingTA.value.trim() : "";
     let contextInstruction = existingText
       ? `The user has already written this description — use it as context and produce ONE integrated, polished prompt that incorporates it with what you see in the image. Rewrite it as a single cohesive prompt; do not simply append your description after it.\n\nExisting text:\n${existingText}`
@@ -1308,7 +1326,8 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
     applySeedControl();
     const llm = loadLLMSettings();
     const routed = route?.text?.() || null;
-    if (!routed && (llm.backend_text || llm.backend || DEFAULT_BACKEND) === "openrouter" && !(llm.or_model_text || llm.or_model)) { orModelPopup(orModelMessage("LLM")); return; }
+    const missing = routed ? "" : modelMissing(llm, "text");
+    if (missing) { orModelPopup(missing); return; }
     btnEnhance.disabled = true; setBusy(true, t("llm_busy_enhance"));
     try {
       const cam = (await camera?.llmText()) || "";
@@ -1433,5 +1452,5 @@ export function attachLLMPanel({ promptExpandEl, pxTA, getModePrompt, setModePro
 // Same functions this panel uses; nothing about attachLLMPanel changes.
 export const llmPanelParts = {
   loadLLMSettings, saveLLMSettings, fetchModels, makeSelect, makeBusyOverlay: _makeBusyOverlay,
-  runRefine, nativeNums, backendName, DEFAULT_BACKEND,
+  runRefine, nativeNums, backendName, DEFAULT_BACKEND, modelMissing,
 };

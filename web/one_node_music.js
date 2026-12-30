@@ -27,6 +27,7 @@ import { attachSensitiveToggle, mediaKey } from "./shared/ui_sensitive_media.js"
 import { openGalleryTools } from "./shared/gallery_tools.js";
 import { OUTER_W, OUTER_H } from "./shared/node_size.js";
 import { registerModelRefresh } from "./shared/model_refresh.js";
+import { nativeModels } from "./shared/llm_models.js";
 import { recordPrompt, markMachine, unmark, historyButton, historySettingsRow } from "./shared/prompt_history.js";
 import { rhSwitch, rhRunNamed } from "./shared/runninghub_image.js";
 import { rhSettingsRow } from "./minimax/runninghub.js";
@@ -2134,9 +2135,11 @@ app.registerExtension({
               noteKeyWhere: "the local ONE STUDIO backend",
             }));
           } else if (backend === "comfy") {
-            b.appendChild(setNote("Runs ComfyUI's native TextGenerate node — a GGUF/safetensors LLM loaded through a CLIP loader. No extra packages."));
-            const clipOpts = [...(m.text_encoders || []), ...(ctx.llmModels || [])];
-            b.appendChild(fieldCol(`CLIP / GGUF model (${clipOpts.length})`, searchSel(clipOpts, pending.llm_clip ?? cfg.llm_clip, (v) => { pending.llm_clip = v; }, { placeholder: "search text encoders…" })));
+            b.appendChild(setNote("Runs ComfyUI's native TextGenerate node — a safetensors LLM loaded through a CLIP loader. No extra packages."));
+            const clipNow = pending.llm_clip ?? cfg.llm_clip;
+            const clipOpts = nativeModels(m.text_encoders);
+            if (/\.gguf$/i.test(clipNow || "")) clipOpts.push(clipNow);   // a GGUF chosen earlier keeps working and stays visible
+            b.appendChild(fieldCol(`CLIP model (${clipOpts.length})`, searchSel(clipOpts, clipNow, (v) => { pending.llm_clip = v; }, { placeholder: "search text encoders…" })));
             b.appendChild(mountNativeLLMOptions(null));
             b.appendChild(fieldCol("CLIP loader type", sel(LLM_CLIP_TYPES, pending.llm_clip_type ?? cfg.llm_clip_type ?? "qwen_image", (v) => { pending.llm_clip_type = v; })));
           } else {

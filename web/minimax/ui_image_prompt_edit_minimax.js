@@ -22,13 +22,13 @@ import { fieldSetBoth, fieldSetView, fieldFill, fieldText, hasHangul, koKey, new
 import { recordPrompt, markMachine, unmark, historyButton } from "../shared/prompt_history.js";
 import { translateLlm } from "../shared/translate_config.js";
 import { useKoFor } from "../shared/ko_setting.js";
-import { orModelMessage, orModelPopup } from "../shared/or_model_guard.js";
+import { orModelPopup } from "../shared/or_model_guard.js";
 import { mountLibraryRefs, emptyAssetRef, sourceToggle, assetRefActive } from "../shared/reflib_refpanel.js";
 import { libraryContextCached } from "../shared/reflib_llm.js";
 import { attachAtComplete } from "../shared/reflib_at.js";
 import { reflib } from "../shared/reflib_api.js";
 
-const { loadLLMSettings, saveLLMSettings, fetchModels, makeSelect, makeBusyOverlay, runRefine, nativeNums, backendName, DEFAULT_BACKEND } = llmPanelParts;
+const { loadLLMSettings, saveLLMSettings, fetchModels, makeSelect, makeBusyOverlay, runRefine, nativeNums, backendName, DEFAULT_BACKEND, modelMissing } = llmPanelParts;
 
 export const H3_IMAGE_FORMATS = { t2i: "MiniMax H3 Image (T2I)", ref2i: "MiniMax H3 Image (R2I)" };
 const MAX_REFS = 9;
@@ -526,7 +526,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     nextSeed();
     const llm = loadLLMSettings();
     const v = visionRole(llm), backend = v.backend;
-    if (backend === "openrouter" && !v.or_model) { orModelPopup(orModelMessage("LLM")); return; }
+    if (roleMissing(llm, v)) return;
     let map, pics;
     setBusy(true, "Reading the reference pictures…");
     try {
@@ -555,6 +555,12 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     finally { setBusy(false); }
   }
   // Which model reads pictures: the Prompt Enhance one when "same model" is checked, otherwise the Image → Prompt Write one.
+  // No model picked for a backend this run needs: say so and stop. Two steps need both the vision and the prompt model.
+  function roleMissing(llm, v) {
+    const missing = (v.same ? "" : modelMissing(llm, "vision")) || modelMissing(llm, "text");
+    if (missing) orModelPopup(missing);
+    return !!missing;
+  }
   function visionRole(llm) {
     const same = llm.vision_same_as_prompt === true;
     const r = same ? "text" : "vision";
@@ -611,7 +617,7 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     nextSeed();
     const llm = loadLLMSettings();
     const v = visionRole(llm), backend = v.backend;
-    if (backend === "openrouter" && !v.or_model) { orModelPopup(orModelMessage("LLM")); return; }
+    if (roleMissing(llm, v)) return;
     if (!v.same) return writeTwoStep(llm, v, null, [{ label: "", b64: imageB64 }], boxText);
     let ci, map;
     try {
@@ -647,7 +653,8 @@ export function createImagePromptEdit({ state, persist, showPopup, openSettings,
     nextSeed();
     const llm = loadLLMSettings();
     const backend = llm.backend_text || llm.backend || DEFAULT_BACKEND;
-    if (backend === "openrouter" && !(llm.or_model_text || llm.or_model)) { orModelPopup(orModelMessage("LLM")); return; }
+    const missing = modelMissing(llm, "text");
+    if (missing) { orModelPopup(missing); return; }
     let extra, map;
     try {
       map = await libraryTagMap(state);
