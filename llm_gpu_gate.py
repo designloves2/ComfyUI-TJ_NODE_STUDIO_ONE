@@ -133,7 +133,11 @@ class LlmGpuGate:
         if kind is None:
             return await handler(request)
         if kind == "translate":
-            if not await self._wait(lambda: self.running or self.queue_busy(), TRANSLATE_WAIT):
+            gone = lambda: request.transport is None      # page closed or reloaded, or the caller gave up: nobody reads the answer
+            free = await self._wait(lambda: not gone() and (self.running or self.queue_busy()), TRANSLATE_WAIT)
+            if gone():
+                return web.Response(status=499)
+            if not free:
                 return web.json_response({"ok": False, "error": BUSY_GEN})
         else:
             if self.running:
