@@ -52,8 +52,9 @@ def read_key(path):
 
 
 def key_for(base, cfg):
-    """Basalt's API key for a Connect Custom call to `base`, "" when `base` is another server or the switch is off."""
-    if not cfg.get("enabled") or not same_server(base, cfg.get("url") or DEFAULTS["url"]):
+    """Basalt's API key for a Connect Custom call to `base`, "" when `base` is another server or no key file was given.
+    The switch does not matter here: it is about the GPU, and turning it off must not lock Prompt Enhance out of Basalt."""
+    if not cfg.get("key_file") or not same_server(base, cfg.get("url") or DEFAULTS["url"]):
         return ""
     try:
         return read_key(cfg.get("key_file"))

@@ -2,11 +2,12 @@
 
 ---
 
-## Unreleased
+## v1.102.2
 
 Restart ComfyUI.
 
 - **A translation nobody waits for any more is dropped.** A translation waits while a picture or video is being made. When its page was closed or reloaded in the meantime it still ran afterwards and loaded the LLM for nothing.
+- **Turning the Basalt switch off no longer breaks Prompt Enhance and translation on Basalt.** The API key file was used only while the switch was on, so they answered "HTTP 401: missing or wrong API key" until a key was typed.
 
 ## v1.102.1
 
