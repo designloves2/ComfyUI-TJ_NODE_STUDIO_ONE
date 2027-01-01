@@ -20,6 +20,7 @@ WAIT_FREE = 90.0        # how long a generation waits for a running answer (a pr
 WAKE_AFTER = 60.0
 LOCAL = ("127.0.0.1", "localhost", "::1")
 TAG = "[TJ_STUDIO_ONE] basalt:"
+LINE_EVENT = "tj_local_llm_idle"      # the main pack's event: what the line at the bottom of a page says about a local LLM server
 
 
 def clean_url(url):
@@ -76,7 +77,7 @@ def core_mode():
 
 class BasaltHold:
     def __init__(self, load, save, idle, notify=lambda state: None, leave=None, wait_free=WAIT_FREE, wake_after=WAKE_AFTER, step=1.0,
-                 core=core_mode):
+                 core=core_mode, show=lambda line: None):
         self.load, self.save, self.idle, self.notify = load, save, idle, notify
         self.leave = leave          # async: ComfyUI takes its own models out of the VRAM
         self.wait_free, self.wake_after, self.step = wait_free, wake_after, step
@@ -84,7 +85,8 @@ class BasaltHold:
         self.used = 0.0             # when a generation last came by
         self.watcher = None
         self.waking = None
-        self.core = core
+        self.core, self.show = core, show
+        self.now = {"state": "off"}
         self.giving_back = 0        # LLM calls that wait for the main pack to load their server again
 
     def config(self):
@@ -99,6 +101,32 @@ class BasaltHold:
             cfg.update(patch)
             self.save(cfg)
         return cfg
+
+    def _core_has(self, base):
+        mode = self.core()
+        return mode is not None and any(same_server(base, h.get("base")) for h in list(mode.held.values()))
+
+    def _say(self, state, tell=True, **more):
+        """The same states as the main pack: unloading, waiting, held, countdown, loading, loaded, retry, off."""
+        if state == self.now["state"]:
+            return
+        self.now = {"state": state, "since": time.monotonic(), "server": "basalt", "label": "Basalt", **more}
+        if tell:
+            self.show(self._line())
+
+    def _line(self):
+        now = dict(self.now)
+        return {**now, "elapsed": round(time.monotonic() - now.pop("since", time.monotonic()), 1)}
+
+    def line(self):
+        """What a page that has just been opened shows: the main pack's line while it is at work, else ours."""
+        try:
+            main = self.core().line()
+            if main.get("state") not in ("off", "loaded"):
+                return main
+        except Exception:                          # no main pack, or one without a line
+            pass
+        return self._line()
 
     def _key(self, cfg):
         return read_key(cfg["key_file"])
@@ -143,6 +171,9 @@ class BasaltHold:
                 status, health = await self._call(base, "/health", cfg, total=15.0)
             if not status or health.get("service") != "basalt":
                 return ""                  # not running, or another program has the port
+            tell = not self._core_has(base)        # the main pack has a line for it already
+            if health.get("loaded") or health.get("loading"):
+                self._say("unloading", tell)
             while True:
                 self.pauses += 1
                 self.used = time.monotonic()
@@ -157,6 +188,7 @@ class BasaltHold:
                 self.set({"held": base})
                 self.watch()
                 if d.get("unload") != "busy":
+                    self._say("held", tell)
                     return ""
                 if time.monotonic() >= end:
                     return ("basalt가 아직 답변 중입니다. 답변이 끝난 뒤 다시 시도하세요. / "
@@ -164,6 +196,7 @@ class BasaltHold:
                 if not told:
                     told = True
                     self.notify("waiting")
+                    self._say("waiting", tell)
                 await asyncio.sleep(self.step)
         except (aiohttp.ClientError, asyncio.TimeoutError) as e:      # before OSError: some of these are one too
             return f"basalt가 응답하지 않습니다 ({type(e).__name__}). / Basalt does not answer."
@@ -172,6 +205,8 @@ class BasaltHold:
         finally:
             if told:
                 self.notify("done")
+            if self.now["state"] in ("unloading", "waiting"):      # it did not work out
+                self._say("held" if self.config()["held"] else "off")
 
     async def wake(self):
         """Basalt takes requests again; True when nothing is held any more. One call at a time: it lasts as long as the model loads."""
@@ -184,7 +219,7 @@ class BasaltHold:
         cfg = self.config()
         if not cfg["held"]:
             return True
-        mark = self.pauses
+        mark, tell = self.pauses, not self._core_has(cfg["held"])
         try:
             if self.leave:
                 await self.leave()         # never two models at once: ours are out before Basalt loads its own
@@ -192,18 +227,23 @@ class BasaltHold:
                 await self.core_gives_back(cfg["held"])
             if mark != self.pauses:
                 return False
+            self._say("loading", tell)
             status, d = await self._call(cfg["held"], "/wake", cfg, {}, total=600.0)
         except (OSError, ValueError, aiohttp.ClientError, asyncio.TimeoutError) as e:
             logging.warning("%s wake failed: %s", TAG, type(e).__name__)
+            if mark == self.pauses:
+                self._say("retry")
             return False
         if mark != self.pauses:
             return False                   # the next generation has paused it again
         if status in (0, 200):             # 0: it was closed, and a new start is not paused
             self.set({"held": ""})
+            self._say("loaded" if status else "off", tell)
             logging.info("%s %s", TAG, "takes requests again" if status else "not running any more")
             return True
         if status != 409:                  # 409: an answer is still being written
             logging.warning("%s wake answered HTTP %s %s", TAG, status, d.get("status") or "")
+        self._say("retry")
         return False
 
     def join_core(self):
@@ -216,11 +256,10 @@ class BasaltHold:
     async def core_gives_back(self, base):
         """A server the main pack keeps unloaded is loaded again by it, now. It does one thing at a time, so two wakes never meet
         (Basalt refuses the second one while it loads)."""
-        mode = self.core()
-        if mode is None or not any(same_server(base, h.get("base")) for h in list(mode.held.values())):
+        if not self._core_has(base):
             return
         try:
-            await asyncio.to_thread(mode.restore)
+            await asyncio.to_thread(self.core().restore)
         except Exception as e:                     # the call itself then tells what is wrong
             logging.warning("%s the main pack could not load it again: %s", TAG, type(e).__name__)
 
@@ -254,10 +293,14 @@ class BasaltHold:
                 return
             if not self.idle():
                 self.used = time.monotonic()
+                if self.now["state"] == "countdown":
+                    self._say("held", not self._core_has(cfg["held"]))
             elif not cfg["enabled"] or time.monotonic() - self.used >= self.wake_after:
                 if not await self.wake():
                     await asyncio.sleep(pause)            # a model that cannot load now is not started over and over
                     pause = min(2 * pause, 60 * self.step)
+            elif self.now["state"] in ("held", "off"):
+                self._say("countdown", not self._core_has(cfg["held"]), seconds=round(self.wake_after - (time.monotonic() - self.used)))
 
 
 def public(cfg):
@@ -279,12 +322,13 @@ def install(server, load, save, idle):
                 await asyncio.sleep(0.5)                          # the worker empties the CUDA cache right after
                 return
 
-    hold = BasaltHold(load, save, idle, notify=lambda state: server.send_sync("tj_basalt", {"state": state}), leave=leave)
+    hold = BasaltHold(load, save, idle, notify=lambda state: server.send_sync("tj_basalt", {"state": state}), leave=leave,
+                      show=lambda line: server.send_sync(LINE_EVENT, line))
 
     @server.routes.get("/tj_shared/basalt")
     async def basalt_get(request):
         cfg = hold.config()
-        return web.json_response(public(cfg) | {"running": await hold.running()})   # the page hides the row on a PC without Basalt
+        return web.json_response(public(cfg) | {"running": await hold.running(), "line": hold.line()})   # the page hides the row on a PC without Basalt
 
     @server.routes.post("/tj_shared/basalt")
     async def basalt_set(request):

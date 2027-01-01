@@ -2,6 +2,12 @@
 
 ---
 
+## v1.102.5
+
+Restart ComfyUI.
+
+- **The Basalt switch tells what it is doing.** Unloading, unloaded while ComfyUI works, loading again in N seconds, loading, loaded: sent as the websocket event `tj_local_llm_idle`, in the same form as the main pack's Local LLM idle mode. ComfyUI-TJ_NODE shows it as a line at the bottom of the ComfyUI page, and the web apps can show the same line. `GET /tj_shared/basalt` has the current one in `line`.
+
 ## v1.102.4
 
 Restart ComfyUI.
