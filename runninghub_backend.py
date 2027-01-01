@@ -199,10 +199,6 @@ def adapt_graph(graph):
             for k, v in other["inputs"].items():
                 if isinstance(v, list) and len(v) == 2 and v[0] == nid:
                     other["inputs"][k] = source
-    for node in g.values():   # no CrispVAE there: the clip is decoded by the Video VAE it is wired to
-        if node.get("class_type") == "TJH3VideoDecode":
-            node["class_type"] = "VAEDecode"
-            node["inputs"].pop("decoder", None)
     _post_nodes(g)
     # Face Refine: RunningHub has the base pack only, so the Plus stages become its own stitch.
     for nid, node in list(g.items()):

@@ -2,6 +2,13 @@
 
 ---
 
+## v1.103.1
+
+Restart ComfyUI.
+
+- **CrispVAE is removed.** It leaves faint horizontal lines every 128 pixels, a limit of the decoder itself. In all 19 test clips they measured stronger than with the normal Video VAE, and with Split Sigma they are easy to see on coats and sleeves. MiniMax H3 decodes with the normal Video VAE again, as in v1.102.8.
+- **Settings > H3 Model has one Video VAE field again**, and `install_requirements` no longer installs ComfyUI-H3-CrispVAE. If you installed it with v1.103.0 you can delete `custom_nodes/ComfyUI-H3-CrispVAE` and `models/vae/minimax_h3_crispvae_int8_convrot.safetensors`.
+
 ## v1.103.0
 
 Run `install_requirements` again, then restart ComfyUI.

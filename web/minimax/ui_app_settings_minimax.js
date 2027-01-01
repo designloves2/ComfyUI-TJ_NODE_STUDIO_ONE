@@ -143,25 +143,6 @@ export function createSettingsOverlay(state, ctx) {
     return panel(kids);
   }
 
-  // Video VAE 2, the decoder that turns the finished latent into frames. Encoding always uses Video VAE 1.
-  const crispFiles = () => (modelData.vaes || []).filter(x => /crispvae/i.test(x));
-  function decoderOptions() {
-    const files = crispFiles(), cur = state.videoDecoder || "";
-    const ready = ctx.availability?.MiniMaxH3CrispVAELoader && files.length;
-    return [
-      { value: "", label: ready ? "Automatic — CrispVAE" : "Automatic — CrispVAE not installed, Video VAE 1 decodes" },
-      ...files,
-      { value: "official", label: "Off — Video VAE 1 decodes" },
-      ...(cur && cur !== "official" && !files.includes(cur) ? [{ value: cur, label: `${cur} (not found)` }] : []),
-    ];
-  }
-  function crispStatus() {
-    const pack = ctx.availability?.MiniMaxH3CrispVAELoader, file = crispFiles().length;
-    const use = "CrispVAE decodes 2.3–2.5x faster with nearly the same picture. Clips too big for your VRAM and RunningHub use Video VAE 1.";
-    if (pack && file) return use;
-    return `${use} Not installed: ${[!pack && "the ComfyUI-H3-CrispVAE pack (run install_requirements)", !file && "minimax_h3_crispvae_int8_convrot.safetensors in models/vae"].filter(Boolean).join(" and ")}.`;
-  }
-
   // ── H3 Model — the base render's own unet/clip/vae only ──────────────────────
   function h3ModelTab() {
     const wrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });
@@ -184,15 +165,12 @@ export function createSettingsOverlay(state, ctx) {
     ]));
 
     const cl = searchableSelect(teAll,  state.clipName || "none", v => { state.clipName = v; ctx.persist(); });
-    const vv = searchableSelect(vae.filter(x => !/crispvae/i.test(x) || x === state.vaeVideo), state.vaeVideo || "none", v => { state.vaeVideo = v; ctx.persist(); });
-    const vd = searchableSelect(decoderOptions(), state.videoDecoder || "", v => { state.videoDecoder = v; ctx.persist(); });
+    const vv = searchableSelect(vae, state.vaeVideo || "none", v => { state.vaeVideo = v; ctx.persist(); });
     const va = searchableSelect(vae, state.vaeAudio || "none", v => { state.vaeAudio = v; ctx.persist(); });
     wrap.appendChild(panel([
       label("Text Encoder & VAEs"),
       col([label("Text Encoder (CLIPLoader type=minimax — .gguf listed too, unverified for H3's own truncated Qwen3-VL)"), cl.el]),
-      row([col([label("Video VAE 1 · Official — encode, and decode without CrispVAE"), vv.el]), col([label("Video VAE 2 · CrispVAE — fast decode"), vd.el])]),
-      el("div", { text: crispStatus(), style: { fontSize: "10px", color: C.muted } }),
-      col([label("Audio VAE"), va.el]),
+      row([col([label("Video VAE"), vv.el]), col([label("Audio VAE"), va.el])]),
       el("div", { html: "→ <code>models/text_encoders/</code> · <code>models/vae/</code>", style: { fontSize: "10px", color: C.muted } }),
     ]));
 
@@ -1013,7 +991,6 @@ export function createSettingsOverlay(state, ctx) {
       hires_last_model: state.hiresLastModel || "",
       clip_name:       state.clipName      || "",
       vae_video:       state.vaeVideo      || "",
-      video_decoder:   state.videoDecoder  || "",
       vae_audio:       state.vaeAudio      || "",
       img_unet_t2i:    state.imgUnetT2i    || "",
       img_unet_ref2i:  state.imgUnetRef2i  || "",
@@ -1174,7 +1151,6 @@ export function createSettingsOverlay(state, ctx) {
     take("hiresLastModel", cfg.hires_last_model);
     take("clipName",      cfg.clip_name);
     take("vaeVideo",      cfg.vae_video);
-    take("videoDecoder",  cfg.video_decoder);
     take("vaeAudio",      cfg.vae_audio);
     take("imgUnetT2i",    cfg.img_unet_t2i);
     take("imgUnetRef2i",  cfg.img_unet_ref2i);
