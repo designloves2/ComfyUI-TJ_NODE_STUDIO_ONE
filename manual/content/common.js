@@ -118,6 +118,16 @@ MANUAL.add({
     "ko": "각 노드의 ⚙ 설정 창에 있는 **Node Skin** 탭(ITDA는 ☰ Menu → App Settings의 🎨 버튼, 노드를 우클릭한 메뉴의 \"🎨 ONE STUDIO Node Skin…\"도 같은 창을 엽니다)에서 노드의 색을 바꿉니다. 색은 **노드 종류별로** 저장되어, 한 노드를 바꿔도 다른 노드는 그대로입니다.\n• **세 가지 기본 색** — Title Color(제목 줄), Node Color(노드 바탕), HighLight Color(보라색 포인트). 색 상자를 누르면 스펙트럼 팝업이 열리고 HEX / RGB 입력, 스포이트, 이전/현재 비교, 저장해 둔 색을 쓸 수 있습니다.\n• **세부 조정** — 실제 노드의 프레임·제목 글자·제목 점, 글자색 7종, 패널·입력칸·올림 면·테두리, 성공/경고/오류 색을 하나씩 정합니다. 정하지 않은 부분은 기본 세 색을 따라가고, ↺ 버튼으로 되돌립니다.\n• **스킨** — 색 묶음에 이름을 붙여 저장하면 **모든 노드가 같은 목록을 공유**합니다. 한 노드에서 만든 스킨을 다른 노드에서 Use로 불러오거나 All nodes로 전부에 적용할 수 있습니다.\n• **Apply**를 누르면 새로고침 없이 그 종류의 모든 노드에 바로 적용됩니다. 색은 브라우저와 서버(`config_theme.json`)에 저장되어 다른 브라우저에서도 같은 모습입니다.\n• 기본 색일 때는 아무것도 바꾸지 않습니다. 마스크 편집기처럼 따로 그려지는 일부 화면은 스킨 대상이 아닙니다.",
     "en": "Change a node's colors in the **Node Skin** tab of its ⚙ settings window (for ITDA: the 🎨 button in ☰ Menu → App Settings; the node's right-click menu entry \"🎨 ONE STUDIO Node Skin…\" opens the same window). Colors are stored **per node kind**, so changing one node leaves the others alone.\n• **Three main colors** — Title Color (title bar), Node Color (node background), HighLight Color (the purple accent). A color box opens a spectrum popup with HEX / RGB entry, an eyedropper, a before / now comparison and your saved colors.\n• **Fine tuning** — set the real node's frame, title text and title dot, seven text colors, panels, text fields, raised surfaces, borders and the success / warning / error colors one by one. A part you leave alone follows the three main colors; the ↺ button gives it back.\n• **Skins** — save a set of colors under a name and **every node shares the same list**. A skin made on one node can be loaded on another with Use, or put on all nodes at once with All nodes.\n• **Apply** puts the colors on every node of that kind at once, with no reload. Colors are kept in the browser and on the server (`config_theme.json`), so another browser shows the same look.\n• With the default colors nothing is changed. A few screens that draw themselves, such as the mask editor, are not skinned."
    }
+  },
+  {
+   "h": {
+    "ko": "보안 — 다른 주소에서 쓰기",
+    "en": "Security — using it from another address"
+   },
+   "body": {
+    "ko": "• 다른 웹사이트는 이 노드 팩의 기능을 부를 수 없습니다. ComfyUI 화면, 같은 공유기의 다른 PC와 휴대폰, RunPod나 https 터널, 웹 앱은 그대로 쓸 수 있습니다.\n• 다른 주소의 웹페이지에서 \"Requests from … are not allowed\" 오류가 나면 ComfyUI의 user 폴더에 있는 `tj_reflib.json`에 그 주소를 적습니다: `{\"allowed_origins\": [\"https://studio.example.com\"]}`. 파일이 없으면 새로 만듭니다. 재시작은 필요 없습니다.\n• **Connect Custom**의 API Key는 입력한 서버에만 보냅니다. 서버 주소를 바꾸면 키를 넣고 **Connect & test**를 다시 누르세요.",
+    "en": "• Other web sites cannot call the features of this node pack. The ComfyUI page, another PC or a phone on your network, RunPod or an https tunnel, and the web apps work as usual.\n• If a page at another address shows \"Requests from … are not allowed\", add that address to `tj_reflib.json` in ComfyUI's user folder: `{\"allowed_origins\": [\"https://studio.example.com\"]}`. Create the file if it is not there. No restart is needed.\n• The API key of **Connect Custom** goes only to the server it was entered for. After changing the server address, enter the key and press **Connect & test** again."
+   }
   }
  ]
 });

@@ -166,8 +166,8 @@ MANUAL.add({
     "en": "Project settings and App settings"
    },
    "body": {
-    "ko": "**⚙ Project Settings**(Ctrl+,) — **Project FPS**(16~120, 60 이상은 경고), **Total Frames**(타임라인 전체 길이), **Frame Policy**(**Normalize to Project FPS** 또는 **Frame Drop / Interpolation**: FPS가 다른 소스를 프로젝트 FPS에 맞추는 방식). FPS나 총 길이를 바꾸면 눈금자와 모든 클립의 위치가 함께 비율에 맞춰 바뀝니다.\n**🖥 App Settings** — **Gallery Path**와 **🎨 Customize Node Skin…**(이 노드의 색). 프로젝트가 아니라 앱 전체에 적용됩니다.",
-    "en": "**⚙ Project Settings** (Ctrl+,) — **Project FPS** (16–120; 60 and above is flagged), **Total Frames** (the whole timeline length) and **Frame Policy** (**Normalize to Project FPS** or **Frame Drop / Interpolation** — how a source with a different FPS is fitted to the project FPS). Changing the FPS or length rescales the ruler and every clip's position together.\n**🖥 App Settings** — **Gallery Path** and **🎨 Customize Node Skin…** (this node's colors). They apply app-wide, not per project."
+    "ko": "**⚙ Project Settings**(Ctrl+,) — **Project FPS**(16~120, 60 이상은 경고), **Total Frames**(타임라인 전체 길이), **Frame Policy**(**Normalize to Project FPS** 또는 **Frame Drop / Interpolation**: FPS가 다른 소스를 프로젝트 FPS에 맞추는 방식). FPS나 총 길이를 바꾸면 눈금자와 모든 클립의 위치가 함께 비율에 맞춰 바뀝니다.\n**🖥 App Settings** — **Gallery Path**(ComfyUI의 output 폴더 안의 폴더, 비우면 기본 위치)와 **🎨 Customize Node Skin…**(이 노드의 색). 프로젝트가 아니라 앱 전체에 적용됩니다.",
+    "en": "**⚙ Project Settings** (Ctrl+,) — **Project FPS** (16–120; 60 and above is flagged), **Total Frames** (the whole timeline length) and **Frame Policy** (**Normalize to Project FPS** or **Frame Drop / Interpolation** — how a source with a different FPS is fitted to the project FPS). Changing the FPS or length rescales the ruler and every clip's position together.\n**🖥 App Settings** — **Gallery Path** (a folder inside ComfyUI's output folder; blank = the default) and **🎨 Customize Node Skin…** (this node's colors). They apply app-wide, not per project."
    }
   },
   {
