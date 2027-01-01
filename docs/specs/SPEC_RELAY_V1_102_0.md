@@ -84,3 +84,4 @@ LLM을 부르는 곳 전부가 대상이다: Prompt Enhance, Refine, Write, 이�
 - 웹: 81fa560, 1ec3baa, aec9899(명령줄 생성 도구 9개), e0efff1. 실제 Basalt 시험 통과(생성, Auto Enhance, 클라우드 모드 강화와 번역, 스위치 끔). v0.66.0으로 릴리즈.
 - Canvers: 733bc3b. 실제 Basalt 시험 통과(생성, Auto Enhance, OpenRouter, 스위치 끔; 팩 v1.102.2). v2.68.0으로 릴리즈.
 - 실제 Basalt로 시험하지 않은 것: 두 앱의 영상과 음악, RunningHub 생성, Canvers 클라우드 모드의 LLM, 웹의 명령줄 도구.
+- v1.102.7(모델만 내림)의 설명 글: 웹 v0.68.0(d84000f), Canvers v2.70.0(262f81c). 두 앱 모두 실제 Basalt로 생성 1장과 그 직후의 강화·번역을 시험했다.

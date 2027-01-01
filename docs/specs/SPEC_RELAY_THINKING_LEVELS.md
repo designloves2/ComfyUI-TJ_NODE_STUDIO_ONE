@@ -60,3 +60,10 @@ empty box replaced the instruction. Now `t.value = …`. Check the same place in
 3. Choose a level in one panel: every other open panel shows it.
 4. Real Basalt once: Prompt Enhance and a translation with a level. Put `llama_thinking` / `thinking_effort` back afterwards (now: false, "").
    Measured here, same prompt: none 0, low 111, high 238, xhigh 303 characters of thinking.
+
+## Result (2027-01-01)
+- Node v1.102.7. Web v0.68.0 (d84000f), Canvers v2.70.0 (262f81c). Compared with the node code; each app tested a level on the real Basalt.
+- Found by Canvers: in cloud mode an OpenRouter answer with `<think>…</think>` inside its text stayed in the enhanced prompt. `openrouter()` in
+  `server-lib/cloud/llm.mjs` now returns `afterClosingThink(…)`, like the node's `_clean_llm_output` (web v0.68.1 a2252e0, Canvers v2.70.0).
+- Canvers waited only 300 s for an answer in cloud mode: now 700 s, longer than the 650 s of its server.
+- Not tested: real OpenRouter levels in the two apps, picture analysis and the video / music calls with a level.

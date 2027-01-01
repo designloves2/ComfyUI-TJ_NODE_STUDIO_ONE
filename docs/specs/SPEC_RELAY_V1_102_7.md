@@ -48,3 +48,10 @@ OUTPUT tab: a model that was not opened yet showed an empty folder field. It is 
 3. Page opened while `GET …/config` fails → first click "Not saved", after it answers "Settings read", then "Saved!".
 4. Change a value, switch the tab, Save & continue: with 500 it stays, with 200 it moves on.
 5. OUTPUT tab right after opening Settings: all folders are filled in.
+
+## Result (2027-01-01)
+- Web v0.68.0 (d84000f): all 11 tools, compared with the node code, stand-in checks 1-5 passed.
+- Canvers v2.70.0 (262f81c) has no such settings windows. Its translation settings took the server's values over only once and could write old ones back:
+  they now follow the server, and only changed values are saved.
+- Found by the web: the server stored `output_mode_visible` (SDXL) and `fbc_max_consecutive_hits` (MiniMax H3) without returning them. Both are in the GET answer
+  since v1.102.7; `fbc_max_consecutive_hits` is null when it was never saved.
