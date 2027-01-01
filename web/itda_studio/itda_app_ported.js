@@ -1613,13 +1613,6 @@ Timeline ${c.start}f–${c.start+c.length}f`; const icon=stitched?'◆':c.kind==
     };
     $('modalOk').onclick=closeModal;
   }
-  // Only meaningful when ITDA is running standalone (no filesystem shared
-  // with ComfyUI, see itda_standalone.py) - "Send To ComfyUI" then uploads
-  // over ComfyUI's own /upload/image API instead of writing a local file.
-  // Empty = same-process mode, i.e. the existing local-write behavior.
-  function getComfyUrl(){ return localStorage.getItem('itda_comfy_url') || ''; }
-  function setComfyUrl(v){ v ? localStorage.setItem('itda_comfy_url', v) : localStorage.removeItem('itda_comfy_url'); }
-
   function showSettingsPopup(){ showModal('Project Settings', `<div class="modal-grid"><label>Project FPS</label><input id="settingsFps" type="number" min="16" max="120" step="0.001" value="${fps()}"><label>Total Frames</label><input id="settingsTotal" type="number" min="1" value="${totalFrames()}"><label>Frame Policy</label><select id="framePolicy"><option value="normalize">Normalize to Project FPS</option><option value="drop">Frame Drop</option><option value="interpolate">Interpolation</option></select></div><p class="muted">Below 16fps is not allowed; 60fps and above is flagged as a warning. Changing these rescales the timeline ruler and every clip's frame positions together.</p>`, `<button id="settingsApply">Apply</button><button id="modalOk">Cancel</button>`); $('settingsApply').onclick=()=>{ const oldFps=fps(); let nf=Number($('settingsFps').value||24); if(nf<16){nf=16;status('Below 16fps is not allowed - clamped to 16fps');} if(nf>=60) status('Warning: 60fps or higher'); const total=Number($('settingsTotal').value||DEFAULT_TOTAL); const ratio=nf/oldFps; state.project.settings={...state.project.settings,fps:nf,total_frames:Math.max(1,Math.round(total))}; state.totalFrames=state.project.settings.total_frames; (state.project.clips||[]).forEach(c=>{ c.start=Math.round(c.start*ratio); c.length=Math.max(1,Math.round(c.length*ratio)); c.source_in=Math.round((c.source_in||0)*ratio); c.source_out=Math.round((c.source_out||c.length)*ratio); c.fps=nf; normalizeClipBounds(c); }); closeModal(); renderAll(); }; $('modalOk').onclick=closeModal; }
   function snapshotClipCandidate(){
     const sel=selectedClips();
@@ -1685,25 +1678,18 @@ Timeline ${c.start}f–${c.start+c.length}f`; const icon=stitched?'◆':c.kind==
   async function sendAllTimelineToComfy(){
     const clips=(state.project?.clips||[]).filter(c=>c.path && ['video','image','audio'].includes(c.kind));
     if(!clips.length){ showModal('Send To ComfyUI', '<p>No sendable clips (video/image/audio) on this timeline.</p>'); return; }
-    const comfyUrl=getComfyUrl();
     status(`Sending ${clips.length} clip(s) to ComfyUI...`);
     const items=[];
     for(const c of clips){
       try{
-        const payload={project:state.project?.name||'itda-project-1',path:c.path,kind:c.kind,source_in:c.source_in||0,source_out:c.source_out||c.length,fps:c.fps||fps(),name:c.name,comfy_url:comfyUrl};
+        const payload={project:state.project?.name||'itda-project-1',path:c.path,kind:c.kind,source_in:c.source_in||0,source_out:c.source_out||c.length,fps:c.fps||fps(),name:c.name};
         const data=await api('/itda_studio_one/api/send_to_comfy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-        items.push(comfyUrl ? {name:data.comfy_name, subfolder:data.comfy_subfolder, type:data.comfy_type, kind:c.kind} : {relative:data.relative, kind:c.kind});
+        items.push({relative:data.relative, kind:c.kind});
       }catch(e){ status(`Send failed for ${c.name}: ${e.message}`); }
     }
     if(!items.length){ showModal('Send To ComfyUI', '<p>All clips failed to export - see status bar.</p>'); return; }
-    if(comfyUrl){
-      // Standalone: nothing to auto-open across origins for a batch - the
-      // files are on ComfyUI's side now, ready to pick from its own node UI.
-      showModal('Send To ComfyUI', `<p>Sent ${items.length}/${clips.length} clip(s) to ComfyUI at <b>${esc(comfyUrl)}</b>.</p><p class="muted">Pick them up from a Load node's file list there (subfolder: ITDA/send/${esc(state.project?.name||'')}).</p>`);
-    } else {
-      const url=`${location.origin}/?itda_send_batch=${encodeURIComponent(JSON.stringify(items))}`;
-      window.open(url,'_blank');
-    }
+    const url=`${location.origin}/?itda_send_batch=${encodeURIComponent(JSON.stringify(items))}`;
+    window.open(url,'_blank');
     status(`Sent ${items.length}/${clips.length} clip(s) to ComfyUI`);
   }
   async function sendToComfy(){
@@ -1723,18 +1709,13 @@ Timeline ${c.start}f–${c.start+c.length}f`; const icon=stitched?'◆':c.kind==
         mode='range';
       }
     }
-    const comfyUrl=getComfyUrl();
     status(`Sending ${mode} to ComfyUI...`);
     try{
-      const payload={project:state.project?.name||'itda-project-1',path:c.path,kind:c.kind,source_in:srcIn,source_out:srcOut,fps:c.fps||fps(),name:c.name,comfy_url:comfyUrl};
+      const payload={project:state.project?.name||'itda-project-1',path:c.path,kind:c.kind,source_in:srcIn,source_out:srcOut,fps:c.fps||fps(),name:c.name};
       const data=await api('/itda_studio_one/api/send_to_comfy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      if(comfyUrl){
-        status(`Sent ${mode} to ComfyUI (${comfyUrl}): ${data.comfy_subfolder}/${data.comfy_name}`);
-      } else {
-        const url=`${location.origin}/?itda_send=${encodeURIComponent(data.relative)}&itda_kind=${encodeURIComponent(c.kind)}`;
-        window.open(url,'_blank');
-        status(`Sent ${mode} to ComfyUI input: ${data.relative}`);
-      }
+      const url=`${location.origin}/?itda_send=${encodeURIComponent(data.relative)}&itda_kind=${encodeURIComponent(c.kind)}`;
+      window.open(url,'_blank');
+      status(`Sent ${mode} to ComfyUI input: ${data.relative}`);
     }catch(e){ status(`Send To ComfyUI failed: ${e.message}`); }
   }
 

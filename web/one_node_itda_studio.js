@@ -421,7 +421,7 @@ app.registerExtension({
             <label>Node Skin</label>
             <button id="appSettingsColors" type="button">🎨 Customize Node Skin…</button>
           </div>
-          <p class="muted">Where "⏺ Render" and "🖼 Gallery" store/read rendered timelines. Leave blank for the default location.</p>`,
+          <p class="muted">Where "⏺ Render" and "🖼 Gallery" store/read rendered timelines. A folder inside ComfyUI's output folder; leave blank for the default location.</p>`,
           `<button id="appSettingsApply">Apply</button><button id="modalOk">Close</button>`
         );
         const colorsBtn = root.querySelector("#appSettingsColors");
@@ -430,10 +430,15 @@ app.registerExtension({
         if (applyBtn) applyBtn.onclick = async () => {
           const v = root.querySelector("#appSettingsGalleryDir")?.value?.trim() || "";
           try {
-            await fetch(`${API}/api/app_settings`, {
-              method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ gallery_dir: v }),
-            });
+            // The dialog shows the stored folder, which may be one typed into the file by hand: send only a changed one.
+            if (v !== (settings.gallery_dir || "")) {
+              const r = await fetch(`${API}/api/app_settings`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ gallery_dir: v }),
+              });
+              const d = await r.json();
+              if (!d.ok) { api.status?.(d.error); alert(d.error); return; }
+            }
           } catch (e) { console.error("[ITDA STUDIO] app settings save failed", e); }
           api.closeModal();
         };

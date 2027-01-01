@@ -105,6 +105,24 @@ def gallery_dir() -> Path:
     return d
 
 
+def gallery_dir_setting(value) -> str:
+    """What the App Settings dialog may store: "" (the default) or a folder inside ComfyUI's output folder. Files in the gallery
+    folder are served and deleted by the gallery, so a request must not be able to point it at the rest of the disk. A folder
+    elsewhere can still be written into app_settings.json by hand."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    out = output_dir()
+    path = Path(text)
+    if not path.is_absolute():
+        parts = [p for p in text.replace("\\", "/").split("/") if p not in ("", ".")]
+        path = out.joinpath(*(parts[1:] if parts and parts[0].lower() == "output" else parts))
+    path = path.resolve()
+    if path == out or not is_contained(path, [out]):
+        raise ValueError(f"The gallery must be a folder inside {out}")
+    return str(path)
+
+
 def web_root() -> Path:
     # Unused — this package's frontend is served by ComfyUI-TJ_NODE_STUDIO_ONE's own
     # WEB_DIRECTORY (web/), not a dedicated /itda_studio_one/web/* route.

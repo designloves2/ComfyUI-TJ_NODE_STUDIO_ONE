@@ -19,6 +19,10 @@ try:
 except Exception:
     pass
 
+# Other web sites open in the browser may not use this pack's routes (request_guard.py).
+from .request_guard import install as _install_request_guard
+_install_request_guard(__name__)
+
 # Prompt history files (history/<node>.json) and their routes.
 try:
     from . import prompt_history_backend  # noqa: F401

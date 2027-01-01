@@ -7,8 +7,8 @@ import time
 import shutil
 from aiohttp import web
 
-from .media import scan_media, ffprobe, media_roots, classify, make_video_thumbnail, make_audio_waveform, extract_video_frame, extract_image_snapshot, export_clip_for_comfy, send_clip_to_comfy_http
-from .paths import ensure_dirs, is_contained, web_root, safe_name, itda_root, input_dir, project_file, get_app_settings, save_app_settings, gallery_dir
+from .media import scan_media, ffprobe, media_roots, classify, make_video_thumbnail, make_audio_waveform, extract_video_frame, extract_image_snapshot, export_clip_for_comfy
+from .paths import ensure_dirs, is_contained, web_root, safe_name, itda_root, input_dir, project_file, get_app_settings, save_app_settings, gallery_dir, gallery_dir_setting
 from .project import load_project, save_project, default_project
 from .export import export_timeline, prerender_range, ExportError
 from .stitch import analyze_stitch, render_bridge
@@ -494,28 +494,14 @@ def register_itda_studio_routes(routes=None) -> None:
             raise web.HTTPForbidden(text="Media path not allowed")
         if not target.exists() or not target.is_file():
             raise web.HTTPNotFound()
-        comfy_url = (body.get("comfy_url") or "").strip()
-        if comfy_url:
-            # Standalone mode: no folder shared with ComfyUI, so this goes
-            # over ComfyUI's own upload API instead of a local file write.
-            result = await _offload(
-                send_clip_to_comfy_http,
-                target, comfy_url, project, kind,
-                int(body.get("source_in", 0) or 0),
-                int(body.get("source_out", 0) or 0),
-                body.get("fps"),
-                body.get("name") or target.stem,
-                body.get("comfy_type") or "output",
-            )
-        else:
-            result = await _offload(
-                export_clip_for_comfy,
-                target, project, kind,
-                int(body.get("source_in", 0) or 0),
-                int(body.get("source_out", 0) or 0),
-                body.get("fps"),
-                body.get("name") or target.stem,
-            )
+        result = await _offload(
+            export_clip_for_comfy,
+            target, project, kind,
+            int(body.get("source_in", 0) or 0),
+            int(body.get("source_out", 0) or 0),
+            body.get("fps"),
+            body.get("name") or target.stem,
+        )
         if result.get("error"):
             raise web.HTTPInternalServerError(text=result["error"])
         return web.json_response({"ok": True, **result})
@@ -560,8 +546,10 @@ def register_itda_studio_routes(routes=None) -> None:
         body = await request.json()
         patch = {}
         if "gallery_dir" in body:
-            v = (body.get("gallery_dir") or "").strip()
-            patch["gallery_dir"] = v or None
+            try:
+                patch["gallery_dir"] = gallery_dir_setting(body.get("gallery_dir"))
+            except ValueError as e:
+                return web.json_response({"ok": False, "error": str(e)}, status=400)
         saved = save_app_settings(patch)
         saved.setdefault("gallery_dir", str(gallery_dir()))
         return web.json_response({"ok": True, "settings": saved})

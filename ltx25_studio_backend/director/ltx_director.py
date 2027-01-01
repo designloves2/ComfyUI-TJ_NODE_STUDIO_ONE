@@ -46,6 +46,17 @@ def _asset_dir(sub=None):
     return os.path.join(folder_paths.get_input_directory(), sub or ASSET_SUBFOLDER)
 
 
+def _input_path(*parts):
+    """A file inside ComfyUI's input folder, or None: a timeline can come from anywhere and may name any file on the disk."""
+    root = os.path.abspath(folder_paths.get_input_directory())
+    path = os.path.abspath(os.path.join(root, *(str(p or "").replace("\\", "/") for p in parts)))
+    try:
+        inside = path != root and os.path.commonpath([root, path]) == root
+    except ValueError:      # another drive
+        inside = False
+    return path if inside else None
+
+
 def _resolve_asset(ref):
     """Find an asset on disk, trying the reference as given, then each asset folder
     by basename, then the input root. Returns a path or None.
@@ -55,18 +66,13 @@ def _resolve_asset(ref):
     """
     if not ref:
         return None
-    root = folder_paths.get_input_directory()
-    direct = os.path.join(root, str(ref).replace("\\", "/"))
-    if os.path.isfile(direct):
-        return direct
     basename = os.path.basename(str(ref).replace("\\", "/"))
-    for sub in ASSET_SUBFOLDERS:
-        p = os.path.join(root, sub, basename)
-        if os.path.isfile(p):
-            return p
-    p = os.path.join(root, basename)
-    return p if os.path.isfile(p) else None
+    for path in (_input_path(ref), *(_input_path(sub, basename) for sub in ASSET_SUBFOLDERS), _input_path(basename)):
+        if path and os.path.isfile(path):
+            return path
+    return None
 
+from ...request_guard import check_llm_url
 from .prompt_relay import (
     get_raw_tokenizer,
     map_token_indices,
@@ -165,8 +171,8 @@ def _load_image_source(b64_or_url: str, filename: str = None) -> torch.Tensor:
             fname = q.get("filename", [None])[0]
             subfolder = q.get("subfolder", [""])[0]
             if fname:
-                file_path = os.path.join(folder_paths.get_input_directory(), subfolder, fname)
-                if os.path.exists(file_path):
+                file_path = _input_path(subfolder, fname)
+                if file_path and os.path.exists(file_path):
                     img = Image.open(file_path).convert("RGB")
                     arr = np.array(img, dtype=np.float32) / 255.0
                     return torch.from_numpy(arr).unsqueeze(0)
@@ -174,8 +180,8 @@ def _load_image_source(b64_or_url: str, filename: str = None) -> torch.Tensor:
             log.debug(f"[PromptRelay] URL parsing failed for {b64_or_url}: {e}")
 
     if filename:
-        file_path = os.path.join(folder_paths.get_input_directory(), filename)
-        if os.path.exists(file_path):
+        file_path = _input_path(filename)
+        if file_path and os.path.exists(file_path):
             img = Image.open(file_path).convert("RGB")
             arr = np.array(img, dtype=np.float32) / 255.0
             return torch.from_numpy(arr).unsqueeze(0)
@@ -239,12 +245,12 @@ async def ltx_director_check_file(request):
     temp_dir = folder_paths.get_temp_directory()
 
     # 1. Check every asset folder (current first, then legacy) and the input root
-    possible_paths = [os.path.join(upload_dir, sub, filename) for sub in ASSET_SUBFOLDERS]
-    possible_paths.append(os.path.join(upload_dir, filename))
+    possible_paths = [_input_path(sub, filename) for sub in ASSET_SUBFOLDERS]
+    possible_paths.append(_input_path(filename))
     
     found_path = None
     for p in possible_paths:
-        if os.path.exists(p) and os.path.isfile(p):
+        if p and os.path.isfile(p):
             if file_size:
                 try:
                     if os.path.getsize(p) == int(file_size):
@@ -258,7 +264,7 @@ async def ltx_director_check_file(request):
                 break
                 
     if found_path:
-        rel_name = os.path.relpath(found_path, upload_dir).replace('\\', '/')
+        rel_name = os.path.relpath(found_path, os.path.abspath(upload_dir)).replace('\\', '/')
         return web.json_response({"exists": True, "name": rel_name})
 
     # 2. Suffix search if exact match not found
@@ -309,7 +315,7 @@ _ANALYZE_PROMPT = (
 def _resolve_provider(data):
     provider = (data.get("provider") or "ollama").lower()
     defs = _PROVIDER_DEFAULTS.get(provider, _PROVIDER_DEFAULTS["ollama"])
-    base_url = (data.get("base_url") or defs["url"]).rstrip("/")
+    base_url = check_llm_url(data.get("base_url") or defs["url"])
     model = data.get("model") or defs["model"]
     return provider, base_url, model
 
@@ -367,7 +373,7 @@ async def analyze_character_endpoint(request):
                         "model": model_name, "prompt": analyze_prompt,
                         "images": cleaned_b64_list, "stream": False, "keep_alive": 0,
                     }
-                    async with session.post(f"{base_url}/api/generate", json=payload, timeout=120) as response:
+                    async with session.post(f"{base_url}/api/generate", json=payload, timeout=120, allow_redirects=False) as response:
                         if response.status != 200:
                             err_txt = await response.text()
                             return web.json_response({"status": "error", "message": f"Ollama HTTP {response.status}: {err_txt}"})
@@ -383,7 +389,7 @@ async def analyze_character_endpoint(request):
                         "messages": [{"role": "user", "content": content}],
                         "max_tokens": 2048, "stream": False,
                     }
-                    async with session.post(f"{base_url}/v1/chat/completions", json=payload, timeout=120) as response:
+                    async with session.post(f"{base_url}/v1/chat/completions", json=payload, timeout=120, allow_redirects=False) as response:
                         if response.status != 200:
                             err_txt = await response.text()
                             return web.json_response({"status": "error", "message": f"{provider} HTTP {response.status}: {err_txt}"})
@@ -436,7 +442,7 @@ async def unload_ollama_endpoint(request):
             payload = {"model": model_name, "keep_alive": 0}
             try:
                 async with aiohttp.ClientSession() as session:
-                    async with session.post(f"{base_url}/api/generate", json=payload, timeout=8) as response:
+                    async with session.post(f"{base_url}/api/generate", json=payload, timeout=8, allow_redirects=False) as response:
                         await response.text()
                 log.info("[LTXDirector] Asked Ollama to release '%s' from VRAM before the run.", model_name)
             except Exception:
@@ -604,10 +610,9 @@ async def ltx_director_get_audio(request):
     upload_dir = folder_paths.get_input_directory()
     
     clean_filename = filename.replace('\\', '/')
-    file_path = _resolve_asset(clean_filename) or os.path.join(
-        upload_dir, os.path.basename(clean_filename))
-        
-    if not os.path.exists(file_path) or not os.path.isfile(file_path):
+    file_path = _resolve_asset(clean_filename)
+
+    if not file_path:
         return web.json_response({"error": "File not found"}, status=404)
 
     _, ext = os.path.splitext(file_path)
@@ -620,7 +625,7 @@ async def ltx_director_get_audio(request):
         except Exception as e:
             print(f"[LTXDirector] Failed to get audio peaks for audio file: {e}")
             
-        rel_path = os.path.relpath(file_path, upload_dir).replace('\\', '/')
+        rel_path = os.path.relpath(file_path, os.path.abspath(upload_dir)).replace('\\', '/')
         return web.json_response({
             "audio_file": rel_path,
             "peaks": peaks
@@ -639,7 +644,7 @@ async def ltx_director_get_audio(request):
     })
 
 
-@PromptServer.instance.routes.get("/ltx25_one/director/open_folder")
+@PromptServer.instance.routes.post("/ltx25_one/director/open_folder")
 async def ltx_director_open_folder(request):
     upload_dir = _asset_dir()
     os.makedirs(upload_dir, exist_ok=True)
@@ -682,7 +687,7 @@ async def ltx_director_upload_chunk(request):
     file_path = os.path.join(upload_dir, filename)
 
     # Belt-and-suspenders: confirm the resolved path is still inside the upload directory
-    if not os.path.realpath(file_path).startswith(os.path.realpath(upload_dir)):
+    if not filename or _input_path(ASSET_SUBFOLDER, filename) is None:
         return web.json_response({"error": "Invalid filename"}, status=400)
 
     # Append chunk to file (write fresh on first chunk, append on subsequent)
@@ -712,8 +717,8 @@ def _load_image_tensor(seg: dict) -> torch.Tensor:
     """Decode an image from the ComfyUI input folder (if imageFile provided) or fallback to base64
     to a ComfyUI-style image tensor of shape [1, H, W, 3], float32 in [0, 1]."""
     if seg.get("imageFile"):
-        file_path = os.path.join(folder_paths.get_input_directory(), seg["imageFile"])
-        if os.path.exists(file_path):
+        file_path = _input_path(seg["imageFile"])
+        if file_path and os.path.exists(file_path):
             img = Image.open(file_path).convert("RGB")
             arr = np.array(img, dtype=np.float32) / 255.0
             return torch.from_numpy(arr).unsqueeze(0)
@@ -745,12 +750,11 @@ def _load_image_sequence_tensor(seg: dict) -> torch.Tensor:
     """
     files = seg.get("imageFiles") or []
     frames = []
-    base = folder_paths.get_input_directory()
 
     for rel in files:
-        file_path = os.path.join(base, str(rel))
-        if not os.path.exists(file_path):
-            log.warning("[LTXDirector] Handoff frame missing: %s", file_path)
+        file_path = _input_path(rel)
+        if not file_path or not os.path.exists(file_path):
+            log.warning("[LTXDirector] Handoff frame missing: %s", rel)
             continue
         try:
             img = Image.open(file_path).convert("RGB")
@@ -771,9 +775,9 @@ def _load_image_sequence_tensor(seg: dict) -> torch.Tensor:
 def _load_video_tensor(seg: dict, frame_rate: float) -> torch.Tensor:
     """Extracts a sequence of frames from a video file based on the segment's trim parameters,
     and returns them as an [N, H, W, 3] float32 tensor."""
-    file_path = os.path.join(folder_paths.get_input_directory(), seg.get("imageFile", ""))
-    
-    if not os.path.exists(file_path):
+    file_path = _input_path(seg.get("imageFile"))
+
+    if not file_path or not os.path.exists(file_path):
         return torch.zeros((1, 512, 512, 3), dtype=torch.float32)
 
     trim_start_frames = float(seg.get("trimStart", 0))
@@ -974,10 +978,9 @@ def _build_combined_audio(timeline_data_str: str, start_frame: int, duration_fra
         buffer = None
         file_key = "videoFile" if override_audio else "audioFile"
         if seg.get(file_key):
-            file_path = _resolve_asset(seg[file_key]) or os.path.join(
-                folder_paths.get_input_directory(), seg[file_key])
+            file_path = _resolve_asset(seg[file_key])
 
-            if os.path.exists(file_path):
+            if file_path:
                 with open(file_path, "rb") as f:
                     buffer = _io.BytesIO(f.read())
         
@@ -1551,9 +1554,8 @@ class LTXDirector(io.ComfyNode):
                 retake_vid = tdata_motion.get("retakeVideo") or {}
                 retake_file = retake_vid.get("imageFile", "") if isinstance(retake_vid, dict) else ""
                 if is_retake and retake_file:
-                    r_path = _resolve_asset(retake_file) or os.path.join(
-                        folder_paths.get_input_directory(), retake_file)
-                    if os.path.exists(r_path):
+                    r_path = _resolve_asset(retake_file)
+                    if r_path:
                         try:
                             with av.open(r_path) as container:
                                 stream = container.streams.video[0]
@@ -1568,9 +1570,8 @@ class LTXDirector(io.ComfyNode):
                     for mseg in tdata_motion.get("motionSegments", []):
                         v_file = mseg.get("videoFile")
                         if v_file:
-                            v_path = _resolve_asset(v_file) or os.path.join(
-                                folder_paths.get_input_directory(), v_file)
-                            if os.path.exists(v_path):
+                            v_path = _resolve_asset(v_file)
+                            if v_path:
                                 try:
                                     with av.open(v_path) as container:
                                         stream = container.streams.video[0]

@@ -175,16 +175,17 @@ def _dilate_latent(latent: dict, horizontal_scale: int, vertical_scale: int) -> 
     return {"samples": dilated_samples, "noise_mask": dilated_mask}
 
 def _resolve_input_video_path(video_file):
-    if os.path.isabs(str(video_file)) and os.path.exists(str(video_file)):
-        return str(video_file)
-    input_dir = folder_paths.get_input_directory()
-    candidate = os.path.join(input_dir, str(video_file))
-    if os.path.exists(candidate):
-        return candidate
+    from .ltx_director import _resolve_asset
+    path = _resolve_asset(video_file)
+    if path:
+        return path
     try:
-        annotated = folder_paths.get_annotated_filepath(str(video_file))
-        if annotated and os.path.exists(annotated):
-            return annotated
+        # "name.mp4 [output]" style references
+        annotated = os.path.realpath(folder_paths.get_annotated_filepath(str(video_file)))
+        for root in (folder_paths.get_input_directory(), folder_paths.get_output_directory(), folder_paths.get_temp_directory()):
+            root = os.path.realpath(root)
+            if annotated.startswith(root + os.sep) and os.path.isfile(annotated):
+                return annotated
     except Exception:
         pass
     raise FileNotFoundError(f"Could not find motion guide video: {video_file}")

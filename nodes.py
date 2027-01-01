@@ -10,8 +10,6 @@ import glob
 import asyncio
 import base64
 import hashlib
-import ipaddress
-import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -28,6 +26,8 @@ import comfy.model_management
 import folder_paths
 from aiohttp import web
 from server import PromptServer
+
+from .request_guard import SameServerRedirect, check_llm_url, fetch_public, server_of
 
 NODE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -1847,32 +1847,6 @@ def _try_import_tj_llm():
     return None, None, None
 
 
-def _assert_public_url(url):
-    """Reject anything that isn't a plain http(s) URL pointing at a public host.
-
-    Blocks the SSRF shapes a scanner (and an attacker on the LAN) cares about:
-    non-http schemes, and hosts that resolve to loopback / private / link-local /
-    reserved ranges (incl. the cloud metadata address).
-    """
-    import ipaddress, socket
-    from urllib.parse import urlparse
-    p = urlparse(url)
-    if p.scheme not in ("http", "https"):
-        raise ValueError("only http(s) URLs are allowed")
-    host = p.hostname
-    if not host:
-        raise ValueError("no host in URL")
-    try:
-        infos = socket.getaddrinfo(host, p.port or (443 if p.scheme == "https" else 80), proto=socket.IPPROTO_TCP)
-    except socket.gaierror as e:
-        raise ValueError(f"cannot resolve host: {e}")
-    for *_, sockaddr in infos:
-        ip = ipaddress.ip_address(sockaddr[0])
-        if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
-                or ip.is_reserved or ip.is_unspecified):
-            raise ValueError("host resolves to a non-public address")
-
-
 @PromptServer.instance.routes.post("/tj_studio_one/llm/download_image")
 async def studio_llm_download_image(request):
     """Download an image from a public URL, save to input/download/, return base64 preview."""
@@ -1882,10 +1856,6 @@ async def studio_llm_download_image(request):
     url = (data.get("url") or "").strip()
     if not url:
         return web.json_response({"ok": False, "error": "No URL provided"})
-    try:
-        _assert_public_url(url)
-    except ValueError as e:
-        return web.json_response({"ok": False, "error": f"Blocked URL: {e}"})
     try:
         download_dir = os.path.join(folder_paths.get_input_directory(), "download")
         os.makedirs(download_dir, exist_ok=True)
@@ -1897,25 +1867,11 @@ async def studio_llm_download_image(request):
         safe_name = "".join(c if c.isalnum() or c in "._-" else "_" for c in raw_name)
         dest_path = os.path.join(download_dir, safe_name)
 
-        class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
-            max_redirections = 5
-
-            # A 30x to an internal address would sidestep the pre-flight check, so every hop is re-checked.
-            def redirect_request(self, req, fp, code, msg, headers, newurl):
-                try:
-                    _assert_public_url(newurl)
-                except ValueError as e:
-                    raise urllib.error.URLError(f"redirect blocked: {e}")
-                return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-        def _fetch():
-            opener = urllib.request.build_opener(_CheckedRedirect)
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with opener.open(req, timeout=30) as resp:
-                return resp.read(64 * 1024 * 1024)  # 64 MB ceiling
-
         loop = asyncio.get_event_loop()
-        img_bytes = await loop.run_in_executor(None, _fetch)
+        try:
+            img_bytes = await loop.run_in_executor(None, fetch_public, url, 64 * 1024 * 1024)   # 64 MB ceiling
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": f"Blocked URL: {e}"})
 
         # Validate it's actually an image and save
         pil_img = Image.open(BytesIO(img_bytes)).convert("RGB")
@@ -5455,7 +5411,7 @@ class Flux2KleinOneTJNode:
                 img_type = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -5502,7 +5458,7 @@ class Krea2OneTJNode:
                 img_type = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -5549,7 +5505,7 @@ class ZImageTurboOneNode:
                 img_type = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -5596,7 +5552,7 @@ class QwenImageEdit2511OneTJNode:
                 img_type  = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -5643,7 +5599,7 @@ class QwenImage21OneTJNode:
                 img_type  = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -5690,7 +5646,7 @@ class SDXLOneTJNode:
                 img_type  = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -5738,7 +5694,7 @@ class MiniMaxH3OneTJNode:
                 img_type = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], video_path)
@@ -5807,7 +5763,7 @@ class AnimaOneTJNode:
                 img_type = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -5854,7 +5810,7 @@ class MossImageOneTJNode:
                 img_type = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -5901,7 +5857,7 @@ class Ideogram46OneTJNode:
                 img_type = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -6765,7 +6721,15 @@ def _openrouter_parts(system_prompt, parts, model, temperature=0.7, max_tokens=2
 # Any OpenAI-style Chat Completions server (LM Studio, Ollama, llama.cpp, a gateway, ...).
 # Brief and Vision each have their own URL / model / key. The API key is sent here once,
 # kept in this process's memory only, and never written to disk or sent back to the page.
+# A key belongs to the server it was entered for: role -> (server, key), and a call to another address goes without it.
 _H3_CUSTOM_KEYS = {}
+
+
+def _h3_custom_key(role, base):
+    server, key = _H3_CUSTOM_KEYS.get(role) or (None, "")
+    return key if key and server == server_of(base) else ""
+
+
 # Each place that offers Connect Custom has its own role (and so its own key): H3 Brief /
 # Vision / LTX Upscale, the image nodes' Prompt Enhance / Image → Prompt Write, and MusicMaker.
 _CUSTOM_LLM_ROLES = ("brief", "vision", "ltx", "img_enhance", "img_i2p", "music", "translate")
@@ -6781,23 +6745,12 @@ def _h3_custom_base(role, base_url):
     for tail in ("/chat/completions", "/chat"):
         if url.endswith(tail):
             url = url[:-len(tail)]
-    parts = urllib.parse.urlsplit(url)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise ValueError("API base URL must start with http:// or https:// (e.g. http://localhost:3000/v1)")
-    if parts.scheme == "http":
-        try:
-            addrs = {ipaddress.ip_address(ai[4][0].split("%")[0])
-                     for ai in socket.getaddrinfo(parts.hostname, parts.port or 80, proto=socket.IPPROTO_TCP)}
-        except (OSError, ValueError) as e:
-            raise ValueError(f"cannot resolve {parts.hostname}: {e}")
-        if not addrs or not all(a.is_loopback or a.is_private or a.is_link_local for a in addrs):
-            raise ValueError("Public endpoints require HTTPS; loopback and private LAN addresses may use HTTP.")
-    return url
+    return check_llm_url(url)
 
 
 def _h3_custom_request(role, base, path, payload=None, timeout=60):
     from .basalt_gate import key_for
-    key = key_for(base, _load_config(os.path.join(NODE_DIR, "config_basalt.json"))) or _H3_CUSTOM_KEYS.get(role, "")
+    key = key_for(base, _load_config(os.path.join(NODE_DIR, "config_basalt.json"))) or _h3_custom_key(role, base)
     headers = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (compatible; TJ-Studio-One)"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
@@ -6805,7 +6758,7 @@ def _h3_custom_request(role, base, path, payload=None, timeout=60):
                                  data=None if payload is None else json.dumps(payload).encode("utf-8"),
                                  method="GET" if payload is None else "POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.build_opener(SameServerRedirect).open(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as he:
         detail = ""
@@ -6878,7 +6831,7 @@ async def mmh3_custom_connect(request):
         return web.json_response({"ok": False, "error": str(e)})
     key = (data.get("api_key") or "").strip()
     if key:
-        _H3_CUSTOM_KEYS[role] = key
+        _H3_CUSTOM_KEYS[role] = (server_of(base), key)
     model = (data.get("model") or "").strip()
 
     def _test():
@@ -6902,8 +6855,8 @@ async def mmh3_custom_connect(request):
     try:
         res = await asyncio.get_running_loop().run_in_executor(None, _test)
     except Exception as e:
-        return web.json_response({"ok": False, "error": str(e), "keyStored": bool(_H3_CUSTOM_KEYS.get(role))})
-    res["keyStored"] = bool(_H3_CUSTOM_KEYS.get(role))
+        return web.json_response({"ok": False, "error": str(e), "keyStored": bool(_h3_custom_key(role, base))})
+    res["keyStored"] = bool(_h3_custom_key(role, base))
     return web.json_response(res)
 
 
@@ -7202,7 +7155,7 @@ async def music_llm_run(request):
         else:
             model = data.get("model") or _cfg.get("llm_model", "")
         sys_path = os.path.join(MUSIC_LLM_PROMPT_DIR, f"{role}.md")
-        if not os.path.isfile(sys_path):
+        if not re.fullmatch(r"[\w-]+", str(role)) or not os.path.isfile(sys_path):
             return web.json_response({"ok": False, "error": f"unknown role: {role}"}, status=400)
         with open(sys_path, "r", encoding="utf-8") as f:
             system_prompt = f.read()
@@ -7417,7 +7370,7 @@ class MusicMakerOneTJNode:
                 import torchaudio
                 sub = info.get("subfolder", "") or ""
                 base = _get_output_dir()
-                path = os.path.join(base, sub, filename) if sub else os.path.join(base, filename)
+                path = _safe_resolve_path(base, sub, filename)
                 wav, sr = torchaudio.load(path)
                 return ({"waveform": wav.unsqueeze(0), "sample_rate": sr},)
         except Exception as e:
@@ -7592,7 +7545,7 @@ class ImageStudioOneTJNode:
                 img_type = info.get("type", "output")
                 subfolder = info.get("subfolder", "") or ""
                 base = folder_paths.get_output_directory() if img_type == "output" else folder_paths.get_input_directory()
-                path = os.path.join(base, subfolder, filename) if subfolder else os.path.join(base, filename)
+                path = _safe_resolve_path(base, subfolder, filename)
                 img = Image.open(path).convert("RGB")
                 arr = np.array(img).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], *_run_outputs(info))
@@ -7774,7 +7727,7 @@ class LTX25OneTJNode:
             if filename:
                 base = folder_paths.get_output_directory() if info.get("type", "output") == "output" else folder_paths.get_input_directory()
                 sub = info.get("subfolder", "") or ""
-                path = os.path.join(base, sub, filename) if sub else os.path.join(base, filename)
+                path = _safe_resolve_path(base, sub, filename)
                 arr = np.array(Image.open(path).convert("RGB")).astype(np.float32) / 255.0
                 return (torch.from_numpy(arr)[None,], video_path)
         except Exception as e:

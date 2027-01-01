@@ -2,6 +2,18 @@
 
 ---
 
+## v1.102.8
+
+Restart ComfyUI. Security: a review of every server route of this pack.
+
+- **Other web sites cannot use this pack's server routes.** A page open in the same browser could send requests to ComfyUI on this PC when ComfyUI runs with `--enable-cors-header`. They are refused now, and so is a site whose name was pointed at this PC. The ComfyUI page itself, another PC or a phone on the network, RunPod or a tunnel over https, and the web apps work as before. To use the pack from a page at another address, add it to `allowed_origins` in `tj_reflib.json` in ComfyUI's user folder, for example `{"allowed_origins": ["https://studio.example.com"]}`.
+- **An API key goes only to the server it was entered for.** The key of Connect Custom was sent to whatever address the next request named, and along with a redirect to another server.
+- **LLM addresses are checked everywhere.** LTX Director's image analysis and the Vertex proxy address follow the rule Connect Custom had: this PC and the local network, or https. The metadata address of cloud machines is refused.
+- **The gallery folder of ITDA stays inside the output folder.** The setting accepted any folder, and the gallery then served the files in it. A folder outside that was set earlier keeps working.
+- **ITDA no longer sends clips to another address.** "Send To ComfyUI" had an unused option for a separate ComfyUI server; it writes into this ComfyUI's input folder, as it always did in the node.
+- **Timelines and node outputs read only ComfyUI's own folders.** LTX Director and the output slots of the nodes opened whatever file path a workflow or a request named. Motion guide videos with a full path outside the input folder have to be added to the timeline again.
+- **Opening a folder takes a click.** LTX Director's "Open" worked on a plain link, and the Vertex folder button starts the file manager directly.
+
 ## v1.102.7
 
 Restart ComfyUI.

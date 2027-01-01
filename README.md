@@ -14,6 +14,10 @@
 
 ### 📝 업데이트 히스토리 (Update & New)
 
+> 🛡 **보안을 강화했습니다.** 다른 웹사이트가 내 PC의 ComfyUI를 몰래 부르지 못하게 막고, API 키는 입력한 서버에만 보내며, 파일은 ComfyUI 폴더 안의 것만 읽습니다. 쓰는 방법은 그대로입니다. 다른 주소의 웹페이지에서 쓰려면 ComfyUI user 폴더의 `tj_reflib.json`에 그 주소를 `allowed_origins`로 적어 주세요.
+>
+> 🛡 **Security hardening.** Other web sites can no longer call ComfyUI on your PC behind your back, an API key goes only to the server it was entered for, and only files in ComfyUI's own folders are read. Nothing changes in how you use it. To use the pack from a page at another address, list it under `allowed_origins` in `tj_reflib.json` in ComfyUI's user folder.
+>
 > 🆕 **LLM이 얼마나 생각할지 단계로 고릅니다.** Thinking 설정에 선택한 모델이 지원하는 단계(예: low / high / xhigh)가 자동으로 나옵니다(OpenRouter, Connect Custom; 기본은 그대로 꺼짐). 저장한 설정이 새 노드에서 기본값으로 보이거나 덮이던 문제도 고쳤습니다. (v1.102.7, ComfyUI 재시작)
 >
 > 🆕 **Choose how much the LLM thinks.** The Thinking setting lists the levels of the chosen model, for example low / high / xhigh (OpenRouter, Connect Custom; still off by default). Saved settings are no longer hidden or overwritten by built-in values on a new node. (v1.102.7, restart ComfyUI)

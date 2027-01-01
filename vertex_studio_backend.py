@@ -8,12 +8,14 @@ Storage: every conversation is a folder output/vertex_studio/<conv_id>/ with con
 image bytes exactly as the model returned them (never re-encoded, so the proxy's thought-signature cache keeps
 matching the base64 we send back). Settings: config_vertex.json next to this file (user data, not committed).
 """
+import asyncio
 import base64
 import hashlib
 import json
 import os
 import re
 import shutil
+import sys
 import time
 import uuid
 
@@ -25,6 +27,8 @@ from PIL import Image
 
 import folder_paths
 from server import PromptServer
+
+from .request_guard import check_llm_url
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "config_vertex.json")
@@ -105,7 +109,8 @@ def root_dir():
 
 
 def img_path(img):
-    return os.path.join(folder_paths.get_output_directory(), img["sub"], img["file"])
+    from .nodes import _safe_resolve_output_path
+    return _safe_resolve_output_path(folder_paths.get_output_directory(), img["sub"], img["file"])
 
 
 _ID_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -414,13 +419,16 @@ class ProxyError(Exception):
 
 
 async def proxy(cfg, method, path, body=None):
-    url = cfg["proxyUrl"].rstrip("/") + "/" + path
+    try:
+        url = await asyncio.to_thread(check_llm_url, cfg["proxyUrl"]) + "/" + path
+    except ValueError as e:
+        raise ProxyError(str(e), 400)
     try:
         timeout = aiohttp.ClientTimeout(total=float(cfg.get("timeout") or 300))
         async with aiohttp.ClientSession(timeout=timeout) as s:
-            async with s.request(method, url, json=body, headers={"Authorization": "Bearer local"}) as r:
+            async with s.request(method, url, json=body, headers={"Authorization": "Bearer local"}, allow_redirects=False) as r:
                 text = await r.text()
-                if r.status >= 400:
+                if r.status >= 300:
                     msg = text
                     try:
                         msg = json.loads(text).get("error", {}).get("message") or text
@@ -756,7 +764,8 @@ def _register_gallery():
         try:
             path = N._safe_resolve_output_path(folder_paths.get_output_directory(), d.get("subfolder") or SUBFOLDER)
             os.makedirs(path, exist_ok=True)
-            os.startfile(path)
+            opener = {"nt": "explorer"}.get(os.name, "open" if sys.platform == "darwin" else "xdg-open")
+            N._open_in_file_manager([opener, os.path.normpath(path)])
             return web.json_response({"ok": True})
         except Exception as e:
             return web.json_response({"ok": False, "error": str(e)})
