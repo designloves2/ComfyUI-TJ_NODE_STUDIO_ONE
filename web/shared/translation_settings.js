@@ -1,7 +1,7 @@
 // The "Translation LLM" settings panel for the nodes whose Settings are not built by the H3 node: the same backend / model
 // choices as the H3 Settings tab, read from and saved to the one server-side setting (translate_config.js), so a change here
 // shows in every node and page at once (the panel re-draws when the server pushes it).
-import { getTranslateConfig, loadTranslateConfig, onTranslateConfig, setTranslateConfig } from "./translate_config.js";
+import { getTranslateConfig, loadTranslateConfig, onTranslateConfig, setTranslateConfig, translateModels } from "./translate_config.js";
 import { customLLMControls } from "./custom_llm_controls.js";
 import { mountNativeLLMOptions } from "./native_llm_opts.js";
 import { thinkingRow } from "./thinking_setting.js";
@@ -83,7 +83,7 @@ export function translationSettingsPanel(theme = {}, nodeKey = "", extra = null)
       div("Translate — Korean ↔ English (the same for every node)", { fontSize: "11px", fontWeight: "700", color: T.brand }),
       col([label("Backend"), be]),
       control,
-      thinkingRow(),
+      thinkingRow(() => (extra?.isOn("translate") ? [] : translateModels())),
       div("Used by the KO / EN button on every prompt field. Changing it here changes it in all nodes at once.", { fontSize: "10px", color: T.muted, lineHeight: "1.5" }),
     );
     if (shown === "__extra") {

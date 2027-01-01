@@ -1,6 +1,7 @@
 // api_klein.js — ComfyUI backend communication for flux2 klein One (TJ)
 import { api } from "../../../scripts/api.js";
 import { createRunner } from "../shared/comfy_run.js";
+import { makeConfigSync } from "../shared/config_sync.js";
 import { API, SUBFOLDER } from "./core_klein.js";
 
 export async function getModels() {
@@ -18,18 +19,8 @@ export async function getLoraTriggers(loraName) {
   return r.json();
 }
 
-export async function getConfig() {
-  const r = await api.fetchApi(`${API}/config`);
-  return r.json();
-}
-
-export async function saveConfig(patch) {
-  return api.fetchApi(`${API}/config`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(patch),
-  });
-}
+// Only what changed on this screen is sent (shared/config_sync.js).
+export const { getConfig, saveConfig } = makeConfigSync(`${API}/config`, (...a) => api.fetchApi(...a));
 
 export async function uploadImage(file) {
   // Every createImageUpload() card's onUpload passes its result straight through to this

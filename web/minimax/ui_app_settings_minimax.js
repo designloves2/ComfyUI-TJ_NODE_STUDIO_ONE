@@ -2,11 +2,11 @@
 // Tabs: Models · Sampling · Preview · Output. Everything here is set once and reused
 // by every clip; per-run choices live in the node's left panel instead.
 import { configRead } from "../shared/config_sync.js";
-import { C, BRAND, el, clear, SUBFOLDER } from "./core_minimax.js";
+import { C, BRAND, el, clear, SUBFOLDER, LTX_UPSCALE_LLM_PROMPT, LTX_CONVERT_LLM_PROMPT } from "./core_minimax.js";
 import { panel, label, button, select, numberField, row, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig, getNodeAvailability, listVideos, getTempSize, clearTempFiles } from "./api_minimax.js";
 import { customLLMControls } from "../shared/custom_llm_controls.js";
-import { getTranslateConfig, loadTranslateConfig, onTranslateConfig, setTranslateConfig } from "../shared/translate_config.js";
+import { getTranslateConfig, loadTranslateConfig, onTranslateConfig, setTranslateConfig, translateModels } from "../shared/translate_config.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { useKoCheckbox } from "../shared/ko_setting.js";
 import { mountColorsPanel } from "../shared/ui_theme_dialog.js";
@@ -593,10 +593,11 @@ export function createSettingsOverlay(state, ctx) {
     // ── LTX Upscale LLM — its own backend + model (not shared with H3) ──
     if (!h3Only) {
     const mkTA = (val, on) => {
-      const t = el("textarea", { value: val || "", style: {
+      const t = el("textarea", { style: {
         width: "100%", minHeight: "90px", boxSizing: "border-box", background: C.bg2, color: C.text,
         border: `1px solid ${C.border}`, borderRadius: "6px", padding: "7px", fontSize: "11px",
         fontFamily: "inherit", outline: "none", resize: "vertical" } });
+      t.value = val || "";   // a textarea has no value attribute: given to el() it stayed empty on screen
       t.addEventListener("input", () => { on(t.value); ctx.persist(); });
       return t;
     };
@@ -611,7 +612,10 @@ export function createSettingsOverlay(state, ctx) {
     ]));
     }
 
-    wrap2.append(thinkingRow(), basaltRow());
+    wrap2.append(thinkingRow(() => [["brief", "h3BriefBackend", "h3OrModelBrief", "h3CustomBrief"], ["vision", "h3VisionBackend", "h3OrModelVision", "h3CustomVision"],
+      ...(h3Only ? [] : [["ltx", "ltxVisionBackend", "ltxVisionOrModel", "ltxCustom"]])]
+      .map(([role, be, or, custom]) => { const backend = state[be] || state.h3LlmBackend; return backend === "openrouter" ? { backend, model: state[or] }
+        : { backend, role, base_url: state[custom + "Base"], model: state[custom + "Model"] }; })), basaltRow());
 
     if (anyOR) {
       const keyIn = el("input", { type: "password", placeholder: "sk-or-… (stored in .env, shared)", style: {
@@ -934,7 +938,7 @@ export function createSettingsOverlay(state, ctx) {
         el("div", { text: "Translate — Korean ↔ English (the same for every node)", style: { fontSize: "11px", fontWeight: "700", color: BRAND } }),
         col([label("Backend"), beSel]),
         control,
-        thinkingRow(),
+        thinkingRow(translateModels),
         el("div", { text: "Used by the KO / EN button on every prompt field. Changing it here changes it in all nodes at once.",
           style: { fontSize: "10px", color: C.muted, lineHeight: "1.5" } }),
       );
@@ -1185,8 +1189,10 @@ export function createSettingsOverlay(state, ctx) {
     take("ltxVaeVideo",       cfg.ltx_vae_video);
     take("ltxVaeAudio",       cfg.ltx_vae_audio);
     take("ltxTinyVae",        cfg.ltx_tiny_vae);
-    if (cfg.ltx_llm_prompt && !String(state.ltxLlmPrompt || "").trim()) state.ltxLlmPrompt = cfg.ltx_llm_prompt;
-    if (cfg.ltx_convert_prompt && !String(state.ltxConvertPrompt || "").trim()) state.ltxConvertPrompt = cfg.ltx_convert_prompt;
+    // a new node starts with the built-in texts: those are not the user's, so the saved ones win over them
+    const builtIn = (v, text) => !String(v || "").trim() || v === text;
+    if (cfg.ltx_llm_prompt && builtIn(state.ltxLlmPrompt, LTX_UPSCALE_LLM_PROMPT)) state.ltxLlmPrompt = cfg.ltx_llm_prompt;
+    if (cfg.ltx_convert_prompt && builtIn(state.ltxConvertPrompt, LTX_CONVERT_LLM_PROMPT)) state.ltxConvertPrompt = cfg.ltx_convert_prompt;
     if (cfg.ltx_vision_backend)  state.ltxVisionBackend = cfg.ltx_vision_backend;
     take("ltxVisionClip",    cfg.ltx_vision_clip);
     if (cfg.ltx_vision_or_model && !String(state.ltxVisionOrModel || "").trim()) state.ltxVisionOrModel = cfg.ltx_vision_or_model;
@@ -1304,7 +1310,7 @@ export function createSettingsOverlay(state, ctx) {
     if (cfg.stitch_at_end != null)          state.stitchAtEnd        = cfg.stitch_at_end;
     if (cfg.trim_last_clip != null)         state.trimLastClip       = cfg.trim_last_clip;
     if (cfg.unload_between_clips != null)   state.unloadBetweenClips = cfg.unload_between_clips;
-    if (cfg.turbo_lora_strength != null && state.turboLoraStrength == null) state.turboLoraStrength = cfg.turbo_lora_strength;
+    if (cfg.turbo_lora_strength != null && (state.turboLoraStrength ?? 1) === 1) state.turboLoraStrength = cfg.turbo_lora_strength;
     if (cfg.prompt_suffix && !state.promptSuffix) state.promptSuffix = cfg.prompt_suffix;
     if (cfg.avg_minutes_per_clip != null) state.avgMinutesPerClip = cfg.avg_minutes_per_clip;
     ctx.persist(); ctx.refreshPlan?.(); ctx.refreshModes?.();

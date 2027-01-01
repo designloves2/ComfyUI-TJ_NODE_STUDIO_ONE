@@ -1,8 +1,9 @@
 """Takes the GPU over from a local Basalt LLM server for a generation or another local LLM, and gives it back afterwards.
 
-Basalt's own way for this (its docs/running.md, "External GPU ownership through unloading"):
-  POST /pause {"unload": true}  new requests get 503, the model leaves the VRAM; "busy" = an answer is still being written
-  POST /wake {}                 requests are taken again (a server with one model loads it again at once)
+Only the model leaves; Basalt itself keeps taking requests, so another program (a coding agent ...) can still use it: its request
+loads the model again. POST /pause would answer such a program with 503 until our /wake.
+  POST /v1/unload {}  the model leaves the VRAM; 409 = an answer is still being written, nothing has changed
+  POST /v1/load {}    the model is loaded again; 409 = a request is running, so it is back already
 
 Off until it is switched on in the settings (config_basalt.json). An answer that is being written is never cut off.
 The wake waits until ComfyUI has been idle for WAKE_AFTER seconds, so the clips of one job do not reload the model in between."""
@@ -81,7 +82,7 @@ class BasaltHold:
         self.load, self.save, self.idle, self.notify = load, save, idle, notify
         self.leave = leave          # async: ComfyUI takes its own models out of the VRAM
         self.wait_free, self.wake_after, self.step = wait_free, wake_after, step
-        self.pauses = 0             # counts the pauses, so a wake that a newer pause overtook does not end the hold
+        self.takes = 0              # counts the jobs that took the GPU, so a wake that a newer job overtook does not end the hold
         self.used = 0.0             # when a generation last came by
         self.watcher = None
         self.waking = None
@@ -92,7 +93,8 @@ class BasaltHold:
     def config(self):
         saved = self.load() or {}
         cfg = {k: (saved[k] if isinstance(saved.get(k), type(v)) else v) for k, v in DEFAULTS.items()}
-        cfg["held"] = str(saved.get("held") or "")     # the address this pack paused: survives a restart of ComfyUI
+        cfg["held"] = str(saved.get("held") or "")     # the address whose model this pack unloaded: survives a restart of ComfyUI
+        cfg["held_by"] = str(saved.get("held_by") or "")      # "unload"; "" with an address = paused by v1.102.6 or older, needs /wake
         return cfg
 
     def set(self, patch):
@@ -157,38 +159,52 @@ class BasaltHold:
             return False
         return bool(status) and d.get("service") == "basalt"
 
+    async def _health(self, base, cfg):
+        """Basalt's GET /health, None when it is not running or another program has the port."""
+        try:
+            status, health = await self._call(base, "/health", cfg, total=5.0)
+        except asyncio.TimeoutError:       # ComfyUI itself can stand still that long just after its start: ask once more
+            status, health = await self._call(base, "/health", cfg, total=15.0)
+        return health if status and health.get("service") == "basalt" else None
+
     async def acquire(self):
         """Before anything that needs the VRAM: "" when it is free of Basalt, else why the work cannot start."""
         cfg = self.config()
         base = clean_url(cfg["url"])
         if not cfg["enabled"] or not base:
             return ""
-        end, told = time.monotonic() + self.wait_free, False
+        end, told, rounds = time.monotonic() + self.wait_free, False, 0
+        self.takes += 1
+        self.used = time.monotonic()
         try:
-            try:
-                status, health = await self._call(base, "/health", cfg, total=5.0)
-            except asyncio.TimeoutError:       # ComfyUI itself can stand still that long just after its start: ask once more
-                status, health = await self._call(base, "/health", cfg, total=15.0)
-            if not status or health.get("service") != "basalt":
-                return ""                  # not running, or another program has the port
+            health = await self._health(base, cfg)
+            if health is None:
+                return ""
             tell = not self._core_has(base)        # the main pack has a line for it already
-            if health.get("loaded") or health.get("loading"):
-                self._say("unloading", tell)
+            if not (health.get("loaded") or health.get("loading") or self.waking):
+                if cfg["held"]:
+                    self._say("held", tell)
+                return ""                          # nothing in the VRAM: whoever unloaded it also decides when it comes back
+            self._say("unloading", tell)
             while True:
-                self.pauses += 1
+                self.takes += 1
                 self.used = time.monotonic()
-                status, d = await self._call(base, "/pause", cfg, {"unload": True}, total=60.0)
+                status, d = await self._call(base, "/v1/unload", cfg, {}, total=60.0)
                 if status == 0:
                     return ""
                 if status in (401, 403):
                     return ("basalt가 API 키를 거부했습니다. 설정 > LLM 의 Basalt 항목에서 API 키 파일을 확인하세요. / "
                             "Basalt refused the API key - check the key file in Settings > LLM.")
-                if status != 200:
-                    return f"basalt를 멈추지 못했습니다 (HTTP {status}). / Basalt could not be paused (HTTP {status})."
-                self.set({"held": base})
-                self.watch()
-                if d.get("unload") != "busy":
-                    self._say("held", tell)
+                if status not in (200, 409):
+                    return f"basalt의 모델을 내리지 못했습니다 (HTTP {status}). / Basalt could not unload its model (HTTP {status})."
+                if status == 200:
+                    if not health.get("paused") and not same_server(self.config()["held"], base):
+                        self.set({"held": base, "held_by": "unload"})      # paused by someone else: they wake it themselves
+                    self.watch()
+                    rounds += 1
+                    if d.get("status") == "unloaded" and rounds < 8 and ((await self._health(base, cfg)) or {}).get("loaded"):
+                        continue                   # a server with several models at once unloads one per call
+                    self._say("held" if self.config()["held"] else "off", tell)
                     return ""
                 if time.monotonic() >= end:
                     return ("basalt가 아직 답변 중입니다. 답변이 끝난 뒤 다시 시도하세요. / "
@@ -209,7 +225,7 @@ class BasaltHold:
                 self._say("held" if self.config()["held"] else "off")
 
     async def wake(self):
-        """Basalt takes requests again; True when nothing is held any more. One call at a time: it lasts as long as the model loads."""
+        """Basalt gets its model back; True when nothing is held any more. One call at a time: it lasts as long as the model loads."""
         if self.waking is None:
             self.waking = asyncio.ensure_future(self._wake())
             self.waking.add_done_callback(lambda _: setattr(self, "waking", None))
@@ -219,30 +235,41 @@ class BasaltHold:
         cfg = self.config()
         if not cfg["held"]:
             return True
-        mark, tell = self.pauses, not self._core_has(cfg["held"])
+        mark, tell = self.takes, not self._core_has(cfg["held"])
         try:
             if self.leave:
                 await self.leave()         # never two models at once: ours are out before Basalt loads its own
-            if mark == self.pauses:
+            if mark == self.takes:
                 await self.core_gives_back(cfg["held"])
-            if mark != self.pauses:
+            if mark != self.takes:
                 return False
-            self._say("loading", tell)
-            status, d = await self._call(cfg["held"], "/wake", cfg, {}, total=600.0)
+            health, path = await self._health(cfg["held"], cfg), "/wake"
+            if health is None:
+                status, d = 0, {}          # it was closed: a new start loads its model by itself
+            elif cfg["held_by"] == "unload" and (health.get("loaded") or health.get("paused")):
+                status, d = 200, {}        # another program loaded it meanwhile, or paused it and wakes it itself
+            else:
+                if cfg["held_by"] == "unload":
+                    path = "/v1/load"
+                self._say("loading", tell)
+                status, d = await self._call(cfg["held"], path, cfg, {}, total=600.0)
+                if status == 409 and path == "/v1/load":
+                    status = 200           # a request is running: it has loaded the model
         except (OSError, ValueError, aiohttp.ClientError, asyncio.TimeoutError) as e:
-            logging.warning("%s wake failed: %s", TAG, type(e).__name__)
-            if mark == self.pauses:
+            logging.warning("%s loading the model again failed: %s", TAG, type(e).__name__)
+            if mark == self.takes:
                 self._say("retry")
             return False
-        if mark != self.pauses:
-            return False                   # the next generation has paused it again
-        if status in (0, 200):             # 0: it was closed, and a new start is not paused
-            self.set({"held": ""})
-            self._say("loaded" if status else "off", tell)
-            logging.info("%s %s", TAG, "takes requests again" if status else "not running any more")
+        if mark != self.takes:
+            return False                   # the next generation has taken the GPU again
+        if status in (0, 200):
+            self.set({"held": "", "held_by": ""})
+            there = bool(status) and not (cfg["held_by"] == "unload" and health.get("paused"))
+            self._say("loaded" if there else "off", tell)
+            logging.info("%s %s", TAG, "has its model again" if there else "paused by another program" if status else "not running any more")
             return True
         if status != 409:                  # 409: an answer is still being written
-            logging.warning("%s wake answered HTTP %s %s", TAG, status, d.get("status") or "")
+            logging.warning("%s %s answered HTTP %s %s", TAG, path, status, d.get("status") or "")
         self._say("retry")
         return False
 
@@ -265,7 +292,7 @@ class BasaltHold:
 
     async def before_llm(self, base, ours=True):
         """Before one of our own GPU LLM calls. `base` = its Connect Custom address, empty for GGUF / ComfyUI native.
-        Basalt itself has to take requests; any other model on this PC needs the VRAM; a server elsewhere does not.
+        Basalt itself needs its model and the room for it; any other model on this PC needs the VRAM; a server elsewhere does not.
         `ours` = the call comes from one of this pack's nodes; Basalt leaves the GPU for those only."""
         if base:
             self.giving_back += 1                  # this call is the reason, so it does not count as using the GPU
@@ -277,6 +304,13 @@ class BasaltHold:
         if base and same_server(base, cfg["held"] or cfg["url"]):
             if cfg["held"]:
                 await self.wake()
+            elif cfg["enabled"] and self.leave:        # unloaded by itself (idle) or by another program: this call loads it
+                try:
+                    health = await self._health(clean_url(base), cfg)
+                except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
+                    health = None
+                if health and not (health.get("loaded") or health.get("loading")):
+                    await self.leave()
             return ""
         return "" if not ours or (base and not clean_url(base)) else await self.acquire()
 

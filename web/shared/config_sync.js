@@ -34,3 +34,31 @@ export function makeConfigSync(url, fetchApi) {
   }
   return { getConfig, saveConfig };
 }
+
+/** The Save All button of a settings window. `load` reads the server's values into the window (run once right away),
+ *  `save` sends the window's values. Nothing is saved over values that could not be read: they are read first, and the
+ *  user looks before saving. `btn._tjSaved` resolves to whether the last click stored everything. */
+export function saveAllButton(btn, load, save) {
+  const label = btn.textContent;
+  let read = false, timer = null;
+  const readIn = () => load().then(() => { read = true; }).catch((e) => console.warn("[TJ] settings not read:", e));
+  const note = (text, ms) => {
+    clearTimeout(timer);
+    btn.textContent = text;
+    if (ms) timer = setTimeout(() => { btn.textContent = label; }, ms);
+  };
+  const FAILED = "⚠ Not saved — ComfyUI is not answering";
+  let reading = btn._tjRead = readIn();         // done when the window shows the stored values
+  async function run() {
+    if (!read) { note("⏳ Reading settings…"); await reading; }
+    if (!read) {
+      await (reading = readIn());
+      note(read ? "↻ Settings read — check, then save again" : FAILED, 4000);
+      return false;
+    }
+    const ok = !!(await save().catch(() => null))?.ok;
+    note(ok ? "✓ Saved!" : FAILED, ok ? 1500 : 4000);
+    return ok;
+  }
+  return () => (btn._tjSaved = run());
+}

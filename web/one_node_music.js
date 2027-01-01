@@ -2105,7 +2105,8 @@ app.registerExtension({
         } else {
           b.appendChild(setNote("LLM — writes the lyrics, style caption and cover-art prompts. Captions need strong instruction-following, so OpenRouter is recommended."));
           b.appendChild(fieldCol("Backend", sel(LLM_BACKENDS.map(x => ({ value: x.key, label: x.label })), pending.llm_backend ?? cfg.llm_backend, (v) => { pending.llm_backend = v; renderTab(cfg, m); })));
-          b.appendChild(thinkingRow());
+          b.appendChild(thinkingRow(() => { const v = (k) => pending[k] ?? cfg[k]; return [v("llm_backend") === "openrouter" ? { backend: "openrouter", model: v("llm_or_model") }
+            : { backend: v("llm_backend"), role: "music", base_url: v("llm_custom_base"), model: v("llm_custom_model") }]; }));
           b.appendChild(basaltRow());
           const backend = pending.llm_backend ?? cfg.llm_backend;
           if (backend === "openrouter") {

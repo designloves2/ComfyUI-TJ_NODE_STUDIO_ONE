@@ -1,5 +1,5 @@
 // basalt_setting.js - "Basalt" row of the LLM settings: before a generation or a local GGUF / native LLM of these nodes the Basalt server on this PC leaves the GPU,
-// afterwards it takes requests again. The server does the work (basalt_gate.py); one setting for every node. Off by default.
+// afterwards it loads its model again. The server does the work (basalt_gate.py); one setting for every node. Off by default.
 import { api } from "../../../scripts/api.js";
 import { say } from "./free_memory.js";
 
@@ -37,8 +37,8 @@ async function save(patch) {
 load().catch(() => { /* server busy: read again when a settings panel opens */ });
 
 const FIELD = "width:100%;box-sizing:border-box;padding:6px;font-size:12px;border-radius:6px;border:1px solid #444;background:#1a1a1a;color:#ddd;font-family:inherit";
-const TIP = "Before a generation or a local LLM call of these nodes Basalt unloads its model and refuses new requests; an answer it is writing is finished first. "
-  + "One minute after the last job it takes requests again. "
+const TIP = "Before a generation or a local LLM call of these nodes Basalt unloads its model; an answer it is writing is finished first. "
+  + "One minute after the last job it loads the model again. Other programs can still use Basalt meanwhile: their request loads the model at once, which then shares the VRAM with your job. "
   + "Connect Custom with this address uses the same key file, so no key has to be typed there.";
 
 /** "Basalt" label + switch, with the address and the API key file while it is on. Not shown on a PC where no Basalt answers, unless it was switched on. */

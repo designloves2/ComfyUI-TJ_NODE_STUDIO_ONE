@@ -1,6 +1,7 @@
 // api_qwen2511.js — Backend communication for Qwen Image Edit 2511 ONE (TJ)
 import { api } from "../../../scripts/api.js";
 import { createRunner } from "../shared/comfy_run.js";
+import { makeConfigSync } from "../shared/config_sync.js";
 import { API, SUBFOLDER } from "./core_qwen2511.js";
 
 export async function getModels() {
@@ -15,15 +16,8 @@ export async function getLoraTriggers(loraName) {
   const r = await api.fetchApi(`${API}/lora_triggers?name=${encodeURIComponent(loraName)}`);
   return r.json();
 }
-export async function getConfig() {
-  const r = await api.fetchApi(`${API}/config`);
-  return r.json();
-}
-export async function saveConfig(patch) {
-  return api.fetchApi(`${API}/config`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch),
-  });
-}
+// Only what changed on this screen is sent (shared/config_sync.js).
+export const { getConfig, saveConfig } = makeConfigSync(`${API}/config`, (...a) => api.fetchApi(...a));
 export async function uploadImage(file) {
   // Lets a gallery-picked filename (already in input/, no upload needed) flow through the
   // same onUpload/state-set call sites every image-upload card already has.

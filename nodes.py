@@ -1215,6 +1215,7 @@ async def k2_get_config(request):
         "selected_text_encoder": cfg.get("selected_text_encoder", "qwen3vl_4b_fp8_scaled.safetensors"),
         "selected_vae":          cfg.get("selected_vae",          "qwen_image_vae.safetensors"),
         "save_subfolder":        cfg.get("save_subfolder")        or K2_SUBFOLDER,
+        "output_mode_visible":   cfg.get("output_mode_visible",   True),
         "negative_prompt":       cfg.get("negative_prompt",       ""),
         "prompt_suffix":         cfg.get("prompt_suffix",         ""),
         "control_lora":          cfg.get("control_lora",          "none"),
@@ -1352,6 +1353,7 @@ async def sdxl_get_config(request):
         "vae":                  cfg.get("vae",                  "none"),
         "negative_prompt":      cfg.get("negative_prompt",      ""),
         "prompt_suffix":        cfg.get("prompt_suffix",        ""),
+        "output_mode_visible":  cfg.get("output_mode_visible",  True),
         "save_subfolder":       cfg.get("save_subfolder")       or SDXL_SUBFOLDER,
         "language":             cfg.get("language",             "en"),
     })
@@ -2413,6 +2415,74 @@ def _thinking_on():
     return bool(_translate_config()["llama_thinking"])
 
 
+# ── How much a model thinks ("effort"). Every model has its own levels (qwen4: low / high / xhigh), so they are read from the
+# server that runs it; `thinking_effort` in config_translate.json is the user's pick, "" = the model's own default.
+_EFFORT_ORDER = ("minimal", "low", "medium", "high", "xhigh", "max")
+_EFFORT_COMMON = ("low", "medium", "high")                # offered when a server says nothing about levels
+_EFFORT_ROOM = {"minimal": 2000, "low": 6000}             # output tokens added for the thinking itself; the others get 16000
+_EFFORT_CACHE = {}                                        # (backend, base) -> (good until, {model id: entry} or None)
+
+
+def _effort_catalog(backend, role, base):
+    """{model id: entry of GET /models}, None when the server does not answer. Blocking: call it from a worker thread."""
+    hit = _EFFORT_CACHE.get((backend, base))
+    if hit and hit[0] > time.time():
+        return hit[1]
+    try:
+        if backend == "openrouter":
+            with urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=10) as resp:
+                d, keep = json.loads(resp.read().decode("utf-8")), 3600
+        else:
+            d, keep = _h3_custom_request(role, base, "/models", None, timeout=5), 60
+        entries = {m["id"]: m for m in (d.get("data") or d.get("models") or []) if isinstance(m, dict) and m.get("id")}
+    except Exception as e:
+        print(f"[TJ_STUDIO_ONE] thinking levels: {backend} does not list its models ({e})")
+        entries, keep = None, 15
+    _EFFORT_CACHE[(backend, base)] = (time.time() + keep, entries)
+    return entries
+
+
+def _effort_levels(backend, role, base, model):
+    """{levels, default, known, can_off} of one model. levels: weakest first, without "none"; empty = nothing to choose."""
+    entry = (_effort_catalog(backend, role, base) or {}).get((model or "").strip())
+    info = (entry or {}).get("reasoning")
+    if backend == "openrouter" and entry is not None and not info:
+        return {"levels": [], "default": "", "known": True, "can_off": True}       # a model that does not think
+    info = info if isinstance(info, dict) else {}
+    told = info.get("supported_efforts")
+    if not isinstance(told, list) or not told:
+        return {"levels": list(_EFFORT_COMMON), "default": "", "known": False, "can_off": not info.get("mandatory")}
+    default = info.get("default_effort")
+    return {"levels": [e for e in _EFFORT_ORDER if e in told], "default": default if isinstance(default, str) else "",
+            "known": True, "can_off": not info.get("mandatory")}
+
+
+def _effort_for(backend, role, base, model, wanted=None):
+    """The level to ask for: the user's pick, or "" (the model's default) when this model does not have it."""
+    wanted = _translate_config()["thinking_effort"] if wanted is None else str(wanted)
+    if wanted not in _EFFORT_ORDER or wanted in _effort_levels(backend, role, base, model)["levels"]:
+        return wanted if wanted in _EFFORT_ORDER else ""
+    print(f"[TJ_STUDIO_ONE] {model} has no thinking level '{wanted}' - using its default")
+    return ""
+
+
+@PromptServer.instance.routes.post("/tj_shared/thinking_levels")
+async def thinking_levels(request):
+    """The thinking levels of one model. Body: {backend: "openrouter" | "custom", model, role?, base_url?}."""
+    try:
+        data = await request.json()
+        backend, model = data.get("backend"), str(data.get("model") or "").strip()
+        if backend not in ("openrouter", "custom") or not model:
+            return web.json_response({"ok": True, "levels": [], "default": "", "known": False, "can_off": True})
+        base = _h3_custom_base(data.get("role"), data.get("base_url")) if backend == "custom" else ""
+        if backend == "openrouter":
+            model = _or_model_list(model)[0]
+        res = await asyncio.get_running_loop().run_in_executor(None, _effort_levels, backend, data.get("role"), base, model)
+        return web.json_response({"ok": True, **res})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e), "levels": [], "default": "", "known": False, "can_off": True})
+
+
 def _no_think(data):
     """A request may carry its own `no_think`; without one the shared switch decides."""
     return bool(data["no_think"]) if "no_think" in data else not _thinking_on()
@@ -2695,7 +2765,7 @@ async def _studio_enhance_run(data):
 TRANSLATE_CONFIG_PATH = os.path.join(NODE_DIR, "config_translate.json")
 _TRANSLATE_DEFAULTS = {
     "backend": "native", "native_clip": "", "or_model": "", "llama_model": "",
-    "llama_n_ctx": 16000, "llama_max_tokens": 4096, "llama_thinking": False,
+    "llama_n_ctx": 16000, "llama_max_tokens": 4096, "llama_thinking": False, "thinking_effort": "",
     "custom_base": "", "custom_model": "", "custom_ctx": 0,
 }
 
@@ -3458,6 +3528,7 @@ def _mmh3_config_response(cfg, subfolder, prefix):
         "fbc_start_percent":    cfg.get("fbc_start_percent",    0.10),
         "fbc_end_percent":      cfg.get("fbc_end_percent",      0.95),
         "fbc_max_hits":         cfg.get("fbc_max_hits",         2),
+        "fbc_max_consecutive_hits": cfg.get("fbc_max_consecutive_hits"),   # the web app's name for it; None = never saved there
         "fbc_temporal_guard":   cfg.get("fbc_temporal_guard",   False),
         "turbo_lora_reference": cfg.get("turbo_lora_reference", ""),
         "sla_turbo_lora":       cfg.get("sla_turbo_lora",       ""),
@@ -3515,6 +3586,7 @@ def _mmh3_config_response(cfg, subfolder, prefix):
         "h3_llama_brief_model":   cfg.get("h3_llama_brief_model",   ""),
         "h3_llama_n_ctx":         cfg.get("h3_llama_n_ctx",         16000),
         "h3_llama_max_tokens":    cfg.get("h3_llama_max_tokens",    4096),
+        "h3_llama_image_mode":    cfg.get("h3_llama_image_mode",    "each"),
         "ltx_llama_model":        cfg.get("ltx_llama_model",        ""),
         "ltx_llama_mmproj":       cfg.get("ltx_llama_mmproj",       ""),
         "filename_prefix":       cfg.get("filename_prefix",       prefix),
@@ -6467,16 +6539,24 @@ def _or_model_list(model):
 
 def _openrouter_post(payload, key, title, timeout):
     """Sends one chat request and returns the parsed answer. With the Thinking switch off the model is asked not to think; a model
-    that cannot turn it off answers 400, and is then asked for the least thinking, then sent the request as it was."""
+    that cannot turn it off answers 400, and is then asked for the least thinking, then sent the request as it was.
+    With it on the chosen level goes along, with more output tokens and more time for the thinking."""
     import urllib.request, urllib.error
     base = dict(payload.get("reasoning") or {})
-    tries = [base]
-    if not _thinking_on():
+    limit = int(payload.get("max_tokens") or 0)
+    if _thinking_on():
+        effort = _effort_for("openrouter", "", "", payload.get("model") or payload["models"][0])
+        asked = {**base, "effort": effort} if effort else base
+        more = limit + _EFFORT_ROOM.get(effort, 16000) if limit else 0
+        tries = [(asked, more), (asked, limit), (base, limit)]
+        timeout = max(timeout, 300)
+    else:
         rest = {k: v for k, v in base.items() if k != "effort"}
-        tries = [{**rest, "enabled": False}, {**rest, "effort": "low"}, rest]
-    for i, reasoning in enumerate(tries):
+        tries = [({**rest, "enabled": False}, limit), ({**rest, "effort": "low"}, limit), (rest, limit)]
+    for i, (reasoning, tokens) in enumerate(tries):
+        body = {**payload, "reasoning": reasoning, **({"max_tokens": tokens} if tokens else {})}
         req = urllib.request.Request(
-            "https://openrouter.ai/api/v1/chat/completions", data=json.dumps({**payload, "reasoning": reasoning}).encode("utf-8"),
+            "https://openrouter.ai/api/v1/chat/completions", data=json.dumps(body).encode("utf-8"),
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
                      "HTTP-Referer": "https://github.com/designloves2/ComfyUI-TJ_NODE_STUDIO_ONE", "X-Title": title},
             method="POST")
@@ -6489,8 +6569,9 @@ def _openrouter_post(payload, key, title, timeout):
                 detail = json.loads(he.read().decode("utf-8")).get("error", {}).get("message", "")
             except Exception:
                 pass
-            if he.code == 400 and i + 1 < len(tries) and ("reasoning" in detail.lower() or "effort" in detail.lower()):
-                print(f"[TJ_STUDIO_ONE] OpenRouter: this model cannot turn thinking off ({detail}) - asking for less")
+            about = ("reasoning", "effort") + (("token", "context") if tokens > limit else ())
+            if he.code in (400, 402) and i + 1 < len(tries) and any(w in detail.lower() for w in about):
+                print(f"[TJ_STUDIO_ONE] OpenRouter does not take this thinking setting ({detail}) - asking for less")
                 continue
             raise RuntimeError(f"OpenRouter {he.code}: {detail or he.reason}")
 
@@ -6738,7 +6819,7 @@ def _h3_custom_request(role, base, path, payload=None, timeout=60):
         raise RuntimeError(f"cannot reach {base}: {e.reason}")
 
 
-def _h3_custom_chat(role, base_url, model, system_prompt, user_content, context=0, max_tokens=2000, temperature=0.7, thinking=None):
+def _h3_custom_chat(role, base_url, model, system_prompt, user_content, context=0, max_tokens=2000, temperature=0.7, thinking=None, effort=None):
     base = _h3_custom_base(role, base_url)
     if not (model or "").strip():
         raise RuntimeError("No model ID set — press Connect & test and pick one.")
@@ -6752,24 +6833,34 @@ def _h3_custom_chat(role, base_url, model, system_prompt, user_content, context=
     }
     # Thinking off: servers know it under different names (Ollama / OpenAI: reasoning_effort, llama.cpp / vLLM: chat_template_kwargs).
     # One that rejects a name it does not know (400 / 422) gets the request again without it.
-    effort, template = {"reasoning_effort": "none"}, {"chat_template_kwargs": {"enable_thinking": False}}
-    tries = [{}] if (_thinking_on() if thinking is None else thinking) else [{**effort, **template}, effort, {}]
+    off, template, wait = {"reasoning_effort": "none"}, {"chat_template_kwargs": {"enable_thinking": False}}, 180
+    tries = [{**off, **template}, off, {}]
+    if _thinking_on() if thinking is None else thinking:
+        level = _effort_for("custom", role, base, model, effort)
+        ask, more = {"reasoning_effort": level} if level else {}, mt + _EFFORT_ROOM.get(level, 16000)
+        if int(context or 0) > 0:
+            more = max(mt, min(more, int(context) // 2))
+        tries, wait = [{**ask, "max_tokens": more}, ask, {}], 600
     for i, extra in enumerate(tries):
         try:
-            d = _h3_custom_request(role, base, "/chat/completions", {**payload, **extra}, timeout=180)
+            d = _h3_custom_request(role, base, "/chat/completions", {**payload, **extra}, timeout=wait)
             break
         except RuntimeError as e:
             if i + 1 == len(tries) or not str(e).startswith(("HTTP 400", "HTTP 422")):
                 raise
+            print(f"[TJ_STUDIO_ONE] {model}: the server does not take this thinking setting ({e}) - asking without it")
     if isinstance(d, dict) and d.get("error"):
         err = d["error"]
         raise RuntimeError(err.get("message") if isinstance(err, dict) else str(err))
-    msg = ((d.get("choices") or [{}])[0]).get("message") or {}
+    first = (d.get("choices") or [{}])[0]
+    msg = first.get("message") or {}
     content = msg.get("content")
     if isinstance(content, list):
         content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
     content = (content or "").strip()
     if not content:
+        if first.get("finish_reason") == "length":
+            raise RuntimeError("The model used up all its output tokens before it answered. Choose a lower Thinking level, or turn Thinking off.")
         raise RuntimeError("The custom endpoint returned no text.")
     return _strip_thinking(content)
 
@@ -6820,7 +6911,8 @@ async def mmh3_custom_connect(request):
 async def custom_llm_chat(request):
     """One Connect Custom call with every value from the caller, for an app server that keeps its own LLM settings: going through here
     puts the call under the GPU gate and Basalt's key file. Body: {role, base_url, model, context, system, user (text or a list of
-    OpenAI content parts), max_tokens, temperature, thinking?}. Without `thinking` the shared switch decides."""
+    OpenAI content parts), max_tokens, temperature, thinking?, effort?}. Without `thinking` / `effort` the shared setting decides; an effort the model does not
+    have is its default."""
     try:
         data = await request.json()
         user, thinking = data.get("user"), data.get("thinking")
@@ -6829,7 +6921,7 @@ async def custom_llm_chat(request):
                 data.get("role"), data.get("base_url"), data.get("model"), str(data.get("system") or ""),
                 user if isinstance(user, list) else str(user or ""), data.get("context"), int(data.get("max_tokens") or 2000),
                 float(data["temperature"]) if data.get("temperature") is not None else 0.7,
-                None if thinking is None else bool(thinking)))
+                None if thinking is None else bool(thinking), data.get("effort")))
         return web.json_response({"ok": True, "text": text})
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)})

@@ -1,7 +1,8 @@
 // ui_app_settings_sdxl.js — Settings overlay for SDXL ONE (TJ)
-import { C, el, clear, SUBFOLDER, BRAND } from "./core_sdxl.js";
+import { C, el, clear, SUBFOLDER, BRAND, DEFAULT_NEG } from "./core_sdxl.js";
 import { panel, label, button, row, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api_sdxl.js";
+import { saveAllButton } from "../shared/config_sync.js";
 import { t, getLang, setLang } from "../shared/i18n.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
@@ -232,35 +233,37 @@ export function createSettingsOverlay(state, ctx) {
   ov.appendChild(panel([label("Save Folder (inside ComfyUI/output/)"), pathIn]));
 
   // ── Save All ──────────────────────────────────────────────────────────────
-  async function saveAll() {
+  const sendAll = async () => {
     state.negativePrompt = negTA.value;
     state.promptSuffix   = suffixIn.value;
     state.saveSubfolder  = pathIn.value;
     ctx.persist();
-    try {
-      await saveConfig({
-        selected_checkpoint:   state.checkpoint        || "",
-        selected_refiner:      state.refinerCheckpoint || "",
-        selected_unet:         state.unet              || "",
-        selected_clip_l:       state.clipL             || "",
-        selected_clip_g:       state.clipG             || "",
-        selected_vae:          state.vae               || "",
-        model_loader_mode:     state.modelLoaderMode   || "checkpoint",
-        negative_prompt:       state.negativePrompt    || "",
-        prompt_suffix:         state.promptSuffix      || "",
-        save_subfolder:        state.saveSubfolder     || "",
-      });
-    } catch(e) { console.warn("[SDXL] saveConfig:", e); }
+    const r = await saveConfig({
+      selected_checkpoint:   state.checkpoint        || "",
+      selected_refiner:      state.refinerCheckpoint || "",
+      selected_unet:         state.unet              || "",
+      selected_clip_l:       state.clipL             || "",
+      selected_clip_g:       state.clipG             || "",
+      selected_vae:          state.vae               || "",
+      model_loader_mode:     state.modelLoaderMode   || "checkpoint",
+      negative_prompt:       state.negativePrompt    || "",
+      prompt_suffix:         state.promptSuffix      || "",
+      save_subfolder:        state.saveSubfolder     || "",
+    }, state);
     ctx._refreshToggle?.();
-    ov.style.display = "none";
-  }
+    if (r.ok) ov.style.display = "none";
+    return r;
+  };
 
   // Init
   rebuildModelSection();
 
   // Load config on open
-  getConfig().then(cfg => {
-    if (!cfg) return;
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg => {
+    // these were written on every save but never read back
+    if (cfg.negative_prompt && (!state.negativePrompt || state.negativePrompt === DEFAULT_NEG)) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
+    if (cfg.prompt_suffix && !state.promptSuffix) { state.promptSuffix = cfg.prompt_suffix; suffixIn.value = cfg.prompt_suffix; }
+    if (cfg.model_loader_mode && !state.checkpoint && !state.unet) state.modelLoaderMode = cfg.model_loader_mode;
     if (!state.checkpoint && cfg.selected_checkpoint) { state.checkpoint = cfg.selected_checkpoint; }
     if (!state.refinerCheckpoint && cfg.selected_refiner) { state.refinerCheckpoint = cfg.selected_refiner; }
     if (!state.unet  && cfg.selected_unet)   { state.unet  = cfg.selected_unet; }
@@ -270,8 +273,9 @@ export function createSettingsOverlay(state, ctx) {
     // Was never read back at all — the saved path lived in the config file but every
     // fresh node/workflow fell back to the hardcoded default subfolder.
     if (!state.saveSubfolder && cfg.save_subfolder) { state.saveSubfolder = cfg.save_subfolder; pathIn.value = cfg.save_subfolder; }
+    rebuildModelSection();
     ctx.persist();
-  }).catch(() => {});
+  }), sendAll);
 
   // Load models
   getModels().then(d => {

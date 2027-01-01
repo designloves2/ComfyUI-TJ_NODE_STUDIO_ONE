@@ -2,6 +2,7 @@
 import { C, el, SUBFOLDER, DEPTH_CKPTS, safeDepthCkpt } from "./core_krea2.js";
 import { panel, label, button, select, row, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api_krea2.js";
+import { saveAllButton } from "../shared/config_sync.js";
 import { t, getLang, setLang } from "../shared/i18n.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
@@ -223,9 +224,9 @@ export function createSettingsOverlay(state, ctx) {
   });
   ov.appendChild(panel([label("Save Folder (inside ComfyUI output/)"), pathIn, visLbl]));
 
-  function saveAll() {
+  const sendAll = () => {
     ctx.persist();
-    saveConfig({
+    return saveConfig({
       save_subfolder:        state.saveSubfolder    || "",
       output_mode_visible:   visChk.checked,
       selected_model:        state.model            || "",
@@ -243,10 +244,8 @@ export function createSettingsOverlay(state, ctx) {
       preproc_resolution:    state.preprocResolution ?? 512,
       identity_lora:          state.identityLora         || "none",
       identity_lora_strength: state.identityLoraStrength ?? 1.0,
-    });
-    saveAllBtn.textContent = "✓ Saved!";
-    setTimeout(() => { saveAllBtn.textContent = "💾 Save All"; }, 1500);
-  }
+    }, state);
+  };
 
   // ── LLM — Prompt Write / Prompt Enhance backend + model config ─────────────
   const llmPanel = panel([]);
@@ -266,7 +265,7 @@ export function createSettingsOverlay(state, ctx) {
   ov.appendChild(panel([label("Model Override"), overrideLbl]));
 
   // Initial load
-  getConfig().then(cfg => {
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg => {
     if (cfg.negative_prompt && !state.negativePrompt) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
     if (cfg.prompt_suffix   && !state.promptSuffix)   { state.promptSuffix   = cfg.prompt_suffix;   suffixIn.value = cfg.prompt_suffix; }
     // ControlNet config — apply saved values if state still at defaults
@@ -297,7 +296,7 @@ export function createSettingsOverlay(state, ctx) {
       ctx._rerenderControlNet?.();
       applyConfigModels(cfg, d);
     });
-  }).catch(() => {});
+  }), sendAll);
 
   mountTurboSettings(ov, state, ctx);
 

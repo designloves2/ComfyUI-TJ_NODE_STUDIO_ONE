@@ -2,6 +2,7 @@
 import { C, el, SUBFOLDER, BRAND } from "./core_qwen2511.js";
 import { panel, label, button, row, col } from "./ui_common_qe.js";
 import { getModels, getConfig, saveConfig } from "./api_qwen2511.js";
+import { saveAllButton } from "../shared/config_sync.js";
 import { t, getLang, setLang } from "../shared/i18n.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
@@ -211,9 +212,9 @@ export function createSettingsOverlay(state, ctx) {
   });
   ov.appendChild(panel([label("Save Folder (inside ComfyUI output/)"), pathIn, visLbl]));
 
-  function saveAll() {
+  const sendAll = () => {
     ctx.persist?.();
-    saveConfig({
+    return saveConfig({
       save_subfolder:        state.saveSubfolder    || "",
       output_mode_visible:   visChk.checked,
       selected_model:        state.model            || "",
@@ -221,13 +222,11 @@ export function createSettingsOverlay(state, ctx) {
       selected_vae:          state.vae              || "",
       negative_prompt:       state.negativePrompt   || "",
       prompt_suffix:         state.promptSuffix     || "",
-    });
-    saveAllBtn.textContent = "✓ Saved!";
-    setTimeout(() => { saveAllBtn.textContent = "💾 Save All"; }, 1500);
-  }
+    }, state);
+  };
 
   // Initial load
-  getConfig().then(cfg => {
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg => {
     if (cfg.negative_prompt && !state.negativePrompt) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
     if (cfg.prompt_suffix   && !state.promptSuffix)   { state.promptSuffix   = cfg.prompt_suffix;   suffixIn.value = cfg.prompt_suffix; }
     if (cfg.save_subfolder && !state.saveSubfolder) { state.saveSubfolder = cfg.save_subfolder; pathIn.value = cfg.save_subfolder; }
@@ -243,7 +242,7 @@ export function createSettingsOverlay(state, ctx) {
       ctx._rebuildAngleLora?.(d.loras || []);
       applyConfigModels(cfg, d);
     });
-  }).catch(() => {});
+  }), sendAll);
 
   // ── LLM — Prompt Write / Prompt Enhance backend + model config ─────────────
   const llmPanel = panel([]);

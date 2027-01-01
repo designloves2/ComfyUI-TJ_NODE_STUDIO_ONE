@@ -31,9 +31,9 @@ export function saveState(s) {
   } catch(e) {}
 }
 
+export const DEFAULT_NEG = "low quality, deformed, blurry, watermark, ugly, bad anatomy, disfigured, mutated, extra limbs, poorly drawn face, bad proportions, jpeg artifacts, overexposed, underexposed, nsfw";
 export function defaultState(saved) {
   saved = saved || {};
-  const DEFAULT_NEG = "low quality, deformed, blurry, watermark, ugly, bad anatomy, disfigured, mutated, extra limbs, poorly drawn face, bad proportions, jpeg artifacts, overexposed, underexposed, nsfw";
   return {
     mode: saved.mode || "t2i",
 

@@ -2,6 +2,20 @@
 
 ---
 
+## v1.102.7
+
+Restart ComfyUI.
+
+- **Choose how much the model thinks.** The Thinking setting (all LLM calls, every node; still off by default) now also lists the levels of the chosen model, for example low / high / xhigh for qwen4 on Basalt. They are read from the model's own server (OpenRouter, Connect Custom), since every model has other ones; a model that does not have the chosen level uses its default. Local GGUF and ComfyUI Native models stay at off / on.
+- **Thinking gets room.** With Thinking on, OpenRouter and Connect Custom calls get more output tokens and more time, and an answer that was used up by thinking says so instead of "returned no text".
+- **The two LTX instructions in the MiniMax H3 settings are visible.** Their boxes looked empty, and typing into one replaced the text that was there.
+- **Other programs can use Basalt while it has left the GPU.** The Basalt switch paused the whole server, so a coding agent or any other program got error 503 until it was woken. Now only the model is unloaded: a request from another program loads it again at once, and the next generation unloads it again. If that happens in the middle of a generation, both share the VRAM for a while. A Basalt paused by someone else is left paused.
+- **The image models save only what changed on that screen, too.** Save All in the settings of all nine image models sent every value the screen was holding, so a tab opened earlier could put old settings back. It now works like MiniMax H3 and LTX 2.5 since v1.102.6, and says so when ComfyUI did not answer.
+- **Saved settings that a new node did not show.** The node started with its built-in value, and Save All then wrote that over the saved one: the LLM instructions of LTX Upscale and the Turbo LoRA strength (MiniMax H3, LTX 2.5), the distilled LoRA switch and strength (LTX 2.5), the negative prompt (Flux 2 Klein, SDXL, Moss), prompt suffix and loading mode (SDXL), the SAM3D model file (Qwen 2.1), "Analyze images: all at once" (MiniMax H3, LTX 2.5), and the output switch (Krea 2).
+- **Two settings of the web app come back after saving.** The server stored the output switch of SDXL and "max consecutive hits" of MiniMax H3, but never returned them, so a new page showed the built-in value.
+- **Save & continue stays when saving failed.** Image Studio ONE moved on to the next tab even if nothing was saved.
+- **The OUTPUT tab shows every saved folder.** Models that had not been opened yet had an empty field.
+
 ## v1.102.6
 
 Refresh the browser. No restart.

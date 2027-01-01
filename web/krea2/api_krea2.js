@@ -1,6 +1,7 @@
 // api_krea2.js — Backend communication for Krea 2 ONE STUDIO (TJ)
 import { api } from "../../../scripts/api.js";
 import { createRunner } from "../shared/comfy_run.js";
+import { makeConfigSync } from "../shared/config_sync.js";
 import { API, SUBFOLDER } from "./core_krea2.js";
 
 export async function getModels() {
@@ -18,18 +19,8 @@ export async function getLoraTriggers(loraName) {
   return r.json();
 }
 
-export async function getConfig() {
-  const r = await api.fetchApi(`${API}/config`);
-  return r.json();
-}
-
-export async function saveConfig(patch) {
-  return api.fetchApi(`${API}/config`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(patch),
-  });
-}
+// Only what changed on this screen is sent (shared/config_sync.js).
+export const { getConfig, saveConfig } = makeConfigSync(`${API}/config`, (...a) => api.fetchApi(...a));
 
 export async function uploadImage(file) {
   // Lets a gallery-picked filename (already in input/, no upload needed) flow through the

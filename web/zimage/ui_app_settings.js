@@ -2,6 +2,7 @@
 import { C, el, clear } from "./core.js";
 import { panel, label, button, row, col } from "./ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api.js";
+import { saveAllButton } from "../shared/config_sync.js";
 import { t, getLang, setLang } from "../shared/i18n.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
@@ -167,9 +168,9 @@ export function createSettingsOverlay(state, ctx) {
   ov.appendChild(panel([label(t("model_override_slot")),ovLbl,
     el("div",{style:{fontSize:"11px",color:"#888",marginTop:"4px"},text:t("model_override_desc")})]));
 
-  function saveAll() {
+  const sendAll = () => {
     ctx.persist();
-    saveConfig({
+    return saveConfig({
       save_subfolder:       state.saveSubfolder||"",
       output_mode_visible:  visChk.checked,
       selected_model:       state.model||"",
@@ -177,13 +178,11 @@ export function createSettingsOverlay(state, ctx) {
       selected_vae:         state.vae||"",
       negative_prompt:      state.negativePrompt||"",
       prompt_suffix:        state.promptSuffix||"",
-    });
-    saveAllBtn.textContent="✓ Saved!";
-    setTimeout(()=>{saveAllBtn.textContent="💾 Save All";},1500);
-  }
+    }, state);
+  };
 
   // Initial load: get config first, then models, then apply saved selections
-  getConfig().then(cfg=>{
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg=>{
     // Apply non-model settings
     if(cfg.negative_prompt && !state.negativePrompt){state.negativePrompt=cfg.negative_prompt;negTA.value=cfg.negative_prompt;}
     if(cfg.prompt_suffix   && !state.promptSuffix)  {state.promptSuffix=cfg.prompt_suffix;suffixIn.value=cfg.prompt_suffix;}
@@ -199,7 +198,7 @@ export function createSettingsOverlay(state, ctx) {
       ctx._rerenderLoras?.();
       applyConfigModels(cfg, d);
     });
-  }).catch(()=>{});
+  }), sendAll);
 
   mountTurboSettings(ov, state, ctx);
 

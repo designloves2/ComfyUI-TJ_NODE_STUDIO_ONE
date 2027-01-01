@@ -4,7 +4,7 @@
 // new value to every open page ("tj_translate_config"), so all nodes see the same setting at the same moment.
 // Pages that are closed pick it up when they next load. translateLlm() is the `llm(system, user) => text` function
 // bilingual.js needs.
-// `llama_thinking` is the Thinking switch of ALL LLM calls, not only of translation (thinking_setting.js).
+// `llama_thinking` / `thinking_effort` are the Thinking setting of ALL LLM calls, not only of translation (thinking_setting.js).
 import { api } from "../../../scripts/api.js";
 import { writeBriefNative } from "../minimax/api_minimax.js";
 import { orModelMessage } from "./or_model_guard.js";
@@ -14,7 +14,7 @@ import { onBasalt } from "./basalt_setting.js";
 
 const DEFAULTS = {
   backend: "native", native_clip: "", or_model: "", llama_model: "",
-  llama_n_ctx: 16000, llama_max_tokens: 4096, llama_thinking: false,
+  llama_n_ctx: 16000, llama_max_tokens: 4096, llama_thinking: false, thinking_effort: "",
   custom_base: "", custom_model: "", custom_ctx: 0,
 };
 
@@ -31,6 +31,10 @@ setTranslationsFirst(() => cfg.backend === "custom" && onBasalt(cfg.custom_base)
 
 /** The current setting (what the last load or push said). */
 export function getTranslateConfig() { return cfg; }
+
+/** The translation model, for thinkingRow(). */
+export const translateModels = () => [cfg.backend === "openrouter" ? { backend: "openrouter", model: cfg.or_model }
+  : { backend: cfg.backend, role: "translate", base_url: cfg.custom_base, model: cfg.custom_model }];
 
 /** Load it from the server once (later calls reuse the first answer). */
 export function loadTranslateConfig() {

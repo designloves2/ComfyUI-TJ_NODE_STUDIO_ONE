@@ -2,6 +2,7 @@
 import { C, el, SUBFOLDER } from "./core_ideogram46.js";
 import { panel, label, button, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api_ideogram46.js";
+import { saveAllButton } from "../shared/config_sync.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
 import { registerModelRefresh } from "../shared/model_refresh.js";
@@ -119,19 +120,17 @@ export function createSettingsOverlay(state, ctx) {
   mountLLMSettingsSection(llmPanel, ctx);
 
 
-  function saveAll() {
+  const sendAll = () => {
     ctx.persist();
-    saveConfig({
+    return saveConfig({
       save_subfolder:      state.saveSubfolder || "",
       output_mode_visible: visChk.checked,
       ...Object.fromEntries(STEPS.map(([, key, cfgKey, def]) => [cfgKey, state[key] || def])),
       ...Object.fromEntries(FIELDS.map(([key, , cfgKey]) => [cfgKey, state[key] || ""])),
-    });
-    saveAllBtn.textContent = "✓ Saved!";
-    setTimeout(() => { saveAllBtn.textContent = "Save All"; }, 1500);
-  }
+    }, state);
+  };
 
-  getConfig().then(cfg => {
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg => {
     config = cfg;
     if (cfg.save_subfolder && !state.saveSubfolder) { state.saveSubfolder = cfg.save_subfolder; pathIn.value = cfg.save_subfolder; }
     for (const [, key, cfgKey, def] of STEPS) if (!state[key]) state[key] = cfg[cfgKey] || def;
@@ -140,7 +139,7 @@ export function createSettingsOverlay(state, ctx) {
     if (ctx.appConfig) ctx.appConfig.output_mode_visible = visChk.checked;
     ctx._refreshToggle?.(); ctx.renderToggle?.();
     return getModels().then(rebuildModels);
-  }).catch(() => {});
+  }), sendAll);
 
   const tabs = tabSettings(ov, llmPanel, { brand: C.lime, bg: C.bg2, border: C.border, nodeKey: "ideogram46" });
   return {

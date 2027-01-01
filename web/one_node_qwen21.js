@@ -3,6 +3,7 @@
 // send-to strip, prompt box, seed/generate) for the Qwen-Image-2.1 model family. Faceswap
 // and Angle Change are intentionally dropped (see AGENTS-level task spec) — modes here are
 // T2I / I2I (plain + Ref-to-Image) / Edit / Inpaint / Outpaint / Upscale.
+import { saveAllButton } from "./shared/config_sync.js";
 import { freeAllMemory, FREE_TITLE } from "./shared/free_memory.js";
 import { assetRegisterButton } from "./shared/asset_register.js";
 import { app } from "../../scripts/app.js";
@@ -1299,7 +1300,7 @@ function createSettingsOverlay(state, ctx, showPopup) {
     ctx.persist();
     Object.assign(cfgPatch, patch);
     clearTimeout(cfgTimer);
-    cfgTimer = setTimeout(() => { const p = cfgPatch; cfgPatch = {}; saveConfig(p); }, 400);
+    cfgTimer = setTimeout(() => { const p = cfgPatch; cfgPatch = {}; saveConfig(p, state, { all: true }).catch(() => {}); }, 400);
   }
   // A saved name that is not in the loaded list (list not loaded yet, file moved) must still show, not "none".
   const withSaved = (list, v) => (v && v !== "none" && !list.includes(v)) ? [list[0], v, ...list.slice(1)] : list;
@@ -1433,9 +1434,9 @@ function createSettingsOverlay(state, ctx, showPopup) {
 
   function setModelLists(d) { rebuildModels(d); }
 
-  function saveAll() {
+  const sendAll = () => {
     ctx.persist?.();
-    saveConfig({
+    return saveConfig({
       save_subfolder:        state.saveSubfolder    || "",
       selected_model:        state.model            || "",
       selected_text_encoder: state.textEncoder      || "",
@@ -1451,14 +1452,12 @@ function createSettingsOverlay(state, ctx, showPopup) {
       pose_system_prompt:    state.poseSystemPrompt || POSE_SYSTEM_PROMPT_DEFAULT,
       use_cache:             state.useCache !== false,
       use_sage_attention:    !!state.useSageAttention,
-    });
-    saveAllBtn.textContent = "✓ Saved!";
-    setTimeout(() => { saveAllBtn.textContent = "💾 Save All"; }, 1500);
-  }
+    }, state);
+  };
 
   // Initial load — same as 2511: pull the last-saved config (server-side, survives a
   // fresh node/workflow) and only fill fields the user hasn't already set locally.
-  getConfig().then(cfg => {
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg => {
     if (cfg.negative_prompt && !state.negativePrompt) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
     if (cfg.prompt_suffix   && !state.promptSuffix)   { state.promptSuffix   = cfg.prompt_suffix;   suffixIn.value = cfg.prompt_suffix; }
     if (cfg.save_subfolder  && !state.saveSubfolder)  { state.saveSubfolder  = cfg.save_subfolder;  subfolderIn.value = cfg.save_subfolder; }
@@ -1467,7 +1466,7 @@ function createSettingsOverlay(state, ctx, showPopup) {
     if (cfg.pose_lora_strength !== undefined && state.poseLoraStrength === 1) { state.poseLoraStrength = cfg.pose_lora_strength; poseStrengthIn.value = cfg.pose_lora_strength; }
     if (cfg.angle_lora_model && (!state.angleLoraModel || state.angleLoraModel === "none")) { state.angleLoraModel = cfg.angle_lora_model; }
     if (cfg.angle_lora_strength !== undefined && state.angleLoraStrength === 1) { state.angleLoraStrength = cfg.angle_lora_strength; angleStrengthIn.value = cfg.angle_lora_strength; }
-    if (cfg.pose_sam_model && !state.poseSamModel) { state.poseSamModel = cfg.pose_sam_model; poseSamIn.value = cfg.pose_sam_model; }
+    if (cfg.pose_sam_model && (!state.poseSamModel || state.poseSamModel === POSE_SAM3D_MODEL_DEFAULT)) { state.poseSamModel = cfg.pose_sam_model; poseSamIn.value = cfg.pose_sam_model; }
     if (cfg.pose_system_prompt && state.poseSystemPrompt === POSE_SYSTEM_PROMPT_DEFAULT) { state.poseSystemPrompt = cfg.pose_system_prompt; poseSysTA.value = cfg.pose_system_prompt; }
     // Cache / Sage toggles: the server value wins when it exists.
     if (typeof cfg.use_cache === "boolean") { state.useCache = cfg.use_cache; cacheBtn.textContent = cfg.use_cache ? "Cache: ON" : "Cache: OFF"; }
@@ -1482,7 +1481,7 @@ function createSettingsOverlay(state, ctx, showPopup) {
       rebuildModels(d);
       ctx.persist?.();
     });
-  }).catch(() => {});
+  }), sendAll);
 
   mountTurboSettings(wrap, state, ctx);
 

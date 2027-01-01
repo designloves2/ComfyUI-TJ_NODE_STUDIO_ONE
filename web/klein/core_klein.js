@@ -32,9 +32,9 @@ export function saveState(_nodeId, s) {
   } catch(e) {}
 }
 
+export const DEFAULT_NEG = "low quality, deformed, blurry, watermark, ugly, bad anatomy, disfigured, mutated, extra limbs, poorly drawn face, bad proportions, gross proportions, jpeg artifacts, overexposed, underexposed";
 export function defaultState(saved) {
   saved = saved || {};
-  const DEFAULT_NEG = "low quality, deformed, blurry, watermark, ugly, bad anatomy, disfigured, mutated, extra limbs, poorly drawn face, bad proportions, gross proportions, jpeg artifacts, overexposed, underexposed";
   return {
     mode: saved.mode && saved.mode !== "upscale" ? saved.mode : "t2i",   // upscaling moved to Image Studio ONE's UPSCALE tab
     model:        saved.model        || "",

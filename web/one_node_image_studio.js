@@ -454,10 +454,13 @@ app.registerExtension({
       };
       const saveBtnOf = (key) => panes[key] && [...panes[key].querySelectorAll("button")].find(isSaveBtn);
       // the folders are only written to a model's settings when that model saves, so OUTPUT has its own Save: it presses Save for each model you changed
-      const saveOutput = (btn) => {
-        for (const k of outChanged) saveBtnOf(k)?.click();
-        dirtyOut = false; outChanged.clear();
-        if (btn) { btn.textContent = "✓ Saved"; setTimeout(() => { if (btn.isConnected) btn.textContent = "💾 Save OUTPUT folders"; }, 1500); }
+      const pressSave = async (b) => { b?.click(); return !!(await b?._tjSaved); };      // true: everything was stored (shared/config_sync.js saveAllButton)
+      const saveOutput = async () => {
+        await Promise.all([...outChanged].map(async (k) => { if (await pressSave(saveBtnOf(k))) outChanged.delete(k); }));
+        const ok = !outChanged.size; dirtyOut = !ok;
+        const btn = outOv.querySelector("[data-tj-save-out]");
+        if (btn) { btn.textContent = ok ? "✓ Saved" : "⚠ Not saved — try again"; setTimeout(() => { if (btn.isConnected) btn.textContent = "💾 Save OUTPUT folders"; }, ok ? 1500 : 4000); }
+        return ok;
       };
       const buildOutput = (box) => {
         for (const m of MODELS) mount(m);          // every model's Save Folder field has to exist to be listed
@@ -471,13 +474,15 @@ app.registerExtension({
             inp.type = "text";
             const src = findSaveInput(m.key);
             if (src) { inp.value = src.value; inp.placeholder = src.placeholder; }
+            saveBtnOf(m.key)?._tjRead?.then(() => { const s = findSaveInput(m.key); if (s && !outChanged.has(m.key)) inp.value = s.value; });   // a model opened just now reads its stored folder first
             inp.addEventListener("input", () => { const t = findSaveInput(m.key); if (!t) return; t.value = inp.value; t.dispatchEvent(new Event("input", { bubbles: true })); dirtyOut = true; outChanged.add(m.key); if (saveOut) saveOut.textContent = "💾 Save OUTPUT folders"; });
             rows.append(inp);
           }
         }
         const saveOut = mk("button", `align-self:flex-start;padding:7px 16px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;border:1px solid ${BRAND};background:${BRAND};color:#fff;`, "💾 Save OUTPUT folders");
         saveOut.type = "button";
-        saveOut.onclick = () => saveOutput(saveOut);
+        saveOut.dataset.tjSaveOut = "1";
+        saveOut.onclick = () => saveOutput();
         box.append(mk("div", `font-size:12px;color:${C.muted};`, "Save folder inside ComfyUI/output/ for each model"), rows, saveOut);
       };
       // Common tab: what every model repeated in its own Model tab (Language, Model Override, RunningHub) is set once here and pushed into the models
@@ -543,7 +548,7 @@ app.registerExtension({
         if (root.querySelector("[data-tj-ask]")) return;
         const name = outTab ? "OUTPUT" : (MODELS.find((m) => m.key === key)?.label || key);
         const clear = () => { if (outTab) { dirtyOut = false; outChanged.clear(); } else dirty[key] = false; };
-        const doSave = () => { if (outTab) saveOutput(null); else saveAllBtn(key)?.click(); };
+        const doSave = () => outTab ? saveOutput() : pressSave(saveAllBtn(key));
         const ovl = mk("div", "position:absolute;left:0;right:0;top:0;bottom:0;z-index:10003;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);");
         ovl.dataset.tjAsk = "1";
         const box = mk("div", `min-width:340px;max-width:460px;padding:18px 20px;border-radius:12px;background:${C.bg1};border:1px solid ${BRAND};color:${C.text};display:flex;flex-direction:column;gap:12px;font-size:13px;`);
@@ -552,7 +557,7 @@ app.registerExtension({
         row.append(
           btn("Cancel", false, () => ovl.remove()),
           btn("Continue without saving", false, () => { ovl.remove(); clear(); cb(); }),
-          btn("Save & continue", true, () => { doSave(); setTimeout(() => { ovl.remove(); clear(); cb(); }, 700); }),
+          btn("Save & continue", true, async () => { const ok = await doSave(); ovl.remove(); if (ok) { clear(); cb(); } }),   // not stored: stay, the save button says why
         );
         box.append(mk("div", "font-weight:700;font-size:14px;", "Unsaved changes"), mk("div", `color:${C.muted};line-height:1.5;`, `${name} ${outTab ? "folders" : "settings"} were changed but not saved. Save them before leaving?`), row);
         ovl.append(box); root.append(ovl);
@@ -565,7 +570,7 @@ app.registerExtension({
         trimPane(key);
         if (sa) {
           [...sa.parentElement.querySelectorAll("button")].filter((b) => b !== sa).forEach((b) => { b.style.display = "none"; });
-          if (!sa._tjKeep) { sa._tjKeep = true; sa.addEventListener("click", () => { dirty[key] = false; }); }
+          if (!sa._tjKeep) { sa._tjKeep = true; sa.addEventListener("click", async () => { if (await sa._tjSaved) dirty[key] = false; }); }
           let r = sa.parentElement; while (r && r !== panes[key] && !/absolute|fixed/.test(getComputedStyle(r).position)) r = r.parentElement;
           if (r && r !== panes[key] && !r._tjDirty) { r._tjDirty = true; const mark = (e) => { if (e.isTrusted && r.offsetParent !== null && !e.target.closest?.("[data-tj-basalt],[data-tj-thinking]")) dirty[key] = true; }; /* those two rows save by themselves */ r.addEventListener("input", mark, true); r.addEventListener("change", mark, true); }
         } else if (outOv.style.display === "none" && skinOv.style.display === "none" && commonOv.style.display === "none" && !root.querySelector("[data-tj-ask]") && (MODELS.some((m) => m.key === sTab) || sTab === "LLM" || sTab === "TRANSLATION")) {

@@ -1,7 +1,8 @@
 // ui_app_settings_klein.js — Settings overlay for flux2 klein One (TJ)
-import { C, el, clear, SUBFOLDER } from "./core_klein.js";
+import { C, el, clear, SUBFOLDER, DEFAULT_NEG } from "./core_klein.js";
 import { panel, label, button, row, col } from "./ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api_klein.js";
+import { saveAllButton } from "../shared/config_sync.js";
 import { t, getLang, setLang } from "../shared/i18n.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
@@ -181,9 +182,9 @@ export function createSettingsOverlay(state, ctx) {
   ov.appendChild(panel([label(t("model_override_slot")), ovLbl,
     el("div", { style: { fontSize: "11px", color: "#888", marginTop: "4px" }, text: t("model_override_desc") })]));
 
-  function saveAll() {
+  const sendAll = () => {
     ctx.persist();
-    saveConfig({
+    return saveConfig({
       save_subfolder:        state.saveSubfolder    || "",
       output_mode_visible:   visChk.checked,
       selected_model:        state.model            || "",
@@ -191,14 +192,12 @@ export function createSettingsOverlay(state, ctx) {
       selected_vae:          state.vae              || "",
       negative_prompt:       state.negativePrompt   || "",
       prompt_suffix:         state.promptSuffix     || "",
-    });
-    saveAllBtn.textContent = "✓ Saved!";
-    setTimeout(() => { saveAllBtn.textContent = "💾 Save All"; }, 1500);
-  }
+    }, state);
+  };
 
   // Initial load
-  getConfig().then(cfg => {
-    if (cfg.negative_prompt && !state.negativePrompt) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg => {
+    if (cfg.negative_prompt && (!state.negativePrompt || state.negativePrompt === DEFAULT_NEG)) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
     if (cfg.prompt_suffix   && !state.promptSuffix)   { state.promptSuffix   = cfg.prompt_suffix;   suffixIn.value = cfg.prompt_suffix; }
     // Was only ever set as a placeholder (grey hint text) — state.saveSubfolder stayed
     // empty, so every render/gallery/graph fell back to the hardcoded default subfolder
@@ -214,7 +213,7 @@ export function createSettingsOverlay(state, ctx) {
       ctx._rerenderLoras?.();
       applyConfigModels(cfg, d);
     });
-  }).catch(() => {});
+  }), sendAll);
 
   mountTurboSettings(ov, state, ctx);
 

@@ -1,7 +1,8 @@
 // ui_app_settings_moss.js — Settings overlay for Moss Image ONE STUDIO (TJ)
-import { C, el, SUBFOLDER } from "./core_moss.js";
+import { C, el, SUBFOLDER, DEFAULT_NEGATIVE } from "./core_moss.js";
 import { panel, label, button, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api_moss.js";
+import { saveAllButton } from "../shared/config_sync.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
 import { mountTurboSettings } from "../shared/turbo_lora.js";
@@ -133,28 +134,26 @@ export function createSettingsOverlay(state, ctx) {
   mountLLMSettingsSection(llmPanel, ctx);
 
 
-  function saveAll() {
+  const sendAll = () => {
     ctx.persist();
-    saveConfig({
+    return saveConfig({
       save_subfolder:          state.saveSubfolder    || "",
       output_mode_visible:     visChk.checked,
       selected_model:          state.model             || "",
       selected_text_encoder:   state.textEncoder        || "",
       selected_vae:            state.vae                || "",
       negative_prompt:         state.negativePrompt     || "",
-    });
-    saveAllBtn.textContent = "✓ Saved!";
-    setTimeout(() => { saveAllBtn.textContent = "Save All"; }, 1500);
-  }
+    }, state);
+  };
 
-  getConfig().then(cfg => {
-    if (cfg.negative_prompt && !state.negativePrompt?.trim()) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg => {
+    if (cfg.negative_prompt && (!state.negativePrompt?.trim() || state.negativePrompt === DEFAULT_NEGATIVE)) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
     if (cfg.save_subfolder && !state.saveSubfolder) { state.saveSubfolder = cfg.save_subfolder; pathIn.value = cfg.save_subfolder; }
     visChk.checked = cfg.output_mode_visible !== false;
     if (ctx.appConfig) ctx.appConfig.output_mode_visible = visChk.checked;
     ctx._refreshToggle?.(); ctx.renderToggle?.();
     return getModels().then(d => { rebuildModels(d); applyConfigModels(cfg, d); });
-  }).catch(() => {});
+  }), sendAll);
 
   mountTurboSettings(ov, state, ctx);
 

@@ -2,6 +2,7 @@
 import { C, el, SUBFOLDER } from "./core_anima.js";
 import { panel, label, button, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig } from "./api_anima.js";
+import { saveAllButton } from "../shared/config_sync.js";
 import { mountLLMSettingsSection } from "../shared/llm_panel.js";
 import { tabSettings } from "../shared/settings_tabs.js";
 import { registerModelRefresh } from "../shared/model_refresh.js";
@@ -151,9 +152,9 @@ export function createSettingsOverlay(state, ctx) {
   mountLLMSettingsSection(llmPanel, ctx);
 
 
-  function saveAll() {
+  const sendAll = () => {
     ctx.persist();
-    saveConfig({
+    return saveConfig({
       save_subfolder:          state.saveSubfolder    || "",
       output_mode_visible:     visChk.checked,
       selected_model:          state.model             || "",
@@ -162,19 +163,17 @@ export function createSettingsOverlay(state, ctx) {
       selected_vae:            state.vae                || "",
       selected_turbo_lora:     state.turboLora           || "",
       negative_prompt:         state.negativePrompt     || "",
-    });
-    saveAllBtn.textContent = "✓ Saved!";
-    setTimeout(() => { saveAllBtn.textContent = "Save All"; }, 1500);
-  }
+    }, state);
+  };
 
-  getConfig().then(cfg => {
+  const saveAll = saveAllButton(saveAllBtn, () => getConfig(state).then(cfg => {
     if (cfg.negative_prompt && !state.negativePrompt) { state.negativePrompt = cfg.negative_prompt; negTA.value = cfg.negative_prompt; }
     if (cfg.save_subfolder && !state.saveSubfolder) { state.saveSubfolder = cfg.save_subfolder; pathIn.value = cfg.save_subfolder; }
     visChk.checked = cfg.output_mode_visible !== false;
     if (ctx.appConfig) ctx.appConfig.output_mode_visible = visChk.checked;
     ctx._refreshToggle?.(); ctx.renderToggle?.();
     return getModels().then(d => { rebuildModels(d); applyConfigModels(cfg, d); });
-  }).catch(() => {});
+  }), sendAll);
 
   const tabs = tabSettings(ov, llmPanel, { brand: C.lime, bg: C.bg2, border: C.border, nodeKey: "anima" });
   return {
