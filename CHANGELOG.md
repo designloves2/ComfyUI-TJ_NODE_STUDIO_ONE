@@ -2,6 +2,15 @@
 
 ---
 
+## v1.103.0
+
+Run `install_requirements` again, then restart ComfyUI.
+
+- **MiniMax H3 decodes 2.3-2.5x faster.** The step that turns the finished latent into frames uses CrispVAE ([ComfyUI-H3-CrispVAE](https://github.com/dheeai/ComfyUI-H3-CrispVAE)) by default: 10 seconds at 1088x1920 take 35 s instead of 81 s on an RTX 5060 Ti 16GB, with nearly the same picture. Put `minimax_h3_crispvae_int8_convrot.safetensors` (1.6 GB) from [indhic-ai/MiniMax-H3-CrispVAE](https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE) in `models/vae`. It applies to every H3 video: generation, Split Sigma, Face Refine, and the H3 and TaoMate upscales. The image modes stay as they are.
+- **Without CrispVAE nothing changes.** If the pack or the file is missing, if a clip needs more VRAM than the card has, if CrispVAE fails, or on RunningHub, the normal Video VAE decodes.
+- **Two video VAEs in the settings.** Settings > H3 Model: "Video VAE 1 · Official" encodes, and decodes without CrispVAE; "Video VAE 2 · CrispVAE" is the fast decoder: Automatic (default), one CrispVAE file, or Off.
+- **The installers know the new pack.** `install_requirements` installs and updates ComfyUI-H3-CrispVAE. The model file is not downloaded.
+
 ## v1.102.8
 
 Restart ComfyUI. Security: a review of every server route of this pack.

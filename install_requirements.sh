@@ -199,6 +199,10 @@ REPOS=(
     # TaoMate-RefVSR (Apache-2.0) - MiniMax H3's Upscale / Postprocess "TaoMate-RefVSR". The LoRA and latent upsampler are
     # not downloaded here - https://huggingface.co/Denoche/ComfyUI-TaoMate-RefVSR (models/loras, models/latent_upscale_models).
     "https://github.com/1Kynx/ComfyUI-TaoMate-RefVSR"
+    # H3 CrispVAE (GPL-3.0) - the fast video decoder MiniMax H3 uses by default. Without it the normal Video VAE decodes.
+    # The model is not downloaded here - put minimax_h3_crispvae_int8_convrot.safetensors (1.6 GB) in models/vae:
+    # https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE
+    "https://github.com/dheeai/ComfyUI-H3-CrispVAE"
 )
 
 # ComfyUI Manager names a folder after the pack's pyproject `name`, which is often not
@@ -214,6 +218,7 @@ alt_folder_for() {
         ComfyUI-VOSR2)                     printf 'comfyui-vosr2' ;;
         ComfyUI-H3-FaceRefine)             printf 'comfyui-h3-facerefine' ;;
         ComfyUI-H3-FaceRefine-Plus)        printf 'comfyui-h3-facerefine-plus' ;;
+        ComfyUI-H3-CrispVAE)               printf 'comfyui-h3-crispvae' ;;
         H3-Latent-Upscale-Tiled-TJ-)       printf 'comfyui-tj_latent_upscale_tiled' ;;
         ComfyUI-ReCaVSR)                   printf 'comfyui-recavsr' ;;
         Nvidia_RTX_Nodes_ComfyUI)          printf 'comfyui_nvidia_rtx_nodes' ;;
@@ -388,6 +393,8 @@ echo "   models/diffusion_models/ : minimax_h3_fl2va_*  (text / first-last)"
 echo "                              minimax_h3_ref2va_* (reference mode)"
 echo "   models/text_encoders/    : qwen3vl_*_minimax_h3_*   (CLIPLoader type=minimax)"
 echo "   models/vae/              : minimax_h3_video_vae_*  +  minimax_h3_audio_vae_*"
+echo "                              minimax_h3_crispvae_int8_convrot (optional, 2x faster decoding)"
+echo "                              https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE"
 echo "   models/loras/            : minimax_h3 turbo LoRA (optional, for Turbo)"
 echo " Select them once in the node's Settings > Models tab."
 echo "========================================================"

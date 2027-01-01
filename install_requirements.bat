@@ -206,7 +206,12 @@ set REPOS[34]=https://github.com/1Kynx/ComfyUI-TaoMate-RefVSR
 rem H3 Face Refine Plus (MIT) - Face Refine's stitch-back stage (colour, wobble, detail). Needs ComfyUI-H3-FaceRefine above.
 set REPOS[35]=https://github.com/AnniCodex/ComfyUI-H3-FaceRefine-Plus
 
-set COUNT=36
+rem H3 CrispVAE (GPL-3.0) - the fast video decoder MiniMax H3 uses by default. Without it the normal Video VAE decodes.
+rem The model is NOT downloaded here - put minimax_h3_crispvae_int8_convrot.safetensors (1.6 GB) in models\vae:
+rem https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE
+set REPOS[36]=https://github.com/dheeai/ComfyUI-H3-CrispVAE
+
+set COUNT=37
 set /a LAST=COUNT-1
 
 :: ComfyUI Manager names a folder after the pack's pyproject "name", not the repo name.
@@ -224,6 +229,7 @@ set "ALT[27]=comfyui-h3-facerefine"
 set "ALT[29]=comfyui-tj_latent_upscale_tiled"
 set "ALT[30]=comfyui-recavsr"
 set "ALT[35]=comfyui-h3-facerefine-plus"
+set "ALT[36]=comfyui-h3-crispvae"
 
 set /a N_NEW=0, N_UPD=0, N_CUR=0, N_FAIL=0
 
@@ -298,6 +304,8 @@ echo    models\diffusion_models\ : minimax_h3_fl2va_*  ^(text / first-last^)
 echo                               minimax_h3_ref2va_* ^(reference mode^)
 echo    models\text_encoders\    : qwen3vl_*_minimax_h3_*   ^(CLIPLoader type=minimax^)
 echo    models\vae\              : minimax_h3_video_vae_*  +  minimax_h3_audio_vae_*
+echo                               minimax_h3_crispvae_int8_convrot ^(optional, 2x faster decoding^)
+echo                               https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE
 echo    models\loras\            : minimax_h3 turbo LoRA ^(optional, for Turbo^)
 echo  Select them once in the node's Settings ^> Models tab.
 echo ========================================================

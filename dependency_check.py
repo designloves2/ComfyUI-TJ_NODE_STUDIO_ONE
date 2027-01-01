@@ -57,6 +57,7 @@ _OPTIONAL = [
     ("ComfyUI-MiniMaxH3Mod",              ("comfyui-minimaxh3mod",)),
     ("AnyFlow2",                          ("anyflow2",)),
     ("ComfyUI-TaoMate-RefVSR",            ("comfyui-taomate-refvsr",)),
+    ("ComfyUI-H3-CrispVAE",               ("comfyui-h3-crispvae",)),
 ]
 
 _LINE = "=" * 74

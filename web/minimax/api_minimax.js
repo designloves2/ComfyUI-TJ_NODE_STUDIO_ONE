@@ -81,6 +81,8 @@ export const MMH3_OPTIONAL_NODES = [
   // ReCaVSR (PedroMarinhoDev/ComfyUI-ReCaVSR) and RelayVSR (ComfyUI core: RelayVSRConditioning / VSRDecode) — two more
   // Upscale / Postprocess methods; GetVideoComponents (core) turns ReCaVSR's VIDEO back into frames.
   "MiniMaxH3ImageConditioning", "ConditioningZeroOut", "ResizeImageMaskNode",
+  // CrispVAE (dheeai/ComfyUI-H3-CrispVAE) — the fast video decoder, used through our own TJH3VideoDecode
+  "MiniMaxH3CrispVAELoader", "TJH3VideoDecode",
   "ReCaVSRLoader", "ReCaVSRUpscale",
   // TaoMate-RefVSR (1Kynx/ComfyUI-TaoMate-RefVSR) — Upscale / Postprocess; the latent upscale node is ComfyUI core
   "TaoMateUpsamplerLoader", "TaoMateVSRPrepare", "TaoMateVSRConditioning", "TaoMateVSRSampling", "TaoMateVSRFinish", "MiniMaxH3LatentUpscaleWithModel",

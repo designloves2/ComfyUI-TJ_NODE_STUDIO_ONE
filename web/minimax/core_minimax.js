@@ -433,7 +433,7 @@ export function ppH3State(s, kind = "fl") {
     // the models come from Settings: the main one per mode, or the fixed 7+1 last step model
     unetFirstLast: s.unetFirstLast, unetReference: s.unetReference,
     hiresLastFixed: !!s.ppH3LastFixed, hiresLastModel: s.hiresLastModel,
-    clipName: s.clipName, vaeVideo: s.vaeVideo, vaeAudio: s.vaeAudio,
+    clipName: s.clipName, vaeVideo: s.vaeVideo, videoDecoder: s.videoDecoder, vaeAudio: s.vaeAudio,
     // the LoRAs are Postprocess's own
     turboMode: s.ppH3TurboMode, pddFile: s.ppH3PddFile, pddFileReference: s.ppH3PddFileReference, pddLoraStrength: s.ppH3PddStrength,
     hiresUpscaler: s.ppH3Upscaler, hiresFinalMp: s.ppH3FinalMp, hiresTiledFinalMp: s.ppH3TiledFinalMp,
@@ -1255,6 +1255,7 @@ export function defaultState(saved) {
     unetReference: saved.unetReference || "",
     clipName:      saved.clipName      || "",
     vaeVideo:      saved.vaeVideo      || "",
+    videoDecoder:  saved.videoDecoder  || "",   // "" = CrispVAE if installed, "official" = the Video VAE, or a CrispVAE file
     vaeAudio:      saved.vaeAudio      || "",
     // Turbo LoRAs are trained per base model: an fl2v turbo LoRA on the Ref2VA UNET
     // crashes inside the turbo pack (adaln segment mismatch), so each mode keeps its own

@@ -3414,6 +3414,7 @@ def _mmh3_config_response(cfg, subfolder, prefix):
         "hires_last_model": cfg.get("hires_last_model", ""),
         "clip_name":        cfg.get("clip_name",        ""),
         "vae_video":        cfg.get("vae_video",        ""),
+        "video_decoder":    cfg.get("video_decoder",    ""),   # "" = CrispVAE if installed, "official", or a CrispVAE file
         "vae_audio":        cfg.get("vae_audio",        ""),
         "img_unet_t2i":     cfg.get("img_unet_t2i",     ""),
         "img_unet_ref2i":   cfg.get("img_unet_ref2i",   ""),
@@ -4504,6 +4505,8 @@ MMH3_OPTIONAL_NODES = [
     "MiniMaxH3LatentUpscaleWithModel", "CodecOPSDRef2VAEncode", "CodecOPSDLoRA",
     # ComfyUI-MiniMaxH3Mod (RefMod): reusable saved references injected into the conditioning
     "MiniMaxH3RefModsLoader", "MiniMaxH3RefModApply",
+    # CrispVAE (dheeai/ComfyUI-H3-CrispVAE): the fast video decoder, used through our own TJH3VideoDecode
+    "MiniMaxH3CrispVAELoader", "TJH3VideoDecode",
 ]
 MMH3_CORE_NODES = [
     "MiniMaxH3ImageToVideo",
@@ -5868,6 +5871,69 @@ class Ideogram46OneTJNode:
     @classmethod
     def IS_CHANGED(cls, **kwargs):
         return float("nan")
+
+
+class TJH3VideoDecode:
+    """VAE Decode for MiniMax H3 video with CrispVAE (dheeai/ComfyUI-H3-CrispVAE, a separate pack) when it can be used.
+
+    CrispVAE is a distilled decoder, 2.3-2.5x faster than the H3 video VAE. The connected VAE (the one picked as Video
+    VAE) decodes instead whenever CrispVAE cannot: pack or file missing, clip too big for the VRAM, or an error.
+    """
+    DEPRECATED = True   # hidden from the node list: only the H3 studio's graphs use it
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "samples": ("LATENT",),
+            "vae": ("VAE",),
+            "decoder": ("STRING", {"default": "", "tooltip": "empty = CrispVAE if it is installed, 'official' = the connected VAE, or a CrispVAE file in models/vae"}),
+        }}
+    RETURN_TYPES = ("IMAGE",)
+    FUNCTION = "run"
+    CATEGORY = " ✨ TJ_Node/Image"
+
+    @staticmethod
+    def _file(decoder):
+        """The CrispVAE file to decode with, or "" for the connected VAE."""
+        import nodes as comfy_nodes
+        if decoder == "official" or "MiniMaxH3CrispVAELoader" not in comfy_nodes.NODE_CLASS_MAPPINGS:
+            return ""
+        files = [f for f in folder_paths.get_filename_list("vae") if "crispvae" in f.lower() and f.lower().endswith(".safetensors")]
+        if decoder in files:
+            return decoder
+        # a picked file that is gone falls back like "automatic" does; INT8 first (half the size, same picture)
+        return min(files, key=lambda f: ("int8" not in f.lower(), f), default="")
+
+    @classmethod
+    def IS_CHANGED(cls, samples=None, vae=None, decoder=""):
+        return cls._file(decoder)   # decode again when the file was added or removed since the cached run
+
+    def run(self, samples, vae, decoder=""):
+        import comfy.model_management as mm
+        import nodes as comfy_nodes
+        name, latent = self._file(decoder), samples["samples"]
+        if name:
+            crisp = None
+            try:
+                video = latent.unbind()[0] if getattr(latent, "is_nested", False) else latent
+                frames, rows = video.shape[2], video.shape[3] * video.shape[4]
+                # the whole clip is decoded at once: token stream + the larger of the two stages, BF16, plus the weights
+                stage = max(2048 * 28 * (5 * rows + 5), 684 * 256 * rows)
+                need = (2048 * frames * rows + stage) * 2 * 1.1 + os.path.getsize(folder_paths.get_full_path("vae", name))
+                room = mm.get_total_memory(mm.get_torch_device()) - 3 * 1024 ** 3
+                if need > room:
+                    print("[TJ H3] CrispVAE needs about %.1f GB for this clip, decoding with the Video VAE" % (need / 1024 ** 3))
+                else:
+                    started = time.time()
+                    crisp = comfy_nodes.NODE_CLASS_MAPPINGS["MiniMaxH3CrispVAELoader"]().load(name)[0]
+                    images = crisp.decode(latent)
+                    print("[TJ H3] decoded with CrispVAE (%s) in %.1f s" % (name, time.time() - started))
+                    return (images.reshape(-1, *images.shape[-3:]),)
+            except Exception as e:   # Stop is a BaseException and goes through
+                print("[TJ H3] CrispVAE failed (%s), decoding with the Video VAE" % e)
+            del crisp
+            mm.soft_empty_cache()
+        return comfy_nodes.VAEDecode().decode(vae, samples)
 
 
 class TJ_RTXDeblur:
@@ -7560,6 +7626,7 @@ class ImageStudioOneTJNode:
 
 NODE_CLASS_MAPPINGS = {
     "TJ_RTXDeblur":                TJ_RTXDeblur,
+    "TJH3VideoDecode": TJH3VideoDecode,
     "Flux2KleinOneTJNode":         Flux2KleinOneTJNode,
     "ZImageTurboOneNode":          ZImageTurboOneNode,
     "Krea2OneTJNode":              Krea2OneTJNode,
@@ -7576,6 +7643,7 @@ NODE_CLASS_MAPPINGS = {
     "ImageStudioOneTJNode":        ImageStudioOneTJNode,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "TJH3VideoDecode": "H3 Video Decode (TJ)",
     "Flux2KleinOneTJNode":         "Flux.2 Klein ONE STUDIO (TJ)",
     "ZImageTurboOneNode":          "Z-Image ONE STUDIO (TJ)",
     "Krea2OneTJNode":              "Krea 2 ONE STUDIO (TJ)",

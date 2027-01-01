@@ -47,6 +47,10 @@ LTX 2.5 Director 코드가 들어간 릴리즈부터 이 패키지 전체는 **G
 ## AnyFlow2 (separate pack, not bundled)
 - https://github.com/NVlabs/AnyFlow (branch `anyflow2-comfyui`, NVIDIA, Apache-2.0). Cloned unmodified by the installer; no code is copied here. Its LoRA files are downloaded by the user.
 
+## H3 CrispVAE (separate pack, not bundled)
+- Node pack: https://github.com/dheeai/ComfyUI-H3-CrispVAE (GPL-3.0). Cloned unmodified by the installer; no code is copied here.
+- Models: https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE (MiniMax H3 Community license, read its terms and territory), downloaded by the user.
+
 ## TaoMate-RefVSR (separate pack, not bundled)
 - Node pack: https://github.com/1Kynx/ComfyUI-TaoMate-RefVSR (Apache-2.0), an adaptation of https://github.com/TaoLiveAIGC/TaoMate-RefVSR. Cloned unmodified by the installer; no code is copied here.
 - Models: https://huggingface.co/Denoche/ComfyUI-TaoMate-RefVSR (MiniMax H3 Community license), downloaded by the user.
