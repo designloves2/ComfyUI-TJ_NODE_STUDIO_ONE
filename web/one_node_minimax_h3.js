@@ -145,7 +145,7 @@ app.registerExtension({
       // dropped node (or one on a different workflow) starts with the *last value used
       // anywhere*, not just "unset". Same mechanism the main pipeline's own turboLora/
       // turboLoraReference already use.
-      const rememberLora = (patch) => { persist(); saveConfig(patch).catch(() => {}); };
+      const rememberLora = (patch) => { persist(); saveConfig(patch, state, { all: true }).catch(() => {}); };
 
       if (!document.getElementById("mmh3-styles")) {
         const s = document.createElement("style"); s.id = "mmh3-styles";
@@ -2022,7 +2022,7 @@ app.registerExtension({
           ltx_custom_base:    state.ltxCustomBase    || "",
           ltx_custom_model:   state.ltxCustomModel   || "",
           ltx_custom_ctx:     state.ltxCustomCtx     ?? 0,
-        }).catch(() => {});
+        }, state).catch(() => {});
         function renderLlmPicker() {
           clear(llmWrap);
           const backend = state.ltxVisionBackend || "native";

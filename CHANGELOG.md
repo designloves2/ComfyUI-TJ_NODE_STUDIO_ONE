@@ -2,6 +2,13 @@
 
 ---
 
+## v1.102.6
+
+Refresh the browser. No restart.
+
+- **A tab left open no longer puts old settings back.** Save All in the MiniMax H3 and LTX 2.5 settings, and every pick in the LLM window of Prompt Edit, sent all the values that screen was holding. If the LLM address, a model or anything else had been changed somewhere else since (another tab, the web app, another node), the old one came back. Only what was changed on that screen is saved now.
+- **Save All says when nothing was saved.** It showed "✓ Saved!" even when ComfyUI did not answer. If the settings could not be read when the node was made, the first click reads them, and saving needs a second one.
+
 ## v1.102.5
 
 Restart ComfyUI.

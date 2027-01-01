@@ -1,6 +1,7 @@
 // ui_app_settings_ltx25.js — Settings overlay for LTX 2.5 ONE STUDIO (TJ)
 // Tabs: Models · Sampling · Preview · Output. Everything here is set once and reused
 // by every clip; per-run choices live in the node's left panel instead.
+import { configRead } from "../shared/config_sync.js";
 import { C, BRAND, el, clear, SUBFOLDER } from "./core_ltx25.js";
 import { panel, label, button, numberField, row, col } from "../klein/ui_common.js";
 import { getModels, getConfig, saveConfig, getNodeAvailability, listVideos, getTempSize, clearTempFiles } from "./api_ltx25.js";
@@ -390,7 +391,7 @@ export function createSettingsOverlay(state, ctx) {
           : "h3_or_model_brief";
         const saveOr = (v) => {
           state[orModelKey] = v; changed();
-          fetch("/ltx25_one/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [cfgKey]: v }) }).catch(() => {});
+          saveConfig({ [cfgKey]: v }, state, { all: true }).catch(() => {});
         };
         const holder = el("div");
         holder.appendChild(_selEl([el("option", { value: state[orModelKey] || "", text: state[orModelKey] || "loading models…" })]));
@@ -637,9 +638,23 @@ export function createSettingsOverlay(state, ctx) {
     }[activeTab];
     bodyWrap.appendChild(fn());
   }
-  function saveAll() {
+  // Without the server's values there is nothing to compare with, and saving would put this
+  // browser's old ones over them: read them first, and let the user look before saving.
+  async function readFirst() {
+    if (configRead(state)) return false;
+    try { await loadConfig(); renderBody(); saveNote("↻ Settings read — check, then save again"); }
+    catch { saveNote("⚠ Not saved — ComfyUI is not answering"); }
+    return true;
+  }
+  function saveNote(text, ms = 4000) {
+    saveAllBtn.textContent = text;
+    setTimeout(() => { saveAllBtn.textContent = "💾 Save All"; }, ms);
+  }
+
+  async function saveAll() {
+    if (await readFirst()) return;
     ctx.persist();
-    saveConfig({
+    const sent = saveConfig({
       unet_first_last: state.unetFirstLast || "",
       unet_reference:  state.unetReference || "",
       clip_name:       state.clipName      || "",
@@ -762,9 +777,9 @@ export function createSettingsOverlay(state, ctx) {
       stitch_at_end:         state.stitchAtEnd       ?? true,
       trim_last_clip:        state.trimLastClip      ?? false,
       unload_between_clips:  state.unloadBetweenClips ?? true,
-    });
-    saveAllBtn.textContent = "✓ Saved!";
-    setTimeout(() => { saveAllBtn.textContent = "💾 Save All"; }, 1500);
+    }, state);
+    if ((await sent.catch(() => null))?.ok) saveNote("✓ Saved!", 1500);
+    else saveNote("⚠ Not saved — ComfyUI is not answering");
   }
 
   async function refreshModels() {
@@ -782,7 +797,7 @@ export function createSettingsOverlay(state, ctx) {
   }
 
   // seed state from the saved config the first time (never clobbers a live choice)
-  getConfig().then(cfg => {
+  const loadConfig = () => getConfig(state).then(cfg => {
     const take = (k, v) => { if ((!state[k] || state[k] === "none") && v && v !== "none") state[k] = v; };
     take("unetFirstLast", cfg.unet_first_last);
     take("unetReference", cfg.unet_reference);
@@ -933,14 +948,16 @@ export function createSettingsOverlay(state, ctx) {
     if (cfg.avg_minutes_per_clip != null) state.avgMinutesPerClip = cfg.avg_minutes_per_clip;
     ctx.configLoaded = true;
     ctx.persist(); ctx.refreshPlan?.(); ctx.refreshModes?.();
-  }).catch(() => { ctx.configLoaded = true; ctx.refreshModes?.(); }).finally(refreshModels);
+  });
+  loadConfig().catch(() => { ctx.configLoaded = true; ctx.refreshModes?.(); }).finally(refreshModels);
   registerModelRefresh({ el: ov, fetchList: getModels, apply: () => refreshModels() });   // new files appear without Refresh (R)
 
   renderTabs(); renderBody();
 
   // The Brief / Vision part of Save All, written on its own — the Prompt Edit popup saves
   // each pick right away instead of waiting for Save All.
-  function saveLlmConfig() {
+  async function saveLlmConfig() {
+    if (await readFirst()) return;
     saveConfig({
       native_vision_clip:     state.nativeVisionClip  || "",
       native_brief_clip:      state.nativeBriefClip   || "",
@@ -963,7 +980,7 @@ export function createSettingsOverlay(state, ctx) {
       h3_llama_n_ctx:         state.h3LlamaNCtx         ?? 16000,
       h3_llama_image_mode:    state.h3LlamaImageMode === "batch" ? "batch" : "each",
       h3_llama_max_tokens:    state.h3LlamaMaxTokens    ?? 4096,
-    }).catch(() => {});
+    }, state).catch(() => {});
   }
 
   // Popup with the same Brief / Vision pickers as Settings -> LLM Setting. `onChange` runs
