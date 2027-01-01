@@ -28,3 +28,5 @@ Everything the CrispVAE port added, back to the state before it:
 5. Installer entry and the texts in README, manual and credits.
 
 Fixes made on the way that have nothing to do with CrispVAE stay (for example the web installer loop that follows COUNT).
+
+Done (2027-01-02): web v0.69.2; Canvers v2.70.1 (its releases never contained CrispVAE).
