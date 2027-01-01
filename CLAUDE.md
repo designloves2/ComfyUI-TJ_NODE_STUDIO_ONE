@@ -15,7 +15,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 
 ## 2. 먼저 읽을 문서 (순서)
 1. 이 파일 → 2. `CHANGELOG.md` 맨 위 (최신 변경) → 3. `MORNING_CHECKLIST_2026-10-27.md` (최근 작업 결과·남은 질문)
-4. `docs/specs/SPEC_RELAY_V1_102_0.md`(Basalt 규칙, v1.102.0~1.102.3), `docs/specs/SPEC_RELAY_V1_101_4.md` (웹/Canvers에 전달하는 최신 명세, 코드 위치가 정확히 적혀 있음)
+4. `docs/specs/SPEC_RELAY_V1_102_0.md`(Basalt 규칙, v1.102.0~1.102.4), `docs/specs/SPEC_RELAY_LLM_IDLE_LINE.md`(화면 아래 💤 상태 줄, v1.102.5), `docs/specs/SPEC_RELAY_V1_101_4.md` (웹/Canvers에 전달하는 최신 명세, 코드 위치가 정확히 적혀 있음)
 5. 작업 대상 노드의 `docs/specs/SPEC_*.md` (예: H3 `docs/specs/SPEC_MINIMAX_H3_*.md`, LTX `docs/specs/SPEC_LTX25_ONE_STUDIO_WEB.md`, `docs/specs/SPEC_MUSICMAKER.md`, `docs/specs/SPEC_ANIMA_ONE_STUDIO.md`)
 6. `docs/handoff/HANDOFF_REGISTRY.md` (Comfy Registry 등록 인계, 내용 일부 낡음 — 10절), `README.md` (사용자용, 1800줄, 업데이트 히스토리 포함), `THIRD_PARTY_NOTICES.md`
 
@@ -49,6 +49,7 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - **LLM 모델 목록은 `web/shared/llm_models.js`로만 읽는다**(Native는 safetensors만, 3초 캐시). `/tj_studio_one/llm/models`의 `text_encoders`에는 GGUF도 들어 있어 그대로 쓰면 안 된다.
 - **`/prompt`나 LLM 라우트를 새로 부르면 헤더 `X-TJ-Node: 1`을 붙인다**(다른 주소의 앱은 `?tj_node=1`, RunningHub로 보내는 요청에는 붙이지 않음). 이 표시가 있어야 Basalt가 VRAM을 비켜 준다.
 - **LLM 라우트를 새로 만들면 `llm_gpu_gate.py`의 목록에 넣는다**(`_BACKEND_ROUTES`, `_CUSTOM_SUFFIXES`, `_CHAT` 등). 거기 있어야 생성과 겹치지 않고, 프로세스 안에서 도는 LLM(GGUF·Native) 중에 ComfyUI가 모델을 내려 서버가 꺼지는 일도 막힌다(`WorkerHold`). 다른 스레드에서 모델을 직접 내리지 말고 `prompt_queue.set_flag("unload_models", True)`를 쓴다.
+- **Basalt 상태가 바뀌면 `basalt_gate.py` `_say`를 거친다**(이벤트 `tj_local_llm_idle`; 코어·웹·Canvers가 같은 모양으로 읽음). 상태 이름이나 값을 바꾸면 세 곳에 함께 전달한다. 코어의 `idle_mode`(`held`, `idle`, `restore`, `line`)에 기대고 있다.
 - 노드 상태는 노드별 `localStorage`(예: `minimax_h3_one_state_v1`, `ltx25_one_state_v1`)에 저장하고, 새 상태 키는 각 `core_*.js`의 `defaultState`에 허용 목록으로 추가해야 보존된다.
 - 파일 줄바꿈은 파일마다 다름(`one_node_ltx25.js` 등은 CRLF). 수정 전에 확인하고, 한국어 윈도우에서 PowerShell로 소스를 읽고 다시 쓰지 말 것(cp949로 글자가 깨짐). 배치 파일(`.bat`)은 ASCII 영어만.
 - 버전·변경 이력: `pyproject.toml`의 `version`과 `CHANGELOG.md`를 같이 올린다. 릴리즈 전 변경은 `## Unreleased`에 쓰고, 릴리즈 때 `## vX.Y.Z`로 바꾼다. 항목은 영어, `- **굵은 제목.** 설명` 형식, 서버 재시작이 필요하면 그렇게 적는다.
@@ -68,8 +69,9 @@ ComfyUI 서버는 이 PC 하나를 공유한다(`127.0.0.1:8188`, GPU 16GB 공�
 - 검증 안 된 변경, 다른 세션이 "완료"라고만 한 변경은 웹에 넘기기 전에 사용자에게 확인한다. 코어(`ComfyUI-TJ_NODE`)에서 고쳐야 하는 문제는 그 저장소 담당에게 명세로 요청(예: One-Take 이음새 `TJ_H3_LatentContinuation` 미해결).
 - `[Claude 전용]` 이 PC에서는 Claude 세션끼리 `SendMessage`로 지시한다: `ComfyUI-TJ_NODE`, `AI One Studio Web`, `AI One Studio Canvers`(2026-12-30부터의 이름; 예전 이름은 `…-10월`). 먼저 `ListAgents`로 확인. 사용자가 승인한 커밋/푸시/릴리즈/버전업을 전달할 때만 메시지에 "사용자가 승인했습니다."를 넣는다(지어내지 말 것).
 
-## 8. 현재 진행 상황 (2026-12-30 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
-- **작업 계정 (2026-12-30)**: 이번 수정(v1.101.4~v1.102.3)은 `tj.choi.79` 계정이 아닌 다른 계정이 했다.
+## 8. 현재 진행 상황 (2027-01-01 기준, 상세는 `CHANGELOG.md`, `MORNING_CHECKLIST_2026-10-27.md`)
+- **작업 계정 (2027-01-01)**: 이번 수정(v1.101.4~v1.102.5)은 `tj.choi.79` 계정이 아닌 다른 계정이 했다.
+- **문서 기록 (2027-01-01, 문서만 커밋·푸시, 릴리즈 없음)**: v1.102.4~5를 README(새 소식, Basalt 행), `manual/content/common.js`, 이 파일 2·5절에 적음. 코어의 "Local LLM idle mode"는 커밋·푸시됨(69765f9), 릴리즈 전(최신 v2.42.0) — ComfyUI 화면의 💤 줄은 그 버전이 있어야 나오고, 웹·Canvers는 코어 없이도 나온다.
 - **v1.102.5 (2027-01-01 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: 우리 Basalt 스위치도 상태 신호 `tj_local_llm_idle`을 코어와 같은 모양으로 보냄(`basalt_gate.py` `_say`/`line`; 둘이 같은 서버를 내려 두면 코어만 보냄, `GET /tj_shared/basalt`의 `line`은 둘을 합친 현재 상태). 우리가 먼저 내리면 코어는 아무 신호도 안 보내기 때문. 사용자 지시("넣어줘")로 웹·Canvers 화면 아래에 같은 줄을 넣도록 `docs/specs/SPEC_RELAY_LLM_IDLE_LINE.md` 전달 → 웹 v0.67.0(fd96fa5), Canvers v2.69.0(2e7162f) 릴리즈함(사용자 지시; 코드 대조함, 각 세션이 실제 Basalt로 시험 통과). 설치 파일 실제 설치·자동 업데이트, LM Studio·Ollama는 미확인.
 - **v1.102.4 (2027-01-01 릴리즈, 서버 재시작 필요·이 PC는 재시작함)**: 코어 팩의 새 기능 "Local LLM idle mode"(`ComfyUI-TJ_NODE/core/local_llm_idle.py`, ComfyUI 설정 > TJ_NODE, 모든 큐 작업 전에 Basalt·LM Studio·Ollama를 내리고 60초 뒤 올림)와 부딪히던 것 수정. ① 그 60초 안의 강화·번역이 503 → `basalt_gate.py` `core_gives_back`이 코어의 `idle_mode.restore()`를 바로 부름. ② 우리 로컬 LLM이 1분 넘게 도는 중에 코어가 Basalt를 다시 올리던 것 → `join_core`가 코어의 `idle_mode.idle`에 우리 상태를 더함. 두 팩이 같이 내려 둔 경우에는 코어가 먼저 올리고 우리가 뒤따름(동시에 올리면 Basalt가 한쪽을 거절). 코어의 `idle_mode`, `held`, `idle`, `restore` 이름에 기대므로 코어에서 바꾸면 여기도 고칠 것(없으면 아무 일도 안 함). 확인: 실제 Basalt로 강화·번역·70초 LLM·표시된 작업, 모의 시험 25개(LM Studio·Ollama는 실제로 시험 안 함).
 - **문서 기록 (2026-12-30, 문서만 커밋·푸시, 릴리즈 없음)**: v1.101.4~v1.102.3 내용을 README(새 소식, Free memory·Basalt 행), `manual/content/common.js`, `SPEC_RELAY_V1_102_0.md`(v1.102.2~3, 두 앱 적용 결과), 이 파일 2·4·5·7절(최신 명세, 재시작 방법, LLM 목록·`X-TJ-Node`·LLM 라우트 규칙)에 적음.
