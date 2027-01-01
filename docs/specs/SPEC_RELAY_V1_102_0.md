@@ -75,6 +75,9 @@ LLM을 부르는 곳 전부가 대상이다: Prompt Enhance, Refine, Write, 이�
 - 로컬 LLM(GGUF, ComfyUI Native)이 도는 동안 들어온 `/free`는 LLM이 끝난 뒤에 처리된다. 전에는 Native LLM 중에 모델을 내리면 ComfyUI가 꺼졌다(`llm_gpu_gate.py` `WorkerHold`).
 - ComfyUI가 막 켜져 멈춰 있을 때 나던 "basalt가 응답하지 않습니다"를 줄이려고 `/health`를 한 번 더 묻는다.
 
+## v1.102.4: 코어 팩의 "Local LLM idle mode"와 함께 쓰기 (앱에서 바꿀 것 없음)
+코어가 내려 둔 LLM을 강화나 번역이 부르면 서버가 먼저 다시 올리고, 로컬 LLM이 도는 동안에는 코어가 다른 모델을 올리지 않는다(`basalt_gate.py` `core_gives_back`, `join_core`).
+
 ## 적용 결과 (2026-12-30)
 - 웹: 81fa560, 1ec3baa, aec9899(명령줄 생성 도구 9개), e0efff1. 실제 Basalt 시험 통과(생성, Auto Enhance, 클라우드 모드 강화와 번역, 스위치 끔). v0.66.0으로 릴리즈.
 - Canvers: 733bc3b. 실제 Basalt 시험 통과(생성, Auto Enhance, OpenRouter, 스위치 끔; 팩 v1.102.2). v2.68.0으로 릴리즈.

@@ -2,6 +2,13 @@
 
 ---
 
+## v1.102.4
+
+Restart ComfyUI.
+
+- **Works together with "Local LLM idle mode" of ComfyUI-TJ_NODE.** That mode unloads Basalt, LM Studio and Ollama before every job of ComfyUI and loads them again 60 seconds after the last one. Prompt Enhance and translation on Basalt within those 60 seconds answered "HTTP 503: the server is paused". The model is now loaded again right away for them.
+- **No second model beside a local LLM that writes for long.** The same mode looks at ComfyUI's queue only, so it loaded Basalt again in the middle of a GGUF, native or other local LLM call of these nodes. It waits until the call is over now. Nothing changes without that mode.
+
 ## v1.102.3
 
 Restart ComfyUI.

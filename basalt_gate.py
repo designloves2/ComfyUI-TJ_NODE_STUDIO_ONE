@@ -9,6 +9,7 @@ The wake waits until ComfyUI has been idle for WAKE_AFTER seconds, so the clips 
 import asyncio
 import logging
 import os
+import sys
 import time
 from urllib.parse import urlsplit
 
@@ -62,8 +63,20 @@ def key_for(base, cfg):
         return ""
 
 
+def core_mode():
+    """The main pack's "Local LLM idle mode" (ComfyUI-TJ_NODE, core/local_llm_idle.py), None without it. It unloads the local
+    LLM servers before every job of ComfyUI, whoever sent it, and loads them again 60 s after the last one."""
+    for name, module in list(sys.modules.items()):
+        if name.endswith("core.local_llm_idle"):
+            mode = getattr(module, "idle_mode", None)
+            if all(hasattr(mode, a) for a in ("held", "idle", "restore")):
+                return mode
+    return None
+
+
 class BasaltHold:
-    def __init__(self, load, save, idle, notify=lambda state: None, leave=None, wait_free=WAIT_FREE, wake_after=WAKE_AFTER, step=1.0):
+    def __init__(self, load, save, idle, notify=lambda state: None, leave=None, wait_free=WAIT_FREE, wake_after=WAKE_AFTER, step=1.0,
+                 core=core_mode):
         self.load, self.save, self.idle, self.notify = load, save, idle, notify
         self.leave = leave          # async: ComfyUI takes its own models out of the VRAM
         self.wait_free, self.wake_after, self.step = wait_free, wake_after, step
@@ -71,6 +84,8 @@ class BasaltHold:
         self.used = 0.0             # when a generation last came by
         self.watcher = None
         self.waking = None
+        self.core = core
+        self.giving_back = 0        # LLM calls that wait for the main pack to load their server again
 
     def config(self):
         saved = self.load() or {}
@@ -173,6 +188,8 @@ class BasaltHold:
         try:
             if self.leave:
                 await self.leave()         # never two models at once: ours are out before Basalt loads its own
+            if mark == self.pauses:
+                await self.core_gives_back(cfg["held"])
             if mark != self.pauses:
                 return False
             status, d = await self._call(cfg["held"], "/wake", cfg, {}, total=600.0)
@@ -189,10 +206,34 @@ class BasaltHold:
             logging.warning("%s wake answered HTTP %s %s", TAG, status, d.get("status") or "")
         return False
 
+    def join_core(self):
+        """The main pack looks at the queue only: it must not load a server again while one of our LLM calls has the GPU."""
+        mode = self.core()
+        if mode is not None:
+            queue_idle = mode.idle
+            mode.idle = lambda: queue_idle() and bool(self.giving_back or self.idle())
+
+    async def core_gives_back(self, base):
+        """A server the main pack keeps unloaded is loaded again by it, now. It does one thing at a time, so two wakes never meet
+        (Basalt refuses the second one while it loads)."""
+        mode = self.core()
+        if mode is None or not any(same_server(base, h.get("base")) for h in list(mode.held.values())):
+            return
+        try:
+            await asyncio.to_thread(mode.restore)
+        except Exception as e:                     # the call itself then tells what is wrong
+            logging.warning("%s the main pack could not load it again: %s", TAG, type(e).__name__)
+
     async def before_llm(self, base, ours=True):
         """Before one of our own GPU LLM calls. `base` = its Connect Custom address, empty for GGUF / ComfyUI native.
         Basalt itself has to take requests; any other model on this PC needs the VRAM; a server elsewhere does not.
         `ours` = the call comes from one of this pack's nodes; Basalt leaves the GPU for those only."""
+        if base:
+            self.giving_back += 1                  # this call is the reason, so it does not count as using the GPU
+            try:
+                await self.core_gives_back(base)
+            finally:
+                self.giving_back -= 1
         cfg = self.config()
         if base and same_server(base, cfg["held"] or cfg["url"]):
             if cfg["held"]:
@@ -265,6 +306,7 @@ def install(server, load, save, idle):
         return web.json_response({"ok": True, "config": public(cfg)})
 
     async def left_over(app):
+        hold.join_core()
         if hold.config()["held"]:
             hold.watch()
 
