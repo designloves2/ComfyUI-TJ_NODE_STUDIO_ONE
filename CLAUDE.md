@@ -1,5 +1,7 @@
 # CLAUDE.md — ComfyUI-TJ_NODE_STUDIO_ONE 인수인계 가이드
 
+> **지금 진행 중인 큰 작업: Studio ONE V2** (`C:\AI\Studio_ONE`, 공개 저장소 `designloves2/Studio-ONE`). 노드 UI·웹·Canvers를 하나로 합친 독립 앱. 이어받는 세션(다른 계정 포함)은 `C:\AI\Studio_ONE\CLAUDE.md` → `docs\PROGRESS.md`(진행한 것과 진행할 것) → `docs\PARTS.md`(파트 작업 규칙)를 먼저 읽는다. 사용자 결정 전체는 메모리 `project_studio_one_v2.md`. 파트가 하나 끝날 때마다 PROGRESS.md를 고치고 커밋·푸시한다(사용자 지시 2027-01-03). 이 저장소(V1)는 마지막 상태 그대로 둔다.
+
 다른 모델/에이전트가 이 저장소를 바로 이어받기 위한 문서. 코드와 문서에서 직접 확인한 것만 적었고, 불확실하면 "확인 필요"로 표시했다.
 (`[Claude 전용]` 표시는 Claude Code 기능에 의존하는 항목. 핵심 규칙은 그 아래 일반 문장으로도 적었다.)
 
